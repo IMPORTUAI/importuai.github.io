@@ -30,7 +30,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="styles.css?v=23" />
+  <link rel="stylesheet" href="styles.css?v=24" />
   <script src="https://cdn.jsdelivr.net/npm/hls.js@1/dist/hls.min.js"></script>
 </head>
 <body>
@@ -64,6 +64,11 @@
             <span class="cam-live-dot" style="animation:pulseDot 1.6s infinite;"></span>
             Câmera Ponte da Amizade
           </button>
+          <div class="lang-switch" id="langSwitchDesk" role="group" aria-label="Idioma">
+            <button type="button" class="lang-btn active" data-set-lang="pt">PT</button>
+            <button type="button" class="lang-btn" data-set-lang="es">ES</button>
+            <button type="button" class="lang-btn" data-set-lang="en">EN</button>
+          </div>
           <span class="util-location">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M21 10c0 7-9 13-9 13S3 17 3 10a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>
             <span id="utilityLocationText">Ciudad del Este, PY</span>
@@ -103,6 +108,7 @@
             <span>Carrinho</span>
             <span class="cart-badge empty" id="cartBadge">0</span>
           </button>
+          <button type="button" class="btn-mob-lang" id="btnMobLang" aria-label="Trocar idioma">PT</button>
           <button type="button" class="btn-mobile-menu" id="btnMobileMenu" aria-label="Abrir menu">
             <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
           </button>
@@ -974,6 +980,11 @@
         <button type="button" class="mob-drawer-close" id="mobMenuClose" aria-label="Fechar menu">&times;</button>
       </div>
       <div class="mob-drawer-body">
+        <div class="mob-lang-row" role="group" aria-label="Idioma">
+          <button type="button" class="mob-lang-btn active" data-set-lang="pt">PT</button>
+          <button type="button" class="mob-lang-btn" data-set-lang="es">ES</button>
+          <button type="button" class="mob-lang-btn" data-set-lang="en">EN</button>
+        </div>
         <button type="button" class="mob-nav-btn" data-mob-route="home">🏠 Início</button>
         <button type="button" class="mob-nav-btn" data-mob-route="produtos">🛍️ Todos os Produtos</button>
         <button type="button" class="mob-nav-btn mob-nav-btn--gold" data-mob-route="como-comprar">❓ Como comprar</button>
@@ -1021,6 +1032,7 @@
   <!-- Toast Stack -->
   <div class="toast-container" id="toastContainer" aria-live="polite"></div>
 
-  <script src="app.js?v=23"></script>
+  <script src="app.js?v=24"></script>
+  <script src="i18n.js?v=24"></script>
 </body>
 </html>
