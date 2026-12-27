@@ -4385,7 +4385,7 @@ function enhanceTeamTab(container) {
 const STOCK_LOG_KEY = 'importuai_stock_log_v1';
 let STOCK_LOG = loadJSON(STOCK_LOG_KEY, []);
 let stockSearch = '';
-const BAIXA_MOTIVOS = ['Avaria / quebrado', 'Vencido', 'Amostra / uso interno', 'Venda no balcão (fora do site)', 'Ajuste de inventário (contagem)', 'Devolução ao fornecedor', 'Extravio / furto', 'Outro'];
+const BAIXA_MOTIVOS = ['Sumiu a peça', 'Danificou'];
 function renderStockTab(container) {
   updateAdmOperatorBadge();
   const q = stockSearch.trim().toLowerCase();
