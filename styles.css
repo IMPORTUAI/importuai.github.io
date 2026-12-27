@@ -4474,3 +4474,9 @@ body {
 .an-hour-bar { width: 100%; background: #0B0B0D; border-radius: 6px 6px 0 0; min-height: 2px; transition: height 0.25s; }
 .an-hour-bar.peak { background: var(--gold-grad, linear-gradient(180deg, #E5C168, #C89B3C)); }
 .an-hour-lbl { font-size: 9px; font-weight: 700; color: #6B7280; }
+
+/* ===== v40: Cupom no Checkout ===== */
+.ck-coupon-box { display: flex; gap: 8px; margin: 10px 0 12px; }
+.ck-coupon-inp { flex: 1; height: 40px !important; margin: 0 !important; text-transform: uppercase; font-weight: 700; font-size: 13px !important; }
+.ck-coupon-btn { height: 40px; padding: 0 14px; border-radius: 10px; background: var(--gold-grad, linear-gradient(135deg,#E5C168,#C89B3C)); color: #0B0B0D; font-weight: 800; font-size: 12.5px; cursor: pointer; white-space: nowrap; }
+.ck-coupon-rem { background: #FEE2E2; color: #991B1B; }

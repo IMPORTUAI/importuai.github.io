@@ -662,7 +662,8 @@ function openCheckoutModal() {
   }
 
   function renderSummaryCard() {
-    const { subtotal, tierDiscount, total } = getCartTotals();
+    const { subtotal, tierDiscount, couponDiscount, total } = getCartTotals();
+    const totalDisc = tierDiscount + couponDiscount;
     const totalUnits = cart.reduce((a, i) => a + i.qty, 0);
     const inCartIds = new Set(cart.map(i => i.id));
     const upsellPool = [
@@ -726,9 +727,15 @@ function openCheckoutModal() {
         <div class="ck-item-list">${itemsHtml}</div>
         ${totalUnits >= 12 ? `<div class="wholesale-note">📦 Levando <strong>12 peças ou mais</strong>? Temos preço de <strong>atacado</strong> a consultar. <a href="${waUrl('Olá! Quero comprar no *atacado* (a partir de 12 peças). Pode me passar os preços?')}" target="_blank" rel="noopener">Consultar no WhatsApp →</a></div>` : ''}
         ${upsellHtml}
+        <div class="ck-coupon-box">
+          <input type="text" id="ckCouponInput" class="field-input ck-coupon-inp" placeholder="Cupom de desconto (ex: VIP10)" value="${appliedCoupon ? accEsc(appliedCoupon) : ''}" />
+          ${appliedCoupon
+            ? '<button type="button" class="ck-coupon-btn ck-coupon-rem" id="ckCouponRem">Remover</button>'
+            : '<button type="button" class="ck-coupon-btn" id="ckCouponApply">Aplicar</button>'}
+        </div>
         <div class="ck-totals">
           <div class="ck-total-line"><span>Subtotal</span><span>${fmtBRL(subtotal)}</span></div>
-          ${tierDiscount > 0 ? `<div class="ck-total-line" style="color:var(--gold-deep);font-weight:700;"><span>Desconto</span><span>-${fmtBRL(tierDiscount)}</span></div>` : ''}
+          ${totalDisc > 0 ? `<div class="ck-total-line" style="color:#166534;font-weight:700;"><span>Desconto${appliedCoupon ? ` (${accEsc(appliedCoupon)})` : ''}</span><span>-${fmtBRL(totalDisc)}</span></div>` : ''}
           <div class="ck-total-line"><span>Retirada em CDE, PY</span><span style="font-weight:700;color:#0B0B0D;">Grátis</span></div>
           <div class="ck-total-final">
             <span>Total</span>
@@ -743,7 +750,7 @@ function openCheckoutModal() {
   }
 
   function finishOrder(receiptLabel, receiptDataVal) {
-    const { subtotal, tierDiscount, total } = getCartTotals();
+    const { subtotal, tierDiscount, couponDiscount, total } = getCartTotals();
     const code = generateOrderCode();
     const fullName = `${buyerData.firstName} ${buyerData.lastName}`.trim();
     const order = {
@@ -758,7 +765,8 @@ function openCheckoutModal() {
       payment: payMethod,
       receiptName: receiptLabel,
       receiptData: receiptDataVal && receiptDataVal.length < 2200000 ? receiptDataVal : null,
-      discount: tierDiscount,
+      discount: tierDiscount + couponDiscount,
+      couponCode: appliedCoupon || '',
       subtotal,
       total,
       status: 'Aguardando',
@@ -864,6 +872,23 @@ function openCheckoutModal() {
       showToast('Item adicionado ao pedido!');
       render();
     }));
+    box.querySelector('#ckCouponApply')?.addEventListener('click', () => {
+      syncBuyerInputs();
+      const code = (box.querySelector('#ckCouponInput')?.value || '').trim().toUpperCase();
+      if (!code) return showToast('Digite um cupom.');
+      if (getCouponRate(code) <= 0) return showToast('Cupom inválido ou desativado.');
+      appliedCoupon = code;
+      updateCartUI();
+      showToast(`Cupom ${code} aplicado!`);
+      render();
+    });
+    box.querySelector('#ckCouponRem')?.addEventListener('click', () => {
+      syncBuyerInputs();
+      appliedCoupon = null;
+      updateCartUI();
+      showToast('Cupom removido.');
+      render();
+    });
     box.querySelectorAll('[data-ck-rem]').forEach(btn => btn.addEventListener('click', () => {
       syncBuyerInputs();
       cart = cart.filter(i => i.key !== btn.dataset.ckRem);
@@ -1824,7 +1849,17 @@ function getCartTotals() {
   const total = Math.max(0, afterTier - couponDiscount);
   return { subtotal, tierDiscount, couponDiscount, total };
 }
-function getCouponRate(code) { return 0; }
+function getCouponsList() {
+  if (!Array.isArray(STORE.settings.coupons)) {
+    STORE.settings.coupons = [{ code: 'VIP10', pct: 10, active: true }];
+  }
+  return STORE.settings.coupons;
+}
+function getCouponRate(code) {
+  if (!code) return 0;
+  const c = getCouponsList().find(x => x.active !== false && String(x.code || '').toUpperCase() === String(code).trim().toUpperCase());
+  return c ? Math.max(0, Math.min(90, Number(c.pct || 0))) / 100 : 0;
+}
 
 
 function updateCartUI(bump = false) {
@@ -4346,6 +4381,7 @@ function renderAdmView() {
   if (admTab === 'orders') restrictOrdersUI(container);
   if (admTab === 'accounting') { restrictAccountingUI(container); appendAbcCurve(container); }
   if (admTab === 'dashboard') renderLowStockAlert(container);
+  if (admTab === 'settings') renderCouponsManager(container);
   if (admTab === 'team') { enhanceTeamTab(container); enhanceTeamGranular(container); }
   if (admTab === 'products') { bindSmartOlfactoryForm(container); enhanceFragranticaAdmForm(container); }
   if (canPublish()) injectPublishBar(container);
@@ -4502,7 +4538,7 @@ const SITE_TEXT_FIELDS = [
 const SITE_TEXT_DEFAULTS = {
   motto: 'Confiança que atravessa fronteiras.',
   statementText: 'Uma nova referência em perfumaria, skincare e cuidados capilares no Paraguay.',
-  communityDesc: 'Receba em primeira mão reposições e ofertas exclusivas.'
+  communityDesc: 'Receba em primeira mão reposições, ofertas exclusivas e cupons de desconto VIP.'
 };
 function siteText(k) { const v = STORE.settings[k]; return (v == null || v === '') ? (SITE_TEXT_DEFAULTS[k] ?? DEFAULT_SETTINGS[k] ?? '') : v; }
 function applySiteCustomizations() {
@@ -5894,3 +5930,45 @@ document.addEventListener('DOMContentLoaded', () => {
     sInp.addEventListener('input', () => { clearTimeout(st); st = setTimeout(() => trackSearchTerm(sInp.value), 900); });
   }
 });
+
+/* ---------- v40: Gerenciador de Cupons no ADM ---------- */
+function renderCouponsManager(container) {
+  const list = getCouponsList();
+  const panel = document.createElement('div');
+  panel.className = 'adm-panel';
+  panel.innerHTML = `
+    <h3 class="acc-h3">🎟️ Cupons de Desconto <span>(para soltar na Comunidade VIP)</span></h3>
+    <form id="admCouponForm" style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px;">
+      <input class="field-input" id="cpCode" placeholder="Código (ex: VIP10)" style="flex:1;min-width:140px;margin:0;text-transform:uppercase;" required />
+      <input class="field-input" id="cpPct" type="number" min="1" max="90" placeholder="% OFF (ex: 10)" style="width:120px;margin:0;" required />
+      <button type="submit" class="btn-gold-solid" style="height:42px;padding:0 16px;">+ Criar cupom</button>
+    </form>
+    <div class="sec-list">
+      ${list.length ? list.map((c, i) => `
+        <div class="sec-row ${c.active === false ? 'sec-off' : ''}">
+          <strong class="sec-name">🎟️ ${accEsc(c.code)} — ${c.pct}% OFF</strong>
+          <button type="button" class="adm-action-btn ${c.active === false ? '' : 'sec-vis-on'}" data-cp-tog="${i}">${c.active === false ? 'Desativado' : 'Ativo ✓'}</button>
+          <button type="button" class="adm-action-btn adm-action-btn--danger" data-cp-del="${i}">Excluir</button>
+        </div>`).join('') : '<div class="acc-empty">Nenhum cupom cadastrado.</div>'}
+    </div>`;
+  container.appendChild(panel);
+  document.getElementById('admCouponForm').addEventListener('submit', (e) => {
+    e.preventDefault();
+    const code = document.getElementById('cpCode').value.trim().toUpperCase().replace(/[^A-Z0-9_-]/g, '');
+    const pct = Math.max(1, Math.min(90, parseInt(document.getElementById('cpPct').value, 10) || 0));
+    if (!code || !pct) return showToast('Informe código e % de desconto.');
+    const cur = getCouponsList();
+    const ex = cur.find(x => x.code === code);
+    if (ex) { ex.pct = pct; ex.active = true; } else cur.unshift({ code, pct, active: true });
+    saveStore(); showToast(`Cupom ${code} (${pct}% OFF) salvo!`); renderAdmView();
+  });
+  panel.querySelectorAll('[data-cp-tog]').forEach(b => b.addEventListener('click', () => {
+    const c = getCouponsList()[+b.dataset.cpTog];
+    if (c) { c.active = c.active === false; saveStore(); renderAdmView(); }
+  }));
+  panel.querySelectorAll('[data-cp-del]').forEach(b => b.addEventListener('click', () => {
+    const cur = getCouponsList();
+    cur.splice(+b.dataset.cpDel, 1);
+    saveStore(); renderAdmView(); showToast('Cupom excluído.');
+  }));
+}
