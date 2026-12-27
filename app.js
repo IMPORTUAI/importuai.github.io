@@ -44,6 +44,19 @@ const DEFAULT_BANNERS = [
     perks: ['100% Originais<br>e Lacrados', 'Retirada em<br>Ciudad del Este', 'PIX, USDT<br>e Dólar PY', 'Sem envio<br>ao Brasil']
   },
   {
+    id: 'slide-como',
+    type: 'infographic',
+    theme: 'light',
+    img: 'assets/hero_perfumes.jpg',
+    eyebrow: 'Como comprar',
+    titleBefore: 'COMO ',
+    titleAccent: 'COMPRAR',
+    titleAfter: '',
+    subtitle: 'Simples, rápido e seguro.',
+    ctaLabel: 'Ver guia completo',
+    ctaFilter: 'all'
+  },
+  {
     id: 'slide-2',
     theme: 'light',
     img: 'assets/hero_skincare.jpg',
@@ -435,6 +448,10 @@ function saveStore() {
 }
 
 let STORE = loadStore();
+if (!STORE.banners.some(b => b.id === 'slide-como')) {
+  const cSlide = DEFAULT_BANNERS.find(b => b.id === 'slide-como');
+  if (cSlide) STORE.banners.splice(1, 0, structuredClone(cSlide));
+}
 if (!STORE.settings.hours || STORE.settings.hours.includes('7:30')) {
   STORE.settings.hours = 'Seg – Sáb: 05:00 às 15:00 (PY)';
 }
@@ -993,7 +1010,114 @@ function renderHero() {
     '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/></svg>'
   ];
 
-  track.innerHTML = STORE.banners.map((b, idx) => `
+  const qrSvg = `<svg viewBox="0 0 21 21" width="50" height="50" xmlns="http://www.w3.org/2000/svg"><rect width="21" height="21" fill="#fff"/><path fill="#0B0B0D" d="M1 1h7v7H1zM2 2v5h5V2zM3 3h3v3H3zM13 1h7v7h-7zM14 2v5h5V2zM15 3h3v3h-3zM1 13h7v7H1zM2 14v5h5v-5zM3 15h3v3H3zM10 2h1v2h-1zM10 6h2v1h-2zM2 10h2v1H2zM6 10h3v1H6zM11 10h2v2h-2zM15 10h2v1h-2zM18 11h2v2h-2zM10 13h1v3h-1zM13 13h2v1h-2zM16 14h2v2h-2zM12 16h2v2h-2zM15 18h3v2h-3zM19 15h1v3h-1z"/></svg>`;
+  track.innerHTML = STORE.banners.map((b, idx) => {
+    if (b.type === 'infographic') {
+      return `
+      <div class="hero-slide hero-slide--infographic ${idx === heroIndex ? 'active' : ''}" data-slide="${idx}" data-route="como-comprar" role="button" tabindex="0" aria-label="Como comprar - Simples, rápido e seguro">
+        <div class="hero-info-grid">
+          <div class="hero-info-left">
+            <div class="hero-info-big">COMO<br>COMPRAR</div>
+            <div class="hero-info-sub">Simples, rápido e seguro.</div>
+            <div class="hero-info-perks">
+              <div class="hero-info-perk">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><polyline points="9 12 11 14 15 10"/></svg>
+                <span>Compra segura</span>
+              </div>
+              <div class="hero-info-perk">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
+                <span>Retirada em Ciudad del Este</span>
+              </div>
+              <div class="hero-info-perk">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><rect x="1" y="4" width="22" height="16" rx="2"/><line x1="1" y1="10" x2="23" y2="10"/></svg>
+                <span>PIX, Dólar &amp; USDT</span>
+              </div>
+            </div>
+          </div>
+          <div class="hero-phones-row">
+            <div class="hero-phone-col">
+              <div class="hero-phone-head">
+                <span class="hero-phone-num">1</span>
+                <div><div class="hero-phone-title">Escolha seus produtos</div><div class="hero-phone-desc">Adicione ao carrinho.</div></div>
+              </div>
+              <div class="mini-phone">
+                <div class="mp-topbar"><img src="assets/logo_importuai_white.png" alt="" /><span>🛒</span></div>
+                <div class="mp-pills"><span class="mp-pill mp-pill--gold">Promoções</span><span class="mp-pill">Kits</span><span class="mp-pill">Árabes</span></div>
+                <div class="mp-body">
+                  <div style="font-weight:800;font-size:8px;color:#0B0B0D;">Produtos</div>
+                  <div class="mp-prod-grid">
+                    <div class="mp-prod-card"><img src="assets/prod_arab_emerald.jpg" alt="" /><div class="mp-prod-name">KHAMRAH ROYAL</div><div class="mp-prod-price">US$ 49,38</div></div>
+                    <div class="mp-prod-card"><img src="assets/prod_rose.jpg" alt="" /><div class="mp-prod-name">ROSE CRISTAL</div><div class="mp-prod-price">US$ 86,55</div></div>
+                  </div>
+                  <div class="mp-btn">Ver catálogo →</div>
+                </div>
+              </div>
+            </div>
+
+            <div class="hero-phone-col">
+              <div class="hero-phone-head">
+                <span class="hero-phone-num">2</span>
+                <div><div class="hero-phone-title">Preencha seus dados</div><div class="hero-phone-desc">Nome, contato e doc.</div></div>
+              </div>
+              <div class="mini-phone">
+                <div class="mp-topbar"><img src="assets/logo_importuai_white.png" alt="" /><span>1</span></div>
+                <div class="mp-pills"><span class="mp-pill mp-pill--gold">Checkout</span><span class="mp-pill">Dados</span></div>
+                <div class="mp-body">
+                  <div style="font-weight:800;font-size:8px;color:#0B0B0D;">1 Dados do Comprador</div>
+                  <div class="mp-field-lbl">Nome *</div><div class="mp-field">Maria</div>
+                  <div class="mp-field-lbl">Sobrenome *</div><div class="mp-field">Silva</div>
+                  <div class="mp-field-lbl">WhatsApp *</div><div class="mp-field">+595 0981 000000</div>
+                  <div class="mp-field-lbl">RUC / CI / CPF *</div><div class="mp-field">1234567</div>
+                </div>
+              </div>
+            </div>
+
+            <div class="hero-phone-col">
+              <div class="hero-phone-head">
+                <span class="hero-phone-num">3</span>
+                <div><div class="hero-phone-title">Faça o pagamento</div><div class="hero-phone-desc">PIX, Dólar ou USDT.</div></div>
+              </div>
+              <div class="mini-phone">
+                <div class="mp-topbar"><img src="assets/logo_importuai_white.png" alt="" /><span>1</span></div>
+                <div class="mp-pills"><span class="mp-pill mp-pill--gold">Pagamento</span></div>
+                <div class="mp-body">
+                  <div style="font-weight:800;font-size:8px;color:#0B0B0D;">2 Forma de Pagamento</div>
+                  <div class="mp-pay-grid">
+                    <div class="mp-pay-opt active">PIX</div>
+                    <div class="mp-pay-opt">Dólar</div>
+                    <div class="mp-pay-opt">USDT</div>
+                  </div>
+                  <div style="background:#F9FAFB;border:1px solid #E5E7EB;border-radius:6px;padding:6px;margin-top:4px;">
+                    <div style="font-size:6.5px;color:#6B7280;font-weight:700;">Total a pagar:</div>
+                    <div style="font-size:10px;font-weight:900;color:#0B0B0D;">R$ 279,00</div>
+                    <div style="font-size:6.5px;color:#6B7280;">(US$ 49,38)</div>
+                  </div>
+                  <div class="mp-btn">✓ Finalizar pedido</div>
+                </div>
+              </div>
+            </div>
+
+            <div class="hero-phone-col">
+              <div class="hero-phone-head">
+                <span class="hero-phone-num">4</span>
+                <div><div class="hero-phone-title">Anexe e ENVIE o comprovante</div><div class="hero-phone-desc">Confirma seu pedido.</div></div>
+              </div>
+              <div class="mini-phone">
+                <div class="mp-topbar"><img src="assets/logo_importuai_white.png" alt="" /><span class="mp-badge-ok">#IU-1234</span></div>
+                <div class="mp-pills"><span class="mp-pill mp-pill--gold">PIX / USDT</span></div>
+                <div class="mp-body">
+                  <div class="mp-qr">${qrSvg}</div>
+                  <div style="font-weight:800;font-size:7px;color:#0B0B0D;text-align:center;">Copiar Código PIX</div>
+                  <div class="mp-drop">📎 Clique para anexar<br>foto ou PDF</div>
+                  <div class="mp-btn">Enviar e Confirmar</div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>`;
+    }
+    return `
     <div class="hero-slide hero-slide--${b.theme || 'light'} ${idx === heroIndex ? 'active' : ''}" data-slide="${idx}">
       <img class="hero-slide-bg" src="${b.img}" alt="${b.eyebrow}" />
       <div class="hero-slide-scrim"></div>
@@ -1020,8 +1144,8 @@ function renderHero() {
           </div>
         ` : ''}
       </div>
-    </div>
-  `).join('');
+    </div>`;
+  }).join('');
 
   dots.innerHTML = STORE.banners.map((_, idx) => `
     <button type="button" class="hero-dot ${idx === heroIndex ? 'active' : ''}" data-dot="${idx}" aria-label="Banner ${idx + 1}"><span class="hero-dot-fill"></span></button>
