@@ -2589,6 +2589,12 @@ function renderAdmViewCore() {
           categories: cats.length ? cats : ['perfumes'],
           img: currentImg,
           notes: document.getElementById('fNotes').value.split(',').map(x => x.trim()).filter(Boolean),
+          pyramid: {
+            top: (document.getElementById('fPyrTop')?.value || '').split(',').map(x => x.trim()).filter(Boolean),
+            heart: (document.getElementById('fPyrHeart')?.value || '').split(',').map(x => x.trim()).filter(Boolean),
+            base: (document.getElementById('fPyrBase')?.value || '').split(',').map(x => x.trim()).filter(Boolean)
+          },
+          accords: (document.getElementById('fAccords')?.value || '').split(',').map(x => x.trim()).filter(Boolean),
           sizes: sizes.length ? sizes : [{ label: '100ml', mult: 1 }],
           description: document.getElementById('fDesc').value.trim()
         };
@@ -3426,6 +3432,7 @@ function renderProductDetailPage(id) {
             </div>
           </div>
         </div>
+        ${renderFragranticaCard(p)}
         <div class="section-header"><div><span class="eyebrow">Sugestões</span><h2 class="section-title">Você também pode gostar</h2></div></div>
         <div class="product-grid">${related.map(renderCard).join('')}</div>
       </div>
@@ -4328,7 +4335,7 @@ function renderAdmView() {
   if (admTab === 'orders') restrictOrdersUI(container);
   if (admTab === 'accounting') restrictAccountingUI(container);
   if (admTab === 'team') { enhanceTeamTab(container); enhanceTeamGranular(container); }
-  if (admTab === 'products') bindSmartOlfactoryForm(container);
+  if (admTab === 'products') { bindSmartOlfactoryForm(container); enhanceFragranticaAdmForm(container); }
   if (canPublish()) injectPublishBar(container);
 }
 
@@ -4865,4 +4872,194 @@ function enhanceTeamGranular(container) {
       }, 0);
     }, true);
   }
+}
+
+/* ============================================
+   v34 — TABELA OLFATIVA ESTILO FRAGRANTICA (PDP + ADM)
+   ============================================ */
+const ACCORD_COLORS = {
+  'doce': ['#E11D48', '#fff'],
+  'baunilha': ['#FDE68A', '#451A03'],
+  'âmbar': ['#D97706', '#fff'],
+  'especiado quente': ['#B45309', '#fff'],
+  'especiado fresco': ['#0D9488', '#fff'],
+  'amadeirado': ['#78350F', '#fff'],
+  'oud': ['#451A03', '#FDE68A'],
+  'cítrico': ['#EAB308', '#1F2937'],
+  'floral': ['#EC4899', '#fff'],
+  'floral branco': ['#F3F4F6', '#111827'],
+  'frutado': ['#F97316', '#fff'],
+  'aromático': ['#059669', '#fff'],
+  'fresco': ['#0EA5E9', '#fff'],
+  'aquático': ['#0284C7', '#fff'],
+  'almiscarado': ['#9CA3AF', '#111827'],
+  'couro': ['#57321A', '#fff'],
+  'tabaco': ['#6B3A1E', '#fff'],
+  'atalkado': ['#D8B4FE', '#3B0764'],
+  'atalcado': ['#D8B4FE', '#3B0764'],
+  'gourmand': ['#9D174D', '#fff'],
+  'verde': ['#16A34A', '#fff'],
+  'café': ['#3E2723', '#fff'],
+  'rosa': ['#F43F5E', '#fff']
+};
+
+function accordStyle(name) {
+  const k = String(name || '').toLowerCase().trim();
+  for (const [key, pair] of Object.entries(ACCORD_COLORS)) {
+    if (k.includes(key)) return { bg: pair[0], fg: pair[1] };
+  }
+  return { bg: '#C89B3C', fg: '#0B0B0D' };
+}
+
+function buildFragranticaProfile(p) {
+  const det = (!p.notes || !p.notes.length) ? detectPerfumeOlfactory(p.name, p.brand, p.description) : null;
+  const rawNotes = (p.notes && p.notes.length) ? p.notes : (det ? det.notes : []);
+  const fam = p.family || (det ? det.family : 'floral');
+
+  // Pyramid: use saved p.pyramid or smartly split rawNotes
+  let top = [], heart = [], base = [];
+  if (p.pyramid && (p.pyramid.top?.length || p.pyramid.heart?.length || p.pyramid.base?.length)) {
+    top = p.pyramid.top || [];
+    heart = p.pyramid.heart || [];
+    base = p.pyramid.base || [];
+  } else if (rawNotes.length) {
+    const n = rawNotes.length;
+    if (n <= 2) { top = rawNotes; }
+    else if (n === 3) { top = [rawNotes[0]]; heart = [rawNotes[1]]; base = [rawNotes[2]]; }
+    else {
+      const c1 = Math.ceil(n / 3);
+      const c2 = Math.ceil((n - c1) / 2);
+      top = rawNotes.slice(0, c1);
+      heart = rawNotes.slice(c1, c1 + c2);
+      base = rawNotes.slice(c1 + c2);
+    }
+  }
+
+  // Accords: use saved p.accords or infer from notes + family
+  let accords = Array.isArray(p.accords) && p.accords.length ? p.accords : [];
+  if (!accords.length) {
+    const hay = normStr([...rawNotes, p.name, p.description].join(' '));
+    const inferred = [];
+    const add = (lbl) => { if (!inferred.includes(lbl)) inferred.push(lbl); };
+    if (/baunilha|vanil/.test(hay)) add('Baunilha');
+    if (/caramel|praline|acucar|mel|doce|algodao|cacau|chocolat/.test(hay)) add('Doce');
+    if (/ambar|amber|mirra|incenso|tonka/.test(hay)) add('Âmbar');
+    if (/oud|oudh/.test(hay)) add('Oud');
+    if (/canela|pimenta|cardamomo|noz|acafrao|gengibre|especiar/.test(hay)) add('Especiado Quente');
+    if (/cedro|sandalo|vetiver|madeira|patchouli|guaiac|vidoeiro/.test(hay)) add('Amadeirado');
+    if (/bergamota|limao|laranja|toranja|tangerina|yuzu|citric/.test(hay)) add('Cítrico');
+    if (/rosa|peonia|orquidea|magnolia|fresia|floral/.test(hay)) add('Floral');
+    if (/jasmim|tuberosa|gardenia|flor de laranjeira/.test(hay)) add('Floral Branco');
+    if (/pera|maca|abacaxi|manga|lichia|framboesa|cereja|morango|pessego|frut/.test(hay)) add('Frutado');
+    if (/marinh|aquat|fresco|hortela|bambu/.test(hay)) add('Aquático');
+    if (/lavanda|salvia|alecrim/.test(hay)) add('Aromático');
+    if (/almiscar|musk/.test(hay)) add('Almiscarado');
+    if (/couro|leather/.test(hay)) add('Couro');
+    if (/tabaco|tobacco/.test(hay)) add('Tabaco');
+    if (/cafe|coffee/.test(hay)) add('Café');
+    if (/iris|violeta|heliotropio/.test(hay)) add('Atalcado');
+    const famFallback = {
+      oriental: ['Âmbar', 'Especiado Quente', 'Baunilha', 'Amadeirado'],
+      amadeirado: ['Amadeirado', 'Aromático', 'Especiado Quente', 'Âmbar'],
+      fresco: ['Cítrico', 'Fresco', 'Aromático', 'Amadeirado'],
+      floral: ['Floral', 'Doce', 'Frutado', 'Almiscarado']
+    }[fam] || ['Floral', 'Âmbar', 'Doce'];
+    famFallback.forEach(add);
+    accords = inferred.slice(0, 6);
+  }
+  return { accords, top, heart, base };
+}
+
+function renderFragranticaCard(p) {
+  const { accords, top, heart, base } = buildFragranticaProfile(p);
+  if (!accords.length && !top.length) return '';
+  const widths = [100, 88, 76, 65, 55, 46];
+  const fragUrl = `https://www.fragrantica.com.br/busca/?query=${encodeURIComponent(`${p.brand} ${p.name}`.trim())}`;
+  return `
+    <div class="frag-card">
+      <div class="frag-head">
+        <div>
+          <div class="frag-eyebrow">✦ Tabela Olfativa</div>
+          <h3 class="frag-title">Principais Acordes &amp; Pirâmide</h3>
+        </div>
+        <a href="${fragUrl}" target="_blank" rel="noopener" class="frag-link">Ver no Fragrantica ↗</a>
+      </div>
+      <div class="frag-grid">
+        <div class="frag-accords">
+          <div class="frag-sub">Principais Acordes</div>
+          ${accords.map((a, i) => {
+            const st = accordStyle(a);
+            return `<div class="frag-bar" style="width:${widths[i] || 44}%;background:${st.bg};color:${st.fg};">${accEsc(a)}</div>`;
+          }).join('')}
+        </div>
+        <div class="frag-pyramid">
+          ${top.length ? `<div class="frag-tier"><div class="frag-sub">Notas de Topo</div><div class="frag-pills">${top.map(n => `<span>${accEsc(n)}</span>`).join('')}</div></div>` : ''}
+          ${heart.length ? `<div class="frag-tier"><div class="frag-sub">Notas de Coração</div><div class="frag-pills">${heart.map(n => `<span>${accEsc(n)}</span>`).join('')}</div></div>` : ''}
+          ${base.length ? `<div class="frag-tier"><div class="frag-sub">Notas de Fundo</div><div class="frag-pills">${base.map(n => `<span>${accEsc(n)}</span>`).join('')}</div></div>` : ''}
+        </div>
+      </div>
+    </div>`;
+}
+
+function parseFragranticaText(txt) {
+  const raw = String(txt || '').replace(/\r/g, '\n');
+  const get = (rx) => {
+    const m = raw.match(rx);
+    if (!m) return [];
+    return m[1].split(/[,•|\n;]+|\be\b/i).map(s => s.replace(/^[-–:\s]+|[-–.\s]+$/g, '').trim()).filter(s => s.length > 1 && s.length < 40);
+  };
+  const top = get(/(?:notas de topo|sa[ií]da|top notes)[^:\n]*[:\n]\s*([^\n]+(?:\n(?!(?:notas de|cora[cç][aã]o|fundo|base|principais|acordes))[^\n]+)*)/i);
+  const heart = get(/(?:notas de cora[cç][aã]o|cora[cç][aã]o|heart notes|middle notes)[^:\n]*[:\n]\s*([^\n]+(?:\n(?!(?:notas de|fundo|base|principais|acordes))[^\n]+)*)/i);
+  const base = get(/(?:notas de fundo|fundo|base notes)[^:\n]*[:\n]\s*([^\n]+(?:\n(?!(?:principais|acordes))[^\n]+)*)/i);
+  const accords = get(/(?:principais acordes|main accords)[^:\n]*[:\n]\s*([^\n]+(?:\n(?!(?:notas de|topo|cora[cç][aã]o|fundo))[^\n]+)*)/i);
+  return { top, heart, base, accords: accords.slice(0, 6) };
+}
+
+function enhanceFragranticaAdmForm(container) {
+  const form = container.querySelector('#admProdForm');
+  const bar = container.querySelector('.smart-olf-bar');
+  if (!form || !bar) return;
+  const fName = form.querySelector('#fName');
+  const fBrand = form.querySelector('#fBrand');
+  const fNotes = form.querySelector('#fNotes');
+
+  // Add "Consultar no Fragrantica" button next to Smart Detect
+  const fragBtn = document.createElement('button');
+  fragBtn.type = 'button';
+  fragBtn.className = 'frag-adm-btn';
+  fragBtn.textContent = '🔍 Consultar no Fragrantica.com.br';
+  fragBtn.addEventListener('click', () => {
+    const q = `${fBrand?.value || ''} ${fName?.value || ''}`.trim();
+    window.open(`https://www.fragrantica.com.br/busca/?query=${encodeURIComponent(q)}`, '_blank', 'noopener');
+  });
+  bar.insertBefore(fragBtn, bar.querySelector('.smart-olf-status'));
+
+  // Collapsible Fragrantica paste helper
+  const p = STORE.products.find(x => x.id === editingProductId) || {};
+  const box = document.createElement('details');
+  box.className = 'frag-paste-box';
+  box.innerHTML = `
+    <summary>📋 Colar tabela do Fragrantica (Topo, Coração, Fundo e Acordes)</summary>
+    <div class="frag-paste-inner">
+      <textarea class="field-input" id="fFragPaste" rows="3" style="height:auto;padding-top:8px;" placeholder="Cole aqui o texto copiado do Fragrantica.com.br (ex: Notas de Topo: ... Notas de Coração: ... Notas de Fundo: ...) e clique em Extrair"></textarea>
+      <button type="button" class="adm-action-btn" id="btnFragParse" style="margin:6px 0 10px;">✨ Extrair pirâmide automaticamente</button>
+      <div class="adm-form-grid">
+        <div><label class="field-label">Notas de Topo</label><input class="field-input" id="fPyrTop" value="${accEsc((p.pyramid?.top || []).join(', '))}" placeholder="Bergamota, Canela" /></div>
+        <div><label class="field-label">Notas de Coração</label><input class="field-input" id="fPyrHeart" value="${accEsc((p.pyramid?.heart || []).join(', '))}" placeholder="Tâmara, Pralinê" /></div>
+        <div><label class="field-label">Notas de Fundo</label><input class="field-input" id="fPyrBase" value="${accEsc((p.pyramid?.base || []).join(', '))}" placeholder="Baunilha, Âmbar, Mirra" /></div>
+        <div><label class="field-label">Principais Acordes</label><input class="field-input" id="fAccords" value="${accEsc((p.accords || []).join(', '))}" placeholder="Doce, Baunilha, Âmbar, Especiado Quente" /></div>
+      </div>
+    </div>`;
+  fNotes.after(box);
+
+  document.getElementById('btnFragParse').addEventListener('click', () => {
+    const parsed = parseFragranticaText(document.getElementById('fFragPaste').value);
+    if (parsed.top.length) document.getElementById('fPyrTop').value = parsed.top.join(', ');
+    if (parsed.heart.length) document.getElementById('fPyrHeart').value = parsed.heart.join(', ');
+    if (parsed.base.length) document.getElementById('fPyrBase').value = parsed.base.join(', ');
+    if (parsed.accords.length) document.getElementById('fAccords').value = parsed.accords.join(', ');
+    const all = [...parsed.top, ...parsed.heart, ...parsed.base];
+    if (all.length) fNotes.value = all.join(', ');
+    showToast(all.length || parsed.accords.length ? 'Pirâmide e acordes extraídos do Fragrantica!' : 'Cole o texto com "Notas de Topo / Coração / Fundo".');
+  });
 }
