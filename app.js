@@ -4609,6 +4609,7 @@ async function loadPublishedStore() {
     saveStore();
     refreshAllViews();
     applySiteCustomizations();
+    if (typeof applySiteDesign === 'function') applySiteDesign();
   } catch (_) {}
 }
 document.addEventListener('DOMContentLoaded', () => { applySiteCustomizations(); loadPublishedStore(); });
@@ -5063,3 +5064,405 @@ function enhanceFragranticaAdmForm(container) {
     showToast(all.length || parsed.accords.length ? 'Pirâmide e acordes extraídos do Fragrantica!' : 'Cole o texto com "Notas de Topo / Coração / Fundo".');
   });
 }
+
+/* ============================================
+   v37 — ESTÚDIO VISUAL DE MARKETING (EDITOR PRO)
+   ============================================ */
+let editorSubTab = 'blocks';
+const DESIGN_DEFAULTS = {
+  bgColor: '#08080A',
+  accentColor: '#C89B3C',
+  topBarBg: '#0B0B0D',
+  cardBg: '#FFFFFF',
+  bgImage: '',
+  bgOpacity: 25,
+  titleFont: 'Plus Jakarta Sans',
+  bodyFont: 'Plus Jakarta Sans',
+  fontScale: 100,
+  radius: 16,
+  logoScale: 100,
+  alertEnabled: false,
+  alertText: '🔥 Reposição de perfumes árabes hoje! Estoque limitado em Ciudad del Este.',
+  alertStyle: 'gold',
+  alertLink: '',
+  popupEnabled: false,
+  popupTitle: 'Novidade na Import Uai ✨',
+  popupBody: 'Chegaram novos perfumes importados e árabes lacrados. Garanta o seu para retirada em Ciudad del Este!',
+  popupImg: '',
+  popupBtnText: 'Ver novidades',
+  popupBtnRoute: 'produtos'
+};
+
+function getDesign() {
+  return { ...DESIGN_DEFAULTS, ...(STORE.settings.design || {}) };
+}
+
+function loadGoogleFont(name) {
+  if (!name || name === 'Plus Jakarta Sans') return;
+  const id = 'gf-' + name.replace(/\s+/g, '-').toLowerCase();
+  if (document.getElementById(id)) return;
+  const link = document.createElement('link');
+  link.id = id;
+  link.rel = 'stylesheet';
+  link.href = `https://fonts.googleapis.com/css2?family=${encodeURIComponent(name)}:wght@400;600;700;800&display=swap`;
+  document.head.appendChild(link);
+}
+
+function applySiteDesign() {
+  const d = getDesign();
+  loadGoogleFont(d.titleFont);
+  loadGoogleFont(d.bodyFont);
+
+  let styleEl = document.getElementById('importuaiDesignVars');
+  if (!styleEl) {
+    styleEl = document.createElement('style');
+    styleEl.id = 'importuaiDesignVars';
+    document.head.appendChild(styleEl);
+  }
+  const bgLayer = d.bgImage
+    ? `body::before{content:'';position:fixed;inset:0;z-index:-1;background:url("${d.bgImage.replace(/"/g, '\\"')}") center/cover no-repeat;opacity:${(Number(d.bgOpacity || 25) / 100).toFixed(2)};pointer-events:none;}`
+    : '';
+  styleEl.textContent = `
+    :root {
+      --gold: ${d.accentColor};
+      --gold-grad: linear-gradient(135deg, ${d.accentColor}, ${d.accentColor}dd);
+    }
+    body { background-color: ${d.bgColor} !important; font-family: "${d.bodyFont}", sans-serif !important; font-size: ${(14 * (Number(d.fontScale || 100) / 100)).toFixed(2)}px; }
+    h1, h2, h3, .section-title, .hero-title, .statement-headline { font-family: "${d.titleFont}", sans-serif !important; }
+    .announcement-bar { background: ${d.topBarBg} !important; }
+    .product-card, .how-main-card, .pdp-card, .enc-card { background: ${d.cardBg} !important; border-radius: ${Number(d.radius || 16)}px !important; }
+    .brand-logo-img { transform: scale(${(Number(d.logoScale || 100) / 100).toFixed(2)}); transform-origin: left center; }
+    ${bgLayer}
+  `;
+
+  // Extra Marketing Alert Banner
+  let alertBar = document.getElementById('mktAlertBar');
+  if (d.alertEnabled && d.alertText) {
+    if (!alertBar) {
+      alertBar = document.createElement('div');
+      alertBar.id = 'mktAlertBar';
+      const header = document.getElementById('siteHeader');
+      if (header) header.prepend(alertBar);
+    }
+    const styles = {
+      gold: 'background:linear-gradient(90deg,#E5C168,#C89B3C);color:#0B0B0D;',
+      red: 'background:#DC2626;color:#FFFFFF;',
+      green: 'background:#16A34A;color:#FFFFFF;',
+      black: 'background:#0B0B0D;color:#E5C168;border-bottom:1px solid rgba(200,155,60,0.4);'
+    };
+    alertBar.style.cssText = `padding:7px 14px;text-align:center;font-size:12.5px;font-weight:800;letter-spacing:0.01em;${styles[d.alertStyle] || styles.gold}`;
+    alertBar.innerHTML = d.alertLink
+      ? `<a href="${accEsc(d.alertLink)}" target="_blank" rel="noopener" style="color:inherit;text-decoration:underline;">${accEsc(d.alertText)}</a>`
+      : accEsc(d.alertText);
+  } else if (alertBar) {
+    alertBar.remove();
+  }
+}
+
+function showMktPopup(force = false) {
+  const d = getDesign();
+  if (!force && (!d.popupEnabled || sessionStorage.getItem('iu_popup_seen') || location.search.includes('adm=1'))) return;
+  if (!force) sessionStorage.setItem('iu_popup_seen', '1');
+  document.getElementById('mktPopupOverlay')?.remove();
+  const ov = document.createElement('div');
+  ov.id = 'mktPopupOverlay';
+  ov.className = 'mkt-popup-overlay';
+  ov.innerHTML = `
+    <div class="mkt-popup-card" role="dialog" aria-modal="true">
+      <button type="button" class="mkt-popup-close" aria-label="Fechar">&times;</button>
+      ${d.popupImg ? `<img src="${d.popupImg}" alt="" class="mkt-popup-img" />` : ''}
+      <div class="mkt-popup-body">
+        <h3>${accEsc(d.popupTitle)}</h3>
+        <p>${accEsc(d.popupBody)}</p>
+        <button type="button" class="btn-gold-solid mkt-popup-cta">${accEsc(d.popupBtnText || 'Ver ofertas')}</button>
+      </div>
+    </div>`;
+  document.body.appendChild(ov);
+  const close = () => ov.remove();
+  ov.querySelector('.mkt-popup-close').addEventListener('click', close);
+  ov.addEventListener('click', (e) => { if (e.target === ov) close(); });
+  ov.querySelector('.mkt-popup-cta').addEventListener('click', () => {
+    close();
+    if (d.popupBtnRoute && d.popupBtnRoute.startsWith('http')) window.open(d.popupBtnRoute, '_blank', 'noopener');
+    else navigateTo(d.popupBtnRoute || 'produtos');
+  });
+}
+
+function renderSiteEditorTab(container) {
+  updateAdmOperatorBadge();
+  const d = getDesign();
+  const layout = getLayout();
+  const lblOf = (k) => (HOME_SECTIONS.find(s => s[0] === k) || [k, k])[1];
+  const saveD = (patch, rerender = false) => {
+    STORE.settings.design = { ...getDesign(), ...patch };
+    saveStore();
+    applySiteDesign();
+    if (rerender) renderAdmView();
+  };
+
+  const subTabs = [
+    ['blocks', '🧩 Arrastar Blocos'],
+    ['colors', '🎨 Cores & Fundo'],
+    ['fonts', '🔤 Fontes & Estilo'],
+    ['alerts', '📣 Alertas & Pop-up'],
+    ['texts', '✏️ Textos & Logo']
+  ];
+
+  let bodyHtml = '';
+
+  if (editorSubTab === 'blocks') {
+    bodyHtml = `
+      <div class="adm-panel">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:10px;">
+          <div>
+            <h3 class="acc-h3" style="margin:0;">Arraste os blocos para mudar de lugar</h3>
+            <p style="font-size:12px;color:#6B7280;margin:2px 0 0;">Segure em <strong>⋮⋮</strong> e arraste para cima ou para baixo (ou use ▲ ▼ no celular).</p>
+          </div>
+          <button type="button" class="adm-action-btn" id="secReset">↺ Ordem original</button>
+        </div>
+        <div class="sec-list" id="secDragList">
+          ${layout.map((it, i) => `
+            <div class="sec-row ${it.visible === false ? 'sec-off' : ''}" draggable="true" data-drag-idx="${i}">
+              <span class="sec-handle" title="Arrastar">⋮⋮</span>
+              <span class="sec-num">${i + 1}</span>
+              <strong class="sec-name">${lblOf(it.key)}</strong>
+              <button type="button" class="adm-action-btn" data-sec-up="${i}" ${i === 0 ? 'disabled' : ''}>▲</button>
+              <button type="button" class="adm-action-btn" data-sec-down="${i}" ${i === layout.length - 1 ? 'disabled' : ''}>▼</button>
+              <button type="button" class="adm-action-btn ${it.visible === false ? '' : 'sec-vis-on'}" data-sec-vis="${i}">${it.visible === false ? '🙈 Oculta' : '👁️ Visível'}</button>
+            </div>`).join('')}
+        </div>
+      </div>`;
+  } else if (editorSubTab === 'colors') {
+    const presets = [
+      ['Preto & Dourado (Oficial)', '#08080A', '#C89B3C', '#0B0B0D', '#FFFFFF'],
+      ['Preto & Prata Luxo', '#0A0B0E', '#CBD5E1', '#111318', '#FFFFFF'],
+      ['Noite Esmeralda', '#06130E', '#10B981', '#042F2E', '#FFFFFF'],
+      ['Borgonha & Ouro', '#16070B', '#D4AF37', '#2B0A13', '#FFFFFF']
+    ];
+    bodyHtml = `
+      <div class="adm-panel">
+        <h3 class="acc-h3">Temas prontos (1 clique)</h3>
+        <div class="ed-preset-grid">
+          ${presets.map(([nm, bg, ac, tb, cd], i) => `
+            <button type="button" class="ed-preset-btn" data-theme-preset="${i}">
+              <span class="ed-swatches"><i style="background:${bg}"></i><i style="background:${ac}"></i><i style="background:${cd}"></i></span>
+              <strong>${nm}</strong>
+            </button>`).join('')}
+        </div>
+      </div>
+      <div class="adm-panel">
+        <h3 class="acc-h3">Cores personalizadas</h3>
+        <div class="ed-color-grid">
+          <label class="ed-color-item"><span>Fundo do site</span><input type="color" id="edBgColor" value="${d.bgColor}" /><code>${d.bgColor}</code></label>
+          <label class="ed-color-item"><span>Cor destaque / botões</span><input type="color" id="edAccentColor" value="${d.accentColor}" /><code>${d.accentColor}</code></label>
+          <label class="ed-color-item"><span>Faixa do topo</span><input type="color" id="edTopBarBg" value="${d.topBarBg}" /><code>${d.topBarBg}</code></label>
+          <label class="ed-color-item"><span>Fundo dos cards</span><input type="color" id="edCardBg" value="${d.cardBg}" /><code>${d.cardBg}</code></label>
+        </div>
+      </div>
+      <div class="adm-panel">
+        <h3 class="acc-h3">Imagem de fundo do site (opcional)</h3>
+        <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-bottom:10px;">
+          <input type="file" accept="image/*" id="edBgFile" style="font-size:12px;" />
+          <input class="field-input" id="edBgUrl" value="${d.bgImage.startsWith('data:') ? '' : accEsc(d.bgImage)}" placeholder="Ou cole URL da imagem..." style="flex:1;min-width:180px;margin:0;" />
+          ${d.bgImage ? '<button type="button" class="adm-action-btn adm-action-btn--danger" id="edBgClear">Remover fundo</button>' : ''}
+        </div>
+        <label class="field-label">Transparência da imagem de fundo: <strong id="edBgOpVal">${d.bgOpacity}%</strong></label>
+        <input type="range" min="5" max="80" value="${d.bgOpacity}" id="edBgOp" style="width:100%;accent-color:var(--gold);" />
+      </div>`;
+  } else if (editorSubTab === 'fonts') {
+    const titleFonts = ['Plus Jakarta Sans', 'Playfair Display', 'Cinzel', 'Montserrat', 'Cormorant Garamond', 'Poppins'];
+    const bodyFonts = ['Plus Jakarta Sans', 'Inter', 'Montserrat', 'Poppins', 'DM Sans'];
+    bodyHtml = `
+      <div class="adm-panel">
+        <h3 class="acc-h3">Fontes e Tipografia</h3>
+        <div class="adm-form-grid">
+          <div><label class="field-label">Fonte dos Títulos</label><select class="field-select" id="edTitleFont">${titleFonts.map(f => `<option ${d.titleFont === f ? 'selected' : ''}>${f}</option>`).join('')}</select></div>
+          <div><label class="field-label">Fonte dos Textos</label><select class="field-select" id="edBodyFont">${bodyFonts.map(f => `<option ${d.bodyFont === f ? 'selected' : ''}>${f}</option>`).join('')}</select></div>
+        </div>
+        <label class="field-label">Tamanho das letras: <strong id="edFontScaleVal">${d.fontScale}%</strong></label>
+        <input type="range" min="90" max="115" value="${d.fontScale}" id="edFontScale" style="width:100%;accent-color:var(--gold);margin-bottom:14px;" />
+        <label class="field-label">Formato dos cantos (cards e blocos): <strong id="edRadiusVal">${d.radius}px</strong></label>
+        <input type="range" min="0" max="28" value="${d.radius}" id="edRadius" style="width:100%;accent-color:var(--gold);" />
+      </div>`;
+  } else if (editorSubTab === 'alerts') {
+    bodyHtml = `
+      <div class="adm-panel">
+        <h3 class="acc-h3">Faixa de Alerta Extra no Topo</h3>
+        <label class="perm-tab-chk ${d.alertEnabled ? 'on' : ''}" style="margin-bottom:10px;width:fit-content;">
+          <input type="checkbox" id="edAlertOn" ${d.alertEnabled ? 'checked' : ''} /> <span>Ativar faixa de alerta no topo do site</span>
+        </label>
+        <label class="field-label">Texto do alerta</label>
+        <input class="field-input" id="edAlertText" value="${accEsc(d.alertText)}" maxlength="180" />
+        <div class="adm-form-grid">
+          <div><label class="field-label">Cor da faixa</label><select class="field-select" id="edAlertStyle">
+            <option value="gold" ${d.alertStyle === 'gold' ? 'selected' : ''}>Dourado destaque</option>
+            <option value="red" ${d.alertStyle === 'red' ? 'selected' : ''}>Vermelho urgência</option>
+            <option value="green" ${d.alertStyle === 'green' ? 'selected' : ''}>Verde aviso</option>
+            <option value="black" ${d.alertStyle === 'black' ? 'selected' : ''}>Preto com letra dourada</option>
+          </select></div>
+          <div><label class="field-label">Link ao clicar (opcional)</label><input class="field-input" id="edAlertLink" value="${accEsc(d.alertLink)}" placeholder="https://..." /></div>
+        </div>
+        <button type="button" class="btn-gold-solid" id="edAlertSave">Salvar alerta</button>
+      </div>
+      <div class="adm-panel">
+        <h3 class="acc-h3">Pop-up Promocional (ao abrir o site)</h3>
+        <label class="perm-tab-chk ${d.popupEnabled ? 'on' : ''}" style="margin-bottom:10px;width:fit-content;">
+          <input type="checkbox" id="edPopOn" ${d.popupEnabled ? 'checked' : ''} /> <span>Mostrar pop-up para novos visitantes</span>
+        </label>
+        <label class="field-label">Título do pop-up</label>
+        <input class="field-input" id="edPopTitle" value="${accEsc(d.popupTitle)}" maxlength="90" />
+        <label class="field-label">Mensagem</label>
+        <textarea class="field-input" id="edPopBody" rows="3" style="height:auto;padding-top:8px;">${accEsc(d.popupBody)}</textarea>
+        <div class="adm-form-grid">
+          <div><label class="field-label">Texto do botão</label><input class="field-input" id="edPopBtn" value="${accEsc(d.popupBtnText)}" /></div>
+          <div><label class="field-label">Para onde o botão leva</label><select class="field-select" id="edPopRoute">
+            <option value="produtos" ${d.popupBtnRoute === 'produtos' ? 'selected' : ''}>Todos os Produtos</option>
+            <option value="encomenda" ${d.popupBtnRoute === 'encomenda' ? 'selected' : ''}>Página de Encomendas</option>
+            <option value="como-comprar" ${d.popupBtnRoute === 'como-comprar' ? 'selected' : ''}>Como Comprar</option>
+          </select></div>
+        </div>
+        <label class="field-label">Imagem do pop-up (opcional)</label>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:12px;">
+          <input type="file" accept="image/*" id="edPopFile" style="font-size:12px;" />
+          ${d.popupImg ? '<button type="button" class="adm-action-btn adm-action-btn--danger" id="edPopImgClear">Remover imagem</button>' : ''}
+        </div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;">
+          <button type="button" class="btn-gold-solid" id="edPopSave">Salvar pop-up</button>
+          <button type="button" class="btn-black-solid" id="edPopTest">👁️ Testar pop-up agora</button>
+        </div>
+      </div>`;
+  } else {
+    bodyHtml = `
+      <form class="adm-panel" id="siteTextForm">
+        <h3 class="acc-h3">Textos da tela principal &amp; Logo</h3>
+        <label class="field-label">Tamanho da Logo no topo: <strong id="edLogoScaleVal">${d.logoScale}%</strong></label>
+        <input type="range" min="80" max="140" value="${d.logoScale}" id="edLogoScale" style="width:100%;accent-color:var(--gold);margin-bottom:14px;" />
+        ${SITE_TEXT_FIELDS.map(([k, l, h]) => `<label class="field-label">${l}${h ? ` <span style="font-weight:600;color:#6B7280;text-transform:none;">${h}</span>` : ''}</label><input class="field-input" data-site-text="${k}" value="${accEsc(siteText(k))}" maxlength="220" />`).join('')}
+        <button type="submit" class="btn-gold-solid" style="margin-top:12px;">Salvar textos</button>
+      </form>`;
+  }
+
+  container.innerHTML = `
+    <div class="adm-header"><div>
+      <h2 class="adm-title">🎨 Estúdio de Marketing</h2>
+      <p class="adm-sub">Personalize cores, fundo, fontes, alertas, pop-ups, textos e arraste os blocos do site — tudo visual e sem código.</p>
+    </div></div>
+    <div class="ord-stage-tabs">
+      ${subTabs.map(([k, l]) => `<button type="button" class="ord-stage-tab ${editorSubTab === k ? 'active' : ''}" data-ed-sub="${k}">${l}</button>`).join('')}
+    </div>
+    ${bodyHtml}
+  `;
+
+  container.querySelectorAll('[data-ed-sub]').forEach(b => b.addEventListener('click', () => { editorSubTab = b.dataset.edSub; renderAdmView(); }));
+
+  if (editorSubTab === 'blocks') {
+    const saveLayout = (l) => { STORE.settings.homeLayout = l; saveStore(); applySiteCustomizations(); renderAdmView(); };
+    container.querySelectorAll('[data-sec-up]').forEach(b => b.addEventListener('click', () => { const i = +b.dataset.secUp; const l = getLayout(); [l[i - 1], l[i]] = [l[i], l[i - 1]]; saveLayout(l); }));
+    container.querySelectorAll('[data-sec-down]').forEach(b => b.addEventListener('click', () => { const i = +b.dataset.secDown; const l = getLayout(); [l[i + 1], l[i]] = [l[i], l[i + 1]]; saveLayout(l); }));
+    container.querySelectorAll('[data-sec-vis]').forEach(b => b.addEventListener('click', () => { const i = +b.dataset.secVis; const l = getLayout(); l[i].visible = l[i].visible === false; saveLayout(l); }));
+    document.getElementById('secReset').addEventListener('click', () => { if (confirm('Voltar à ordem original?')) saveLayout(HOME_SECTIONS.map(s => ({ key: s[0], visible: true }))); });
+
+    let dragFrom = null;
+    container.querySelectorAll('[data-drag-idx]').forEach(row => {
+      row.addEventListener('dragstart', () => { dragFrom = +row.dataset.dragIdx; row.classList.add('sec-dragging'); });
+      row.addEventListener('dragend', () => row.classList.remove('sec-dragging'));
+      row.addEventListener('dragover', (e) => { e.preventDefault(); row.classList.add('sec-drag-over'); });
+      row.addEventListener('dragleave', () => row.classList.remove('sec-drag-over'));
+      row.addEventListener('drop', (e) => {
+        e.preventDefault();
+        row.classList.remove('sec-drag-over');
+        const to = +row.dataset.dragIdx;
+        if (dragFrom === null || dragFrom === to) return;
+        const l = getLayout();
+        const [moved] = l.splice(dragFrom, 1);
+        l.splice(to, 0, moved);
+        saveLayout(l);
+        showToast('Ordem dos blocos atualizada!');
+      });
+    });
+  } else if (editorSubTab === 'colors') {
+    const presets = [
+      ['#08080A', '#C89B3C', '#0B0B0D', '#FFFFFF'],
+      ['#0A0B0E', '#CBD5E1', '#111318', '#FFFFFF'],
+      ['#06130E', '#10B981', '#042F2E', '#FFFFFF'],
+      ['#16070B', '#D4AF37', '#2B0A13', '#FFFFFF']
+    ];
+    container.querySelectorAll('[data-theme-preset]').forEach(b => b.addEventListener('click', () => {
+      const [bgColor, accentColor, topBarBg, cardBg] = presets[+b.dataset.themePreset];
+      saveD({ bgColor, accentColor, topBarBg, cardBg }, true);
+      showToast('Tema aplicado!');
+    }));
+    [['edBgColor', 'bgColor'], ['edAccentColor', 'accentColor'], ['edTopBarBg', 'topBarBg'], ['edCardBg', 'cardBg']].forEach(([id, key]) => {
+      document.getElementById(id)?.addEventListener('input', (e) => {
+        saveD({ [key]: e.target.value });
+        const code = e.target.nextElementSibling; if (code) code.textContent = e.target.value;
+      });
+    });
+    document.getElementById('edBgOp')?.addEventListener('input', (e) => {
+      document.getElementById('edBgOpVal').textContent = e.target.value + '%';
+      saveD({ bgOpacity: Number(e.target.value) });
+    });
+    document.getElementById('edBgUrl')?.addEventListener('change', (e) => { saveD({ bgImage: e.target.value.trim() }, true); showToast('Fundo atualizado!'); });
+    document.getElementById('edBgClear')?.addEventListener('click', () => { saveD({ bgImage: '' }, true); showToast('Imagem de fundo removida.'); });
+    document.getElementById('edBgFile')?.addEventListener('change', (e) => {
+      const f = e.target.files?.[0]; if (!f) return;
+      const r = new FileReader();
+      r.onload = () => { saveD({ bgImage: r.result }, true); showToast('Imagem de fundo aplicada!'); };
+      r.readAsDataURL(f);
+    });
+  } else if (editorSubTab === 'fonts') {
+    document.getElementById('edTitleFont')?.addEventListener('change', (e) => { saveD({ titleFont: e.target.value }); showToast(`Fonte dos títulos: ${e.target.value}`); });
+    document.getElementById('edBodyFont')?.addEventListener('change', (e) => { saveD({ bodyFont: e.target.value }); showToast(`Fonte dos textos: ${e.target.value}`); });
+    document.getElementById('edFontScale')?.addEventListener('input', (e) => {
+      document.getElementById('edFontScaleVal').textContent = e.target.value + '%';
+      saveD({ fontScale: Number(e.target.value) });
+    });
+    document.getElementById('edRadius')?.addEventListener('input', (e) => {
+      document.getElementById('edRadiusVal').textContent = e.target.value + 'px';
+      saveD({ radius: Number(e.target.value) });
+    });
+  } else if (editorSubTab === 'alerts') {
+    document.getElementById('edAlertSave')?.addEventListener('click', () => {
+      saveD({
+        alertEnabled: document.getElementById('edAlertOn').checked,
+        alertText: document.getElementById('edAlertText').value.trim(),
+        alertStyle: document.getElementById('edAlertStyle').value,
+        alertLink: document.getElementById('edAlertLink').value.trim()
+      }, true);
+      showToast('Alerta do topo salvo!');
+    });
+    document.getElementById('edPopSave')?.addEventListener('click', () => {
+      saveD({
+        popupEnabled: document.getElementById('edPopOn').checked,
+        popupTitle: document.getElementById('edPopTitle').value.trim(),
+        popupBody: document.getElementById('edPopBody').value.trim(),
+        popupBtnText: document.getElementById('edPopBtn').value.trim(),
+        popupBtnRoute: document.getElementById('edPopRoute').value
+      }, true);
+      showToast('Pop-up salvo!');
+    });
+    document.getElementById('edPopTest')?.addEventListener('click', () => showMktPopup(true));
+    document.getElementById('edPopImgClear')?.addEventListener('click', () => { saveD({ popupImg: '' }, true); showToast('Imagem removida.'); });
+    document.getElementById('edPopFile')?.addEventListener('change', (e) => {
+      const f = e.target.files?.[0]; if (!f) return;
+      const r = new FileReader();
+      r.onload = () => { saveD({ popupImg: r.result }, true); showToast('Imagem do pop-up salva!'); };
+      r.readAsDataURL(f);
+    });
+  } else {
+    document.getElementById('edLogoScale')?.addEventListener('input', (e) => {
+      document.getElementById('edLogoScaleVal').textContent = e.target.value + '%';
+      saveD({ logoScale: Number(e.target.value) });
+    });
+    document.getElementById('siteTextForm')?.addEventListener('submit', (e) => {
+      e.preventDefault();
+      container.querySelectorAll('[data-site-text]').forEach(inp => { STORE.settings[inp.dataset.siteText] = inp.value.trim(); });
+      saveStore(); applySettingsToDOM(); applySiteCustomizations(); showToast('Textos salvos!');
+    });
+  }
+}
+
+document.addEventListener('DOMContentLoaded', () => {
+  applySiteDesign();
+  setTimeout(() => showMktPopup(false), 1800);
+});
