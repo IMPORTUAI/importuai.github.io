@@ -4368,7 +4368,29 @@ function curProfile() { return admCurrentUser ? (admCurrentUser.profile || 'admi
 function canTab(t) { if (admCurrentUser && Array.isArray(admCurrentUser.customTabs) && admCurrentUser.customTabs.length) return admCurrentUser.customTabs.includes(t); return PROFILES[curProfile()].tabs.includes(t); }
 function isAdmProfile() { return curProfile() === 'admin'; }
 
+function getAdmMenuOrder() {
+  const all = ADM_TABS_META.map(x => x[0]);
+  const saved = Array.isArray(STORE.settings.admMenuOrder) ? STORE.settings.admMenuOrder.filter(k => all.includes(k)) : [];
+  all.forEach(k => { if (!saved.includes(k)) saved.push(k); });
+  return saved;
+}
+function applyAdmMenuOrder() {
+  const btns = Array.from(document.querySelectorAll('.adm-nav-btn[data-adm-tab]'));
+  if (!btns.length) return;
+  const parent = btns[0].parentElement;
+  const foot = parent.querySelector('#admViewSiteBtn')?.parentElement || null;
+  const labels = STORE.settings.admMenuLabels || {};
+  const ord = getAdmMenuOrder();
+  ord.forEach(k => {
+    const b = parent.querySelector(`.adm-nav-btn[data-adm-tab="${k}"]`);
+    if (!b) return;
+    const defLbl = (ADM_TABS_META.find(x => x[0] === k) || [k, b.textContent])[1];
+    b.textContent = labels[k] || defLbl;
+    if (foot) parent.insertBefore(b, foot); else parent.appendChild(b);
+  });
+}
 function applyAdmNavPermissions() {
+  applyAdmMenuOrder();
   document.querySelectorAll('.adm-nav-btn[data-adm-tab]').forEach(b => { b.style.display = canTab(b.dataset.admTab) ? '' : 'none'; });
 }
 
@@ -5282,7 +5304,8 @@ function renderSiteEditorTab(container) {
     ['colors', '🎨 Cores & Fundo'],
     ['fonts', '🔤 Fontes & Estilo'],
     ['alerts', '📣 Alertas & Pop-up'],
-    ['texts', '✏️ Textos & Logo']
+    ['texts', '✏️ Textos & Logo'],
+    ['admmenu', '📋 Menu do ADM']
   ];
 
   if (editorSubTab === 'banners') {
@@ -5422,6 +5445,33 @@ function renderSiteEditorTab(container) {
           <button type="button" class="btn-black-solid" id="edPopTest">👁️ Testar pop-up agora</button>
         </div>
       </div>`;
+  } else if (editorSubTab === 'admmenu') {
+    const ord = getAdmMenuOrder();
+    const labels = STORE.settings.admMenuLabels || {};
+    bodyHtml = `
+      <div class="adm-panel">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:10px;">
+          <div>
+            <h3 class="acc-h3" style="margin:0;">Ordem e nomes do Menu Lateral do ADM</h3>
+            <p style="font-size:12px;color:#6B7280;margin:2px 0 0;">Arraste em <strong>⋮⋮</strong> (ou use ▲ ▼) para colocar qualquer aba primeiro, e edite o nome se quiser.</p>
+          </div>
+          <button type="button" class="adm-action-btn" id="admMenuReset">↺ Restaurar padrão</button>
+        </div>
+        <div class="sec-list" id="admMenuDragList">
+          ${ord.map((k, i) => {
+            const defLbl = (ADM_TABS_META.find(x => x[0] === k) || [k, k])[1];
+            const curLbl = labels[k] || defLbl;
+            return `
+            <div class="sec-row" draggable="true" data-am-drag="${i}">
+              <span class="sec-handle" title="Arrastar">⋮⋮</span>
+              <span class="sec-num">${i + 1}</span>
+              <input type="text" class="field-input" data-am-lbl="${k}" value="${accEsc(curLbl)}" style="flex:1;height:34px;margin:0;font-size:13px;font-weight:700;" />
+              <button type="button" class="adm-action-btn" data-am-up="${i}" ${i === 0 ? 'disabled' : ''}>▲</button>
+              <button type="button" class="adm-action-btn" data-am-down="${i}" ${i === ord.length - 1 ? 'disabled' : ''}>▼</button>
+            </div>`;
+          }).join('')}
+        </div>
+      </div>`;
   } else {
     bodyHtml = `
       <form class="adm-panel" id="siteTextForm">
@@ -5539,6 +5589,37 @@ function renderSiteEditorTab(container) {
       const r = new FileReader();
       r.onload = () => { saveD({ popupImg: r.result }, true); showToast('Imagem do pop-up salva!'); };
       r.readAsDataURL(f);
+    });
+  } else if (editorSubTab === 'admmenu') {
+    const saveOrd = (o) => { STORE.settings.admMenuOrder = o; saveStore(); applyAdmMenuOrder(); renderAdmView(); };
+    container.querySelectorAll('[data-am-up]').forEach(b => b.addEventListener('click', () => { const i = +b.dataset.amUp; const o = getAdmMenuOrder(); [o[i - 1], o[i]] = [o[i], o[i - 1]]; saveOrd(o); }));
+    container.querySelectorAll('[data-am-down]').forEach(b => b.addEventListener('click', () => { const i = +b.dataset.amDown; const o = getAdmMenuOrder(); [o[i + 1], o[i]] = [o[i], o[i + 1]]; saveOrd(o); }));
+    container.querySelectorAll('[data-am-lbl]').forEach(inp => inp.addEventListener('change', () => {
+      if (!STORE.settings.admMenuLabels) STORE.settings.admMenuLabels = {};
+      STORE.settings.admMenuLabels[inp.dataset.amLbl] = inp.value.trim();
+      saveStore(); applyAdmMenuOrder(); showToast('Nome da aba atualizado!');
+    }));
+    document.getElementById('admMenuReset')?.addEventListener('click', () => {
+      if (!confirm('Restaurar ordem e nomes originais do menu do ADM?')) return;
+      delete STORE.settings.admMenuOrder; delete STORE.settings.admMenuLabels;
+      saveStore(); applyAdmMenuOrder(); renderAdmView(); showToast('Menu do ADM restaurado!');
+    });
+    let from = null;
+    container.querySelectorAll('[data-am-drag]').forEach(row => {
+      row.addEventListener('dragstart', () => { from = +row.dataset.amDrag; row.classList.add('sec-dragging'); });
+      row.addEventListener('dragend', () => row.classList.remove('sec-dragging'));
+      row.addEventListener('dragover', (e) => { e.preventDefault(); row.classList.add('sec-drag-over'); });
+      row.addEventListener('dragleave', () => row.classList.remove('sec-drag-over'));
+      row.addEventListener('drop', (e) => {
+        e.preventDefault(); row.classList.remove('sec-drag-over');
+        const to = +row.dataset.amDrag;
+        if (from === null || from === to) return;
+        const o = getAdmMenuOrder();
+        const [moved] = o.splice(from, 1);
+        o.splice(to, 0, moved);
+        saveOrd(o);
+        showToast('Ordem do menu do ADM atualizada!');
+      });
     });
   } else {
     document.getElementById('edLogoScale')?.addEventListener('input', (e) => {
