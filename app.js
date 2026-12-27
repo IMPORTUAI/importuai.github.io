@@ -3068,8 +3068,9 @@ document.addEventListener('DOMContentLoaded', () => {
     const team = getTeamList();
     const member = team.find(m => m.id === memberId) || team[0];
     if (member && val === member.pass) {
-      admCurrentUser = { id: member.id, name: member.name, role: member.role, profile: profileOf(member) };
-      admTab = PROFILES[profileOf(member)].tabs[0];
+      const mTabs = tabsOfMember(member);
+      admCurrentUser = { id: member.id, name: member.name, role: member.role, profile: profileOf(member), customTabs: mTabs };
+      admTab = mTabs[0] || 'orders';
       admUnlocked = true;
       document.getElementById('admPassInput').value = '';
       updateAdmOperatorBadge();
@@ -4284,7 +4285,7 @@ function profileOf(m) {
   return 'balcao';
 }
 function curProfile() { return admCurrentUser ? (admCurrentUser.profile || 'admin') : 'admin'; }
-function canTab(t) { return PROFILES[curProfile()].tabs.includes(t); }
+function canTab(t) { if (admCurrentUser && Array.isArray(admCurrentUser.customTabs) && admCurrentUser.customTabs.length) return admCurrentUser.customTabs.includes(t); return PROFILES[curProfile()].tabs.includes(t); }
 function isAdmProfile() { return curProfile() === 'admin'; }
 
 function applyAdmNavPermissions() {
@@ -4318,7 +4319,7 @@ function restrictAccountingUI(container) {
 }
 
 function renderAdmView() {
-  if (!canTab(admTab)) admTab = PROFILES[curProfile()].tabs[0];
+  if (!canTab(admTab)) admTab = (admCurrentUser && Array.isArray(admCurrentUser.customTabs) && admCurrentUser.customTabs[0]) || PROFILES[curProfile()].tabs[0];
   applyAdmNavPermissions();
   const container = document.getElementById('admMainContent');
   if (admTab === 'stock') { document.querySelectorAll('.adm-nav-btn[data-adm-tab]').forEach(b => b.classList.toggle('active', b.dataset.admTab === admTab)); renderStockTab(container); return; }
@@ -4326,7 +4327,8 @@ function renderAdmView() {
   renderAdmViewCore();
   if (admTab === 'orders') restrictOrdersUI(container);
   if (admTab === 'accounting') restrictAccountingUI(container);
-  if (admTab === 'team') enhanceTeamTab(container);
+  if (admTab === 'team') { enhanceTeamTab(container); enhanceTeamGranular(container); }
+  if (admTab === 'products') bindSmartOlfactoryForm(container);
   if (canPublish()) injectPublishBar(container);
 }
 
@@ -4603,3 +4605,264 @@ async function loadPublishedStore() {
   } catch (_) {}
 }
 document.addEventListener('DOMContentLoaded', () => { applySiteCustomizations(); loadPublishedStore(); });
+
+/* ============================================
+   v33 — IA OLFATIVA AUTOMÁTICA + PERMISSÕES POR ABA
+   ============================================ */
+const PERFUME_DB = [
+  ['sauvage', 'fresco', ['Bergamota da Calábria', 'Pimenta de Sichuan', 'Ambroxan', 'Lavanda']],
+  ['bleu de chanel', 'amadeirado', ['Toranja', 'Incenso', 'Gengibre', 'Sândalo', 'Cedro']],
+  ['chanel n 5', 'floral', ['Aldeídos', 'Ylang-Ylang', 'Jasmim', 'Rosa de Maio', 'Sândalo']],
+  ['coco mademoiselle', 'floral', ['Laranja', 'Rosa Turca', 'Jasmim', 'Patchouli', 'Baunilha']],
+  ['jadore', 'floral', ['Pera', 'Ylang-Ylang', 'Rosa Damascena', 'Jasmim Sambac']],
+  ['miss dior', 'floral', ['Peônia', 'Rosa Centifolia', 'Íris', 'Baunilha', 'Almíscar']],
+  ['dior homme', 'amadeirado', ['Íris', 'Lavanda', 'Cedro', 'Vetiver', 'Âmbar']],
+  ['fahrenheit', 'amadeirado', ['Folha de Violeta', 'Couro', 'Noz-Moscada', 'Cedro']],
+  ['la vie est belle', 'floral', ['Íris', 'Pralinê', 'Baunilha', 'Patchouli', 'Pera']],
+  ['idole', 'floral', ['Pera', 'Bergamota', 'Rosa', 'Jasmim', 'Almíscar Branco']],
+  ['tresor', 'floral', ['Pêssego', 'Rosa', 'Íris', 'Baunilha', 'Âmbar']],
+  ['good girl', 'floral', ['Amêndoa', 'Café', 'Jasmim Sambac', 'Tuberosa', 'Fava Tonka', 'Cacau']],
+  ['very good girl', 'floral', ['Lichia', 'Groselha Vermelha', 'Rosa', 'Baunilha', 'Vetiver']],
+  ['212 vip', 'oriental', ['Maracujá', 'Rum', 'Gardênia', 'Baunilha', 'Fava Tonka']],
+  ['212 men', 'fresco', ['Notas Verdes', 'Toranja', 'Gengibre', 'Sândalo', 'Almíscar']],
+  ['212 sexy', 'floral', ['Pimenta Rosa', 'Algodão-Doce', 'Baunilha', 'Sândalo']],
+  ['bad boy', 'oriental', ['Pimenta Preta', 'Bergamota', 'Sálvia', 'Cacau', 'Fava Tonka']],
+  ['1 million', 'oriental', ['Tangerina', 'Canela', 'Rosa', 'Couro', 'Âmbar']],
+  ['lady million', 'floral', ['Framboesa', 'Flor de Laranjeira', 'Jasmim', 'Mel', 'Patchouli']],
+  ['invictus', 'fresco', ['Notas Marinhas', 'Toranja', 'Folha de Louro', 'Madeira Guaiac', 'Âmbar Cinzento']],
+  ['olympea', 'oriental', ['Baunilha Salgada', 'Jasmim Aquático', 'Tangerina Verde', 'Âmbar Cinzento']],
+  ['phantom', 'amadeirado', ['Lavanda', 'Limão', 'Baunilha', 'Vetiver', 'Patchouli']],
+  ['fame', 'floral', ['Manga', 'Bergamota', 'Jasmim', 'Incenso', 'Baunilha', 'Sândalo']],
+  ['scandal', 'floral', ['Mel', 'Gardênia', 'Laranja Sanguínea', 'Patchouli', 'Caramelo']],
+  ['le male', 'oriental', ['Lavanda', 'Hortelã', 'Baunilha', 'Canela', 'Fava Tonka']],
+  ['le beau', 'amadeirado', ['Coco', 'Bergamota', 'Fava Tonka', 'Madeira']],
+  ['la belle', 'floral', ['Pera', 'Baunilha', 'Vetiver', 'Âmbar']],
+  ['baccarat rouge', 'oriental', ['Açafrão', 'Jasmim', 'Madeira de Âmbar', 'Âmbar Cinzento', 'Cedro']],
+  ['oud wood', 'oriental', ['Oud', 'Pau-Rosa', 'Cardamomo', 'Sândalo', 'Vetiver', 'Baunilha']],
+  ['tobacco vanille', 'oriental', ['Folha de Tabaco', 'Baunilha', 'Cacau', 'Fava Tonka', 'Especiarias']],
+  ['black orchid', 'oriental', ['Trufa Negra', 'Orquídea Negra', 'Chocolate Amargo', 'Patchouli', 'Baunilha']],
+  ['lost cherry', 'floral', ['Cereja Preta', 'Amêndoa Amarga', 'Licor', 'Rosa Turca', 'Fava Tonka']],
+  ['ombre leather', 'amadeirado', ['Cardamomo', 'Couro', 'Jasmim Sambac', 'Âmbar', 'Patchouli']],
+  ['aventus', 'fresco', ['Abacaxi', 'Bergamota', 'Vidoeiro', 'Patchouli', 'Almíscar', 'Musgo de Carvalho']],
+  ['club de nuit', 'fresco', ['Limão', 'Abacaxi', 'Groselha Preta', 'Vidoeiro', 'Almíscar', 'Âmbar']],
+  ['khamrah', 'oriental', ['Canela', 'Noz-Moscada', 'Tâmara', 'Pralinê', 'Baunilha', 'Fava Tonka', 'Mirra']],
+  ['asad', 'oriental', ['Pimenta Preta', 'Tabaco', 'Abacaxi', 'Café', 'Baunilha', 'Âmbar']],
+  ['yara', 'floral', ['Orquídea', 'Heliotrópio', 'Frutas Tropicais', 'Baunilha', 'Almíscar', 'Sândalo']],
+  ['fakhar', 'fresco', ['Maçã', 'Bergamota', 'Lavanda', 'Sálvia', 'Fava Tonka', 'Cedro']],
+  ['badee al oud', 'oriental', ['Açafrão', 'Noz-Moscada', 'Oud', 'Patchouli', 'Almíscar']],
+  ['oud for glory', 'oriental', ['Açafrão', 'Noz-Moscada', 'Oud', 'Patchouli', 'Almíscar']],
+  ['nebras', 'floral', ['Frutas Vermelhas', 'Cacau', 'Baunilha', 'Açúcar', 'Fava Tonka']],
+  ['eclaire', 'floral', ['Caramelo', 'Leite', 'Açúcar', 'Mel', 'Baunilha', 'Pralinê']],
+  ['qaed al fursan', 'oriental', ['Abacaxi', 'Açafrão', 'Jasmim', 'Oud', 'Cedro', 'Âmbar']],
+  ['raghba', 'oriental', ['Baunilha', 'Oud', 'Açúcar', 'Incenso', 'Sândalo']],
+  ['ameer al oud', 'oriental', ['Oud', 'Baunilha', 'Açúcar', 'Sândalo', 'Notas Amadeiradas']],
+  ['9pm', 'oriental', ['Maçã', 'Canela', 'Lavanda', 'Baunilha', 'Fava Tonka', 'Âmbar']],
+  ['hawas', 'fresco', ['Maçã', 'Bergamota', 'Canela', 'Notas Aquáticas', 'Âmbar Cinzento', 'Almíscar']],
+  ['amber oud', 'oriental', ['Bergamota', 'Melão', 'Abacaxi', 'Âmbar', 'Baunilha', 'Almíscar']],
+  ['erba pura', 'fresco', ['Laranja Siciliana', 'Bergamota', 'Frutas Mediterrâneas', 'Almíscar Branco', 'Baunilha', 'Âmbar']],
+  ['naxos', 'oriental', ['Lavanda', 'Bergamota', 'Mel', 'Canela', 'Folha de Tabaco', 'Baunilha']],
+  ['delina', 'floral', ['Lichia', 'Ruibarbo', 'Rosa Turca', 'Peônia', 'Baunilha', 'Almíscar']],
+  ['layton', 'oriental', ['Maçã', 'Lavanda', 'Cardamomo', 'Baunilha', 'Pimenta', 'Sândalo']],
+  ['pegasus', 'oriental', ['Amêndoa Amarga', 'Heliotrópio', 'Lavanda', 'Baunilha', 'Sândalo']],
+  ['libre', 'floral', ['Lavanda', 'Flor de Laranjeira', 'Tangerina', 'Baunilha de Madagascar', 'Almíscar']],
+  ['black opium', 'oriental', ['Café', 'Baunilha', 'Pera', 'Flor de Laranjeira', 'Jasmim', 'Patchouli']],
+  ['y edp', 'fresco', ['Maçã', 'Gengibre', 'Bergamota', 'Sálvia', 'Madeira de Âmbar', 'Fava Tonka']],
+  ['acqua di gio', 'fresco', ['Notas Marinhas', 'Bergamota', 'Limão', 'Jasmim', 'Cedro', 'Almíscar']],
+  ['stronger with you', 'oriental', ['Cardamomo', 'Pimenta Rosa', 'Castanha', 'Baunilha', 'Sálvia']],
+  ['si armani', 'floral', ['Cassis', 'Rosa de Maio', 'Frésia', 'Baunilha', 'Patchouli']],
+  ['my way', 'floral', ['Flor de Laranjeira', 'Bergamota', 'Tuberosa', 'Jasmim', 'Baunilha']],
+  ['eros', 'fresco', ['Hortelã', 'Maçã Verde', 'Limão', 'Fava Tonka', 'Baunilha', 'Cedro']],
+  ['dylan blue', 'fresco', ['Bergamota', 'Toranja', 'Notas Aquáticas', 'Ambroxan', 'Incenso', 'Almíscar']],
+  ['bright crystal', 'floral', ['Yuzu', 'Romã', 'Peônia', 'Magnólia', 'Lótus', 'Almíscar']],
+  ['light blue', 'fresco', ['Limão Siciliano', 'Maçã Verde', 'Bambu', 'Jasmim', 'Cedro', 'Almíscar']],
+  ['the one', 'oriental', ['Toranja', 'Coentro', 'Gengibre', 'Âmbar', 'Tabaco', 'Cedro']],
+  ['devotion', 'floral', ['Limão Cristalizado', 'Flor de Laranjeira', 'Baunilha', 'Rum']],
+  ['angel', 'oriental', ['Algodão-Doce', 'Chocolate', 'Caramelo', 'Patchouli', 'Baunilha', 'Mel']],
+  ['alien', 'floral', ['Jasmim Sambac', 'Madeira de Cashmere', 'Âmbar Branco']],
+  ['flowerbomb', 'floral', ['Chá', 'Bergamota', 'Jasmim', 'Orquídea', 'Rosa', 'Patchouli']],
+  ['spicebomb', 'oriental', ['Canela', 'Açafrão', 'Pimenta', 'Tabaco', 'Couro', 'Vetiver']],
+  ['paradoxe', 'floral', ['Pera', 'Tangerina', 'Flor de Laranjeira', 'Jasmim', 'Âmbar', 'Baunilha']],
+  ['born in roma', 'floral', ['Groselha Preta', 'Jasmim', 'Baunilha Bourbon', 'Madeira Guaiac']],
+  ['terre dhermes', 'amadeirado', ['Laranja', 'Toranja', 'Pimenta', 'Vetiver', 'Cedro']],
+  ['chloe', 'floral', ['Peônia', 'Lichia', 'Rosa', 'Magnólia', 'Cedro', 'Âmbar']],
+  ['burberry her', 'floral', ['Morango', 'Framboesa', 'Amora', 'Jasmim', 'Baunilha', 'Almíscar']],
+  ['goddess', 'oriental', ['Infusão de Baunilha', 'Lavanda', 'Cacau', 'Gengibre']],
+  ['ck one', 'fresco', ['Limão', 'Notas Verdes', 'Bergamota', 'Jasmim', 'Almíscar', 'Cedro']],
+  ['euphoria', 'oriental', ['Romã', 'Orquídea Negra', 'Lótus', 'Âmbar', 'Mogno']],
+  ['angel share', 'oriental', ['Conhaque', 'Canela', 'Fava Tonka', 'Carvalho', 'Pralinê', 'Baunilha']],
+  ['bianco latte', 'floral', ['Caramelo', 'Mel', 'Cumarina', 'Baunilha', 'Almíscar Branco']],
+  ['cloud ariana', 'floral', ['Lavanda', 'Pera', 'Creme de Coco', 'Pralinê', 'Baunilha', 'Almíscar']],
+  ['sol de janeiro', 'floral', ['Pistache', 'Amêndoa', 'Caramelo Salgado', 'Baunilha', 'Sândalo']],
+  ['cheriosa', 'floral', ['Pistache', 'Caramelo Salgado', 'Baunilha', 'Jasmim', 'Sândalo']],
+  ['cheirosa', 'floral', ['Pistache', 'Caramelo Salgado', 'Baunilha', 'Jasmim', 'Sândalo']]
+];
+
+function normStr(s) {
+  return String(s || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9\s]/g, ' ').replace(/\s+/g, ' ').trim();
+}
+
+function detectPerfumeOlfactory(name, brand = '', desc = '') {
+  const hay = normStr(`${name} ${brand}`);
+  if (!hay) return null;
+  for (const [key, family, notes] of PERFUME_DB) {
+    if (hay.includes(key)) return { family, notes: [...notes], matched: true };
+  }
+  const full = normStr(`${name} ${brand} ${desc}`);
+  const notes = [];
+  let family = 'floral';
+  const rules = [
+    [/oud|oudh|arabe|arab|lattafa|al haramain|armaf|afnan|oriental|incenso|mirra|açafr|acafrao|ambar|amber/, 'oriental', ['Oud', 'Âmbar', 'Especiarias', 'Baunilha']],
+    [/vanil|baunilha|caramel|doce|sweet|gourmand|praline|chocolat|cacau|mel|honey|cereja|cherry|coco|coconut/, 'floral', ['Baunilha', 'Caramelo', 'Fava Tonka', 'Almíscar']],
+    [/wood|madeira|cedro|sandalo|vetiver|couro|leather|tabaco|tobacco|homme|intense|noir|black|elixir/, 'amadeirado', ['Cedro', 'Sândalo', 'Vetiver', 'Âmbar']],
+    [/aqua|acqua|fresh|fresco|blue|bleu|sport|citric|limao|bergamota|marine|ocean|verao|summer|green|verde/, 'fresco', ['Bergamota', 'Limão Siciliano', 'Notas Aquáticas', 'Almíscar']],
+    [/rose|rosa|floral|flor|jasmim|jasmin|peonia|orquidea|bloom|fleur|femme|woman|girl|lady/, 'floral', ['Rosa', 'Jasmim', 'Peônia', 'Almíscar Branco']]
+  ];
+  for (const [rx, fam, ns] of rules) {
+    if (rx.test(full)) { family = fam; ns.forEach(n => { if (!notes.includes(n)) notes.push(n); }); break; }
+  }
+  if (!notes.length) return { family: 'floral', notes: ['Bergamota', 'Jasmim', 'Baunilha', 'Âmbar'], matched: false };
+  return { family, notes: notes.slice(0, 5), matched: false };
+}
+
+function bindSmartOlfactoryForm(container) {
+  const form = container.querySelector('#admProdForm');
+  if (!form) return;
+  const fName = form.querySelector('#fName');
+  const fBrand = form.querySelector('#fBrand');
+  const fFamily = form.querySelector('#fFamily');
+  const fNotes = form.querySelector('#fNotes');
+  if (!fName || !fNotes || !fFamily) return;
+
+  let manualNotes = Boolean(fNotes.value.trim());
+  fNotes.addEventListener('input', () => { manualNotes = Boolean(fNotes.value.trim()); });
+
+  const lbl = fNotes.previousElementSibling;
+  const bar = document.createElement('div');
+  bar.className = 'smart-olf-bar';
+  bar.innerHTML = `<button type="button" class="smart-olf-btn" id="btnSmartOlf">✨ Detectar notas e família automaticamente</button><span class="smart-olf-status" id="smartOlfStatus"></span>`;
+  if (lbl) lbl.after(bar); else fNotes.before(bar);
+
+  const runDetect = (force = false) => {
+    const res = detectPerfumeOlfactory(fName.value, fBrand?.value || '', form.querySelector('#fDesc')?.value || '');
+    const st = document.getElementById('smartOlfStatus');
+    if (!res) { if (st && force) st.textContent = 'Digite o nome do perfume primeiro.'; return; }
+    if (force || !manualNotes) {
+      fFamily.value = res.family;
+      fNotes.value = res.notes.join(', ');
+      if (st) st.textContent = res.matched ? '✨ Perfume reconhecido! Notas e família preenchidas.' : '✨ Sugestão preenchida pelo estilo do perfume (pode editar).';
+    }
+  };
+
+  document.getElementById('btnSmartOlf').addEventListener('click', () => { manualNotes = false; runDetect(true); });
+  fName.addEventListener('blur', () => runDetect(false));
+  fBrand?.addEventListener('blur', () => runDetect(false));
+  form.addEventListener('submit', () => { if (!fNotes.value.trim()) runDetect(true); }, true);
+}
+
+/* ---------- Permissões individuais por aba ---------- */
+const ADM_TABS_META = [
+  ['dashboard', '📊 Visão Geral'],
+  ['orders', '📦 Pedidos & Fluxo'],
+  ['accounting', '📒 Contabilidade'],
+  ['encomendas', '📝 Encomendas'],
+  ['stock', '📥 Entrada / Baixa'],
+  ['products', '🧴 Produtos'],
+  ['banners', '🖼️ Banners Hero'],
+  ['siteeditor', '🎨 Editor do Site'],
+  ['team', '👥 Equipe & Senhas'],
+  ['settings', '⚙️ Loja & Pagamentos'],
+  ['backup', '💾 Backup JSON']
+];
+
+function tabsOfMember(m) {
+  if (!m) return PROFILES.admin.tabs;
+  if (m.id === 'admin') return PROFILES.admin.tabs;
+  if (Array.isArray(m.customTabs) && m.customTabs.length) return m.customTabs;
+  return PROFILES[profileOf(m)].tabs;
+}
+
+function enhanceTeamGranular(container) {
+  const team = getTeamList();
+  // 1. Per-member expandable tab checkboxes
+  container.querySelectorAll('.adm-team-row').forEach((row, i) => {
+    const m = team[i];
+    if (!m || m.id === 'admin') return;
+    const allowed = tabsOfMember(m);
+    const wrap = document.createElement('details');
+    wrap.className = 'perm-tabs-box';
+    wrap.innerHTML = `
+      <summary>⚙️ Liberar / travar abas (<strong>${allowed.length}/${ADM_TABS_META.length}</strong> liberadas)</summary>
+      <div class="perm-tabs-grid">
+        ${ADM_TABS_META.map(([k, lbl]) => `
+          <label class="perm-tab-chk ${allowed.includes(k) ? 'on' : ''}">
+            <input type="checkbox" data-m-idx="${i}" data-m-tab="${k}" ${allowed.includes(k) ? 'checked' : ''} />
+            <span>${lbl}</span>
+          </label>`).join('')}
+      </div>`;
+    row.style.flexWrap = 'wrap';
+    row.appendChild(wrap);
+  });
+
+  container.querySelectorAll('[data-m-tab]').forEach(cb => cb.addEventListener('change', () => {
+    const idx = Number(cb.dataset.mIdx);
+    const m = team[idx];
+    if (!m) return;
+    const checked = Array.from(container.querySelectorAll(`[data-m-idx="${idx}"]:checked`)).map(x => x.dataset.mTab);
+    if (!checked.length) { cb.checked = true; return showToast('Deixe pelo menos 1 aba liberada.'); }
+    m.customTabs = checked;
+    saveStore();
+    cb.closest('.perm-tab-chk')?.classList.toggle('on', cb.checked);
+    const sum = cb.closest('details')?.querySelector('summary strong');
+    if (sum) sum.textContent = `${checked.length}/${ADM_TABS_META.length}`;
+    showToast(`Permissões de ${m.name} salvas (${checked.length} aba(s))!`);
+  }));
+
+  // Reset customTabs when profile dropdown changes so preset applies cleanly
+  container.querySelectorAll('.team-prof-sel').forEach((sel, i) => {
+    sel.addEventListener('change', () => {
+      const m = team[i];
+      if (m) { m.customTabs = [...PROFILES[sel.value].tabs]; saveStore(); }
+    }, true);
+  });
+
+  // 2. Add-member form: tab checkboxes pre-filled from selected profile
+  const form = container.querySelector('#addTeamForm');
+  const roleSel = form?.querySelector('#tmRole');
+  if (form && roleSel) {
+    const box = document.createElement('div');
+    box.className = 'perm-new-box';
+    box.innerHTML = `
+      <label class="field-label" style="margin-top:8px;">Quais abas esta pessoa pode acessar? <span style="font-weight:600;color:#6B7280;text-transform:none;">(marque para liberar, desmarque para travar)</span></label>
+      <div class="perm-tabs-grid" id="newMemberTabs">
+        ${ADM_TABS_META.map(([k, lbl]) => `
+          <label class="perm-tab-chk">
+            <input type="checkbox" name="newTab" value="${k}" />
+            <span>${lbl}</span>
+          </label>`).join('')}
+      </div>`;
+    const submitBtn = form.querySelector('button[type="submit"]');
+    submitBtn.before(box);
+
+    const syncPreset = () => {
+      const prof = roleSel.selectedOptions?.[0]?.dataset.prof || 'balcao';
+      const def = PROFILES[prof]?.tabs || [];
+      box.querySelectorAll('input[name="newTab"]').forEach(cb => {
+        cb.checked = def.includes(cb.value);
+        cb.closest('.perm-tab-chk')?.classList.toggle('on', cb.checked);
+      });
+    };
+    box.querySelectorAll('input[name="newTab"]').forEach(cb => cb.addEventListener('change', () => {
+      cb.closest('.perm-tab-chk')?.classList.toggle('on', cb.checked);
+    }));
+    roleSel.addEventListener('change', syncPreset);
+    syncPreset();
+
+    form.addEventListener('submit', () => {
+      const chosen = Array.from(box.querySelectorAll('input[name="newTab"]:checked')).map(x => x.value);
+      setTimeout(() => {
+        const last = team[team.length - 1];
+        if (last && chosen.length) { last.customTabs = chosen; saveStore(); renderAdmView(); }
+      }, 0);
+    }, true);
+  }
+}
