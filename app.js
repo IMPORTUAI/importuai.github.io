@@ -773,6 +773,7 @@ function openCheckoutModal() {
     cart.forEach(item => {
       const prod = STORE.products.find(x => x.id === item.id);
       if (prod) prod.stock = Math.max(0, getProductStock(prod) - item.qty);
+      if (typeof trackProductEvent === 'function') trackProductEvent(item.id, 'bought', item.qty);
     });
     saveStore();
     if (receiptDataVal) {
@@ -1800,6 +1801,7 @@ function addToCart(productId, sizeLabel = null, qty = 1, notify = true) {
   }
   if (existing) existing.qty += qty;
   else cart.push({ key, id: p.id, name: p.name, brand: p.brand, img: p.img, size: chosenSize, price: unitPrice, qty });
+  if (typeof trackProductEvent === 'function') trackProductEvent(p.id, 'cart', qty);
   updateCartUI(true);
   if (notify) showToast(`${p.brand} — adicionado ao carrinho!`);
 }
@@ -3380,6 +3382,7 @@ function renderProductDetailPage(id) {
   const sizes = (p.sizes && p.sizes.length) ? p.sizes : [{ label: 'Único', mult: 1 }];
   let szIdx = Math.max(0, sizes.findIndex(s => s.mult === 1));
   let qty = 1;
+  if (typeof trackProductEvent === 'function') trackProductEvent(p.id, 'views', 1);
   const related = STORE.products.filter(x => x.id !== p.id).slice(0, 8);
   const spa = document.getElementById('spaView');
 
@@ -4279,12 +4282,12 @@ function accPrintReport(A, months) {
    v31 — PERFIS DE ACESSO, REPOSIÇÃO, EDITOR DO SITE, PUBLICAR
    ============================================ */
 const PROFILES = {
-  admin: { lbl: 'ADM (acesso total)', tabs: ['dashboard', 'orders', 'accounting', 'encomendas', 'stock', 'products', 'banners', 'siteeditor', 'team', 'settings', 'backup'] },
+  admin: { lbl: 'ADM (acesso total)', tabs: ['dashboard', 'analytics', 'orders', 'accounting', 'encomendas', 'stock', 'products', 'banners', 'siteeditor', 'team', 'settings', 'backup'] },
   financeiro: { lbl: 'Financeiro (só visualiza)', tabs: ['orders', 'accounting'] },
   estoque: { lbl: 'Estoque (separar pedidos)', tabs: ['orders'] },
   balcao: { lbl: 'Balcão (entregar pedidos)', tabs: ['orders', 'encomendas'] },
   repositor: { lbl: 'Repositor (entrada / baixa)', tabs: ['stock'] },
-  marketing: { lbl: 'Marketing (banners, fotos e textos)', tabs: ['banners', 'siteeditor'] }
+  marketing: { lbl: 'Marketing (banners, fotos e textos)', tabs: ['analytics', 'banners', 'siteeditor'] }
 };
 function profileOf(m) {
   if (!m) return 'admin';
@@ -4336,6 +4339,7 @@ function renderAdmView() {
   if (!canTab(admTab)) admTab = (admCurrentUser && Array.isArray(admCurrentUser.customTabs) && admCurrentUser.customTabs[0]) || PROFILES[curProfile()].tabs[0];
   applyAdmNavPermissions();
   const container = document.getElementById('admMainContent');
+  if (admTab === 'analytics') { document.querySelectorAll('.adm-nav-btn[data-adm-tab]').forEach(b => b.classList.toggle('active', b.dataset.admTab === admTab)); renderAnalyticsTab(container); return; }
   if (admTab === 'stock') { document.querySelectorAll('.adm-nav-btn[data-adm-tab]').forEach(b => b.classList.toggle('active', b.dataset.admTab === admTab)); renderStockTab(container); renderLowStockAlert(container); return; }
   if (admTab === 'siteeditor') { document.querySelectorAll('.adm-nav-btn[data-adm-tab]').forEach(b => b.classList.toggle('active', b.dataset.admTab === admTab)); renderSiteEditorTab(container); return; }
   renderAdmViewCore();
@@ -4778,6 +4782,7 @@ function bindSmartOlfactoryForm(container) {
 /* ---------- Permissões individuais por aba ---------- */
 const ADM_TABS_META = [
   ['dashboard', '📊 Visão Geral'],
+  ['analytics', '📈 Visitas & Insights'],
   ['orders', '📦 Pedidos & Fluxo'],
   ['accounting', '📒 Contabilidade'],
   ['encomendas', '📝 Encomendas'],
@@ -5486,7 +5491,7 @@ function saveFavs() { try { saveJSON(FAV_KEY, FAVS); } catch (_) {} }
 function isFav(id) { return FAVS.includes(id); }
 function toggleFav(id) {
   if (isFav(id)) { FAVS = FAVS.filter(x => x !== id); showToast('Removido dos favoritos.'); }
-  else { FAVS.unshift(id); showToast('❤️ Salvo nos seus favoritos!'); }
+  else { FAVS.unshift(id); if (typeof trackProductEvent === 'function') trackProductEvent(id, 'favs', 1); showToast('❤️ Salvo nos seus favoritos!'); }
   saveFavs();
   document.querySelectorAll(`[data-fav-id="${id}"]`).forEach(b => {
     b.classList.toggle('is-fav', isFav(id));
@@ -5731,4 +5736,161 @@ document.addEventListener('click', (e) => {
   if (wlBtn) { e.stopPropagation(); openWaitlistModal(wlBtn.dataset.waitlistId); return; }
   const pdpBtn = e.target.closest('[data-open-pdp]');
   if (pdpBtn) { navigateTo('produto', { id: pdpBtn.dataset.openPdp }); return; }
+});
+
+/* ============================================
+   v39 — PAINEL DE VISITAS & INSIGHTS (ANALYTICS)
+   ============================================ */
+const ANALYTICS_KEY = 'importuai_analytics_v1';
+let ANALYTICS = loadJSON(ANALYTICS_KEY, {
+  visits: 0,
+  byHour: Array(24).fill(0),
+  products: {}, // { [id]: { name, brand, views, cart, favs, bought } }
+  searches: {}  // { [term]: count }
+});
+if (!Array.isArray(ANALYTICS.byHour) || ANALYTICS.byHour.length !== 24) ANALYTICS.byHour = Array(24).fill(0);
+if (!ANALYTICS.products) ANALYTICS.products = {};
+if (!ANALYTICS.searches) ANALYTICS.searches = {};
+
+function saveAnalytics() {
+  try { saveJSON(ANALYTICS_KEY, ANALYTICS); } catch (_) {}
+}
+
+function trackVisit() {
+  if (location.search.includes('adm=1')) return;
+  if (sessionStorage.getItem('iu_visit_counted')) return;
+  sessionStorage.setItem('iu_visit_counted', '1');
+  ANALYTICS.visits = (ANALYTICS.visits || 0) + 1;
+  const h = new Date().getHours();
+  ANALYTICS.byHour[h] = (ANALYTICS.byHour[h] || 0) + 1;
+  saveAnalytics();
+}
+
+function trackProductEvent(id, field, qty = 1) {
+  const p = STORE.products.find(x => x.id === id);
+  if (!p) return;
+  if (!ANALYTICS.products[id]) ANALYTICS.products[id] = { name: p.name, brand: p.brand, views: 0, cart: 0, favs: 0, bought: 0 };
+  ANALYTICS.products[id].name = p.name;
+  ANALYTICS.products[id].brand = p.brand;
+  ANALYTICS.products[id][field] = (ANALYTICS.products[id][field] || 0) + qty;
+  saveAnalytics();
+}
+
+function trackSearchTerm(term) {
+  const q = String(term || '').trim().toLowerCase();
+  if (q.length < 3) return;
+  ANALYTICS.searches[q] = (ANALYTICS.searches[q] || 0) + 1;
+  saveAnalytics();
+}
+
+function renderAnalyticsTab(container) {
+  updateAdmOperatorBadge();
+  const prods = Object.entries(ANALYTICS.products).map(([id, d]) => {
+    const conv = d.views > 0 ? (d.bought / d.views) * 100 : 0;
+    return { id, ...d, conv };
+  });
+  const totViews = prods.reduce((s, p) => s + (p.views || 0), 0);
+  const totCart = prods.reduce((s, p) => s + (p.cart || 0), 0);
+  const totFavs = prods.reduce((s, p) => s + (p.favs || 0), 0);
+  const totBought = prods.reduce((s, p) => s + (p.bought || 0), 0);
+  const convRate = ANALYTICS.visits > 0 ? ((ORDERS.length / ANALYTICS.visits) * 100).toFixed(1).replace('.', ',') : '0,0';
+
+  // Vistos e não comprados (oportunidades)
+  const missed = prods.filter(p => (p.views || 0) > 0 && (p.bought || 0) === 0).sort((a, b) => (b.views + b.cart * 2) - (a.views + a.cart * 2)).slice(0, 10);
+  const topViewed = [...prods].sort((a, b) => (b.views || 0) - (a.views || 0)).slice(0, 10);
+  const topFavs = [...prods].filter(p => (p.favs || 0) > 0).sort((a, b) => b.favs - a.favs).slice(0, 10);
+  const topSearches = Object.entries(ANALYTICS.searches).sort((a, b) => b[1] - a[1]).slice(0, 12);
+
+  const maxH = Math.max(1, ...ANALYTICS.byHour);
+  const peakHour = ANALYTICS.byHour.indexOf(Math.max(...ANALYTICS.byHour));
+
+  container.innerHTML = `
+    <div class="adm-header">
+      <div>
+        <h2 class="adm-title">📈 Visitas &amp; Insights</h2>
+        <p class="adm-sub">Veja o que os clientes mais visitam, favoritam, buscam e o que eles veem mas ainda não compraram.</p>
+      </div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;">
+        <button type="button" class="acc-exp-btn acc-exp-btn--gold" id="anExportCsv">📊 Baixar Excel</button>
+        ${isAdmProfile() ? '<button type="button" class="adm-action-btn adm-action-btn--danger" id="anResetBtn">🗑️ Zerar dados</button>' : ''}
+      </div>
+    </div>
+
+    <div class="acc-alert acc-alert--info">
+      ℹ️ <strong>Como funciona:</strong> hoje os cliques e visitas são registrados neste navegador. Quando ligarmos o <strong>Supabase (gratuito)</strong>, este painel passa a somar em tempo real os acessos de <strong>todos os celulares dos seus clientes</strong>.
+    </div>
+
+    <div class="acc-summary-grid">
+      <div class="acc-stat acc-stat--dark"><div class="acc-stat-lbl">Visitas no site</div><div class="acc-stat-val">${ANALYTICS.visits || 0}</div><div class="acc-stat-sub">Pico às ${String(peakHour).padStart(2, '0')}h</div></div>
+      <div class="acc-stat"><div class="acc-stat-lbl">Produtos vistos</div><div class="acc-stat-val">${totViews}</div><div class="acc-stat-sub">${totCart} no carrinho</div></div>
+      <div class="acc-stat"><div class="acc-stat-lbl">Favoritados (❤️)</div><div class="acc-stat-val">${totFavs}</div><div class="acc-stat-sub">${topFavs.length} produto(s)</div></div>
+      <div class="acc-stat"><div class="acc-stat-lbl">Pedidos / Conversão</div><div class="acc-stat-val">${ORDERS.length}</div><div class="acc-stat-sub">${convRate}% das visitas</div></div>
+    </div>
+
+    <div class="adm-panel">
+      <h3 class="acc-h3">🔥 Vistos mas NÃO comprados <span>(oportunidades — ajuste preço, foto ou faça promoção)</span></h3>
+      <div class="adm-table-wrap"><table class="adm-table acc-table">
+        <thead><tr><th>Produto</th><th class="acc-num">Visualizações</th><th class="acc-num">No carrinho</th><th class="acc-num">Favoritos ❤️</th><th class="acc-num">Vendas</th></tr></thead>
+        <tbody>${missed.length ? missed.map(p => `<tr><td><strong>${accEsc(p.name)}</strong><div class="acc-help">${accEsc(p.brand)}</div></td><td class="acc-num"><strong>${p.views}</strong></td><td class="acc-num">${p.cart || 0}</td><td class="acc-num">${p.favs || 0}</td><td class="acc-num acc-out">0</td></tr>`).join('') : '<tr><td colspan="5" class="acc-empty">Ainda sem produtos vistos sem compra.</td></tr>'}</tbody>
+      </table></div>
+    </div>
+
+    <div class="adm-panel">
+      <h3 class="acc-h3">⏰ Horários mais visitados <span>(00h às 23h — melhor hora para postar ofertas)</span></h3>
+      <div class="an-hours-chart">
+        ${ANALYTICS.byHour.map((v, h) => `
+          <div class="an-hour-col" title="${String(h).padStart(2, '0')}h: ${v} visita(s)">
+            <span class="an-hour-val">${v || ''}</span>
+            <div class="an-hour-bar-wrap"><div class="an-hour-bar ${v === maxH && v > 0 ? 'peak' : ''}" style="height:${Math.round((v / maxH) * 100)}%;"></div></div>
+            <span class="an-hour-lbl">${String(h).padStart(2, '0')}h</span>
+          </div>`).join('')}
+      </div>
+    </div>
+
+    <div class="adm-form-grid" style="gap:16px;align-items:start;">
+      <div class="adm-panel">
+        <h3 class="acc-h3">👀 Mais visitados</h3>
+        <div class="adm-table-wrap"><table class="adm-table acc-table">
+          <thead><tr><th>Produto</th><th class="acc-num">Vistos</th><th class="acc-num">Vendas</th></tr></thead>
+          <tbody>${topViewed.length ? topViewed.map(p => `<tr><td><strong>${accEsc(p.name)}</strong></td><td class="acc-num">${p.views}</td><td class="acc-num">${p.bought || 0}</td></tr>`).join('') : '<tr><td colspan="3" class="acc-empty">Sem dados ainda.</td></tr>'}</tbody>
+        </table></div>
+      </div>
+      <div class="adm-panel">
+        <h3 class="acc-h3">❤️ Mais favoritados</h3>
+        <div class="adm-table-wrap"><table class="adm-table acc-table">
+          <thead><tr><th>Produto</th><th class="acc-num">Favoritos</th><th class="acc-num">Vistos</th></tr></thead>
+          <tbody>${topFavs.length ? topFavs.map(p => `<tr><td><strong>${accEsc(p.name)}</strong></td><td class="acc-num"><strong>${p.favs}</strong></td><td class="acc-num">${p.views || 0}</td></tr>`).join('') : '<tr><td colspan="3" class="acc-empty">Nenhum produto favoritado ainda.</td></tr>'}</tbody>
+        </table></div>
+      </div>
+    </div>
+
+    <div class="adm-panel">
+      <h3 class="acc-h3">🔍 O que os clientes mais buscaram na lupa</h3>
+      ${topSearches.length
+        ? `<div class="frag-pills">${topSearches.map(([term, cnt]) => `<span>"${accEsc(term)}" <strong>(${cnt}×)</strong></span>`).join('')}</div>`
+        : '<div class="acc-empty">Nenhuma busca registrada ainda.</div>'}
+    </div>
+  `;
+
+  document.getElementById('anExportCsv')?.addEventListener('click', () => {
+    accDownloadCSV(`importuai-insights-${ymd(new Date())}.csv`,
+      ['Produto', 'Marca', 'Visualizações', 'Adicionados ao carrinho', 'Favoritos', 'Vendas', 'Conversão (%)'],
+      prods.map(p => [p.name, p.brand, p.views || 0, p.cart || 0, p.favs || 0, p.bought || 0, p.conv.toFixed(1).replace('.', ',')]));
+  });
+  document.getElementById('anResetBtn')?.addEventListener('click', () => {
+    if (!confirm('Zerar os contadores de visitas e insights?')) return;
+    ANALYTICS = { visits: 0, byHour: Array(24).fill(0), products: {}, searches: {} };
+    saveAnalytics();
+    renderAdmView();
+    showToast('Dados de visitas zerados.');
+  });
+}
+
+document.addEventListener('DOMContentLoaded', () => {
+  trackVisit();
+  const sInp = document.getElementById('searchInput');
+  if (sInp) {
+    let st;
+    sInp.addEventListener('input', () => { clearTimeout(st); st = setTimeout(() => trackSearchTerm(sInp.value), 900); });
+  }
 });
