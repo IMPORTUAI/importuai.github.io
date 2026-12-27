@@ -4377,6 +4377,10 @@ function profileOf(m) {
   if (r.includes('market')) return 'marketing';
   return 'balcao';
 }
+function profileLabel(k) {
+  const custom = STORE.settings.profileLabels && STORE.settings.profileLabels[k];
+  return custom || (PROFILES[k] ? PROFILES[k].lbl : k);
+}
 function curProfile() { return admCurrentUser ? (admCurrentUser.profile || 'admin') : 'admin'; }
 function canTab(t) { if (admCurrentUser && Array.isArray(admCurrentUser.customTabs) && admCurrentUser.customTabs.length) return admCurrentUser.customTabs.includes(t); return PROFILES[curProfile()].tabs.includes(t); }
 function isCreatorProfile() { return curProfile() === 'admin'; }
@@ -4459,7 +4463,7 @@ function enhanceTeamTab(container) {
     const m = team[i]; if (!m) return;
     const sel = document.createElement('select');
     sel.className = 'field-select team-prof-sel';
-    sel.innerHTML = Object.entries(PROFILES).map(([k, v]) => `<option value="${k}" ${profileOf(m) === k ? 'selected' : ''}>${v.lbl}</option>`).join('');
+    sel.innerHTML = Object.entries(PROFILES).map(([k]) => `<option value="${k}" ${profileOf(m) === k ? 'selected' : ''}>${accEsc(profileLabel(k))}</option>`).join('');
     if (m.id === 'admin') sel.disabled = true;
     sel.addEventListener('change', () => { m.profile = sel.value; m.role = PROFILES[sel.value].lbl.split(' (')[0]; saveStore(); showToast(`${m.name}: ${PROFILES[sel.value].lbl}`); renderAdmView(); });
     row.querySelector('div[style*="display:flex"]')?.prepend(sel);
@@ -4468,7 +4472,7 @@ function enhanceTeamTab(container) {
   if (roleInput) {
     const sel = document.createElement('select');
     sel.className = 'field-select'; sel.id = 'tmRole';
-    sel.innerHTML = Object.entries(PROFILES).filter(([k]) => k !== 'admin').map(([k, v]) => `<option value="${v.lbl.split(' (')[0]}" data-prof="${k}">${v.lbl}</option>`).join('');
+    sel.innerHTML = Object.entries(PROFILES).filter(([k]) => k !== 'admin').map(([k]) => `<option value="${accEsc(profileLabel(k).split(' (')[0])}" data-prof="${k}">${accEsc(profileLabel(k))}</option>`).join('');
     roleInput.replaceWith(sel);
     const lbl = sel.previousElementSibling; if (lbl) lbl.textContent = 'Perfil de acesso *';
     const form = container.querySelector('#addTeamForm');
@@ -5498,6 +5502,16 @@ function renderSiteEditorTab(container) {
             </div>`;
           }).join('')}
         </div>
+      </div>
+      <div class="adm-panel">
+        <h3 class="acc-h3">Nomes dos Perfis de Acesso <span>(renomeie como quiser)</span></h3>
+        <div class="adm-form-grid">
+          ${Object.keys(PROFILES).map(k => `
+            <div>
+              <label class="field-label">${PROFILES[k].lbl.split(' (')[0]}</label>
+              <input type="text" class="field-input" data-prof-lbl="${k}" value="${accEsc(profileLabel(k))}" />
+            </div>`).join('')}
+        </div>
       </div>`;
   } else {
     bodyHtml = `
@@ -5626,9 +5640,14 @@ function renderSiteEditorTab(container) {
       STORE.settings.admMenuLabels[inp.dataset.amLbl] = inp.value.trim();
       saveStore(); applyAdmMenuOrder(); showToast('Nome da aba atualizado!');
     }));
+    container.querySelectorAll('[data-prof-lbl]').forEach(inp => inp.addEventListener('change', () => {
+      if (!STORE.settings.profileLabels) STORE.settings.profileLabels = {};
+      STORE.settings.profileLabels[inp.dataset.profLbl] = inp.value.trim();
+      saveStore(); showToast('Nome do perfil atualizado!');
+    }));
     document.getElementById('admMenuReset')?.addEventListener('click', () => {
-      if (!confirm('Restaurar ordem e nomes originais do menu do ADM?')) return;
-      delete STORE.settings.admMenuOrder; delete STORE.settings.admMenuLabels;
+      if (!confirm('Restaurar ordem e nomes originais do menu do ADM e perfis?')) return;
+      delete STORE.settings.admMenuOrder; delete STORE.settings.admMenuLabels; delete STORE.settings.profileLabels;
       saveStore(); applyAdmMenuOrder(); renderAdmView(); showToast('Menu do ADM restaurado!');
     });
     let from = null;
