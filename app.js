@@ -1167,7 +1167,7 @@ function renderHero() {
       <div class="hero-slide hero-slide--infographic ${idx === heroIndex ? 'active' : ''}" data-slide="${idx}" data-route="como-comprar" role="button" tabindex="0" aria-label="Como comprar - Simples, rápido e seguro">
         <div class="hero-info-grid">
           <div class="hero-info-left">
-            <div class="hero-info-big">COMO<br>COMPRAR</div>
+            <div class="hero-info-big">COMO <br>COMPRAR</div>
             <div class="hero-info-sub">Simples, rápido e seguro.</div>
             <div class="hero-info-perks">
               <div class="hero-info-perk">
@@ -1266,7 +1266,7 @@ function renderHero() {
           </div>
           <div class="hero-mob-steps">
             <div class="hms-card">
-              <div class="hms-top"><span class="hms-num">1</span><div class="hms-title">Escolha produtos</div></div>
+              <div class="hms-top"><span class="hms-num">1</span><div class="hms-title">Produtos</div></div>
               <div class="hms-desc">Adicione perfumes e cosméticos ao carrinho.</div>
               <span class="hms-tag">Catálogo completo</span>
             </div>
