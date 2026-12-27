@@ -3249,4 +3249,219 @@ body {
   .ck-nudge-btn { align-self: flex-start; }
 }
 
+/* ====================================================
+   v20 — MOBILE-FIRST NATIVE APP EXPERIENCE (<= 720px)
+   Bottom tab bar + Quick shortcuts + Bottom-sheet modals
+   + No iOS input zoom + Safe-area + Tactile press states
+   ==================================================== */
+.mob-quick-bar,
+.mob-bottom-nav { display: none; }
+
+@keyframes sheetUp {
+  from { opacity: 0.4; transform: translateY(36px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+@media (max-width: 720px) {
+  * { -webkit-tap-highlight-color: transparent; }
+
+  body {
+    padding-bottom: calc(68px + env(safe-area-inset-bottom, 0px));
+  }
+
+  /* Prevent iOS Safari auto-zoom on focused inputs */
+  .search-input,
+  .field-input,
+  .field-select,
+  .field-textarea,
+  .pickup-name-input {
+    font-size: 16px !important;
+  }
+  .search-input { height: 38px; }
+
+  /* Buttery scroll snap on horizontal carousels/pills */
+  .cat-scroll-list,
+  .tabs-bar {
+    scroll-snap-type: x proximity;
+    -webkit-overflow-scrolling: touch;
+  }
+  .cat-pill,
+  .catalog-tab { scroll-snap-align: start; }
+
+  /* Tactile app tap states */
+  .btn-card-add:active,
+  .btn-card-view:active,
+  .btn-gold-solid:active,
+  .btn-black-solid:active,
+  .mob-quick-btn:active,
+  .mob-bnav-btn:active,
+  .cat-pill:active,
+  .catalog-tab:active {
+    transform: scale(0.96);
+  }
+
+  /* Quick-action app shortcuts right under hero */
+  .mob-quick-bar {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 8px;
+    margin-top: 12px;
+  }
+  .mob-quick-btn {
+    background: #141419;
+    border: 1px solid rgba(255,255,255,0.1);
+    border-radius: 14px;
+    padding: 10px 6px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 5px;
+    color: #FFFFFF;
+    font-size: 11px;
+    font-weight: 700;
+    text-align: center;
+    line-height: 1.15;
+    transition: transform 0.12s, border-color 0.15s;
+  }
+  .mob-quick-btn--gold {
+    background: linear-gradient(145deg, rgba(200,155,60,0.18), rgba(200,155,60,0.06));
+    border-color: rgba(200,155,60,0.45);
+    color: var(--gold-bright);
+  }
+  .mob-quick-icon {
+    width: 30px;
+    height: 30px;
+    border-radius: 10px;
+    background: rgba(255,255,255,0.08);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .mob-quick-btn--gold .mob-quick-icon {
+    background: var(--gold-grad);
+    color: #0B0B0D;
+  }
+  .mob-quick-icon svg { width: 16px; height: 16px; }
+
+  /* Native App Bottom Tab Navigation Bar */
+  .mob-bottom-nav {
+    display: grid;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 75;
+    background: rgba(8, 8, 10, 0.96);
+    backdrop-filter: blur(18px);
+    -webkit-backdrop-filter: blur(18px);
+    border-top: 1px solid rgba(255, 255, 255, 0.11);
+    padding: 6px 4px calc(7px + env(safe-area-inset-bottom, 0px));
+    box-shadow: 0 -8px 28px rgba(0, 0, 0, 0.55);
+  }
+  .mob-bnav-btn {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 3px;
+    padding: 4px 2px;
+    color: rgba(255, 255, 255, 0.6);
+    font-size: 10px;
+    font-weight: 700;
+    position: relative;
+    transition: color 0.14s, transform 0.12s;
+  }
+  .mob-bnav-btn svg { width: 20px; height: 20px; }
+  .mob-bnav-btn.active { color: var(--gold-bright); }
+  .mob-bnav-btn.active svg { filter: drop-shadow(0 0 6px rgba(229,193,104,0.45)); }
+  .mob-bnav-badge {
+    position: absolute;
+    top: 1px;
+    right: calc(50% - 17px);
+    min-width: 16px;
+    height: 16px;
+    padding: 0 4px;
+    border-radius: 99px;
+    background: var(--gold-grad);
+    color: #0B0B0D;
+    font-size: 9.5px;
+    font-weight: 900;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    box-shadow: 0 2px 6px rgba(0,0,0,0.4);
+  }
+  .mob-bnav-badge.empty { display: none; }
+  .mob-bnav-dot {
+    position: absolute;
+    top: 3px;
+    right: calc(50% - 13px);
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: #EF4444;
+    box-shadow: 0 0 0 2px #08080A;
+    animation: pulseDot 1.6s infinite;
+  }
+
+  /* Float WhatsApp & Toast cleanly above bottom nav bar */
+  .wa-fab {
+    bottom: calc(74px + env(safe-area-inset-bottom, 0px));
+    right: 12px;
+    width: 46px;
+    height: 46px;
+  }
+  .wa-fab svg { width: 23px; height: 23px; }
+  .toast-container {
+    bottom: calc(78px + env(safe-area-inset-bottom, 0px));
+  }
+
+  /* Native App Bottom-Sheet Modals */
+  .overlay {
+    align-items: flex-end;
+    padding: 0;
+  }
+  .modal-card,
+  .modal-card--sm,
+  .modal-card--checkout,
+  .modal-card--xl {
+    width: 100%;
+    max-width: 100%;
+    max-height: 92dvh;
+    border-radius: 22px 22px 0 0;
+    border-bottom: none;
+    animation: sheetUp 0.24s var(--ease);
+    padding-bottom: env(safe-area-inset-bottom, 0px);
+  }
+  .modal-card::before {
+    content: '';
+    display: block;
+    width: 40px;
+    height: 4px;
+    border-radius: 99px;
+    background: rgba(156, 163, 175, 0.55);
+    margin: 9px auto 2px;
+  }
+  .modal-close {
+    top: 12px;
+    right: 12px;
+    width: 32px;
+    height: 32px;
+  }
+  .ck-shell { padding: 8px 12px 18px; }
+  .cart-drawer {
+    max-width: 100%;
+    width: 92vw;
+    padding-bottom: env(safe-area-inset-bottom, 0px);
+  }
+
+  /* Better thumb targets in mobile catalog cards */
+  .product-card { border-radius: 16px; }
+  .product-img-wrap { border-radius: 12px; }
+  .btn-gold-solid, .btn-black-solid { min-height: 44px; }
+}
+
+
 

@@ -1521,6 +1521,8 @@ function updateCartUI(bump = false) {
   badge.textContent = totalQty;
   badge.classList.toggle('empty', totalQty === 0);
   if (bump) { badge.classList.remove('bump'); void badge.offsetWidth; badge.classList.add('bump'); }
+  const mobBadge = document.getElementById('mobCartBadge');
+  if (mobBadge) { mobBadge.textContent = totalQty; mobBadge.classList.toggle('empty', totalQty === 0); }
 
   const itemsEl = document.getElementById('cartItems');
   const footEl = document.getElementById('cartFooter');
@@ -2246,12 +2248,24 @@ document.addEventListener('DOMContentLoaded', () => {
     closeMobMenu();
     navigateTo(b.dataset.mobRoute);
   }));
-  document.getElementById('mobGuideBtn')?.addEventListener('click', () => { closeMobMenu(); renderQuiz(); openModal('guideModal'); });
+  document.getElementById('mobGuideBtn')?.addEventListener('click', () => { closeMobMenu(); renderQuizResults(); openModal('guideModal'); });
   document.getElementById('mobCamsBtn')?.addEventListener('click', () => { closeMobMenu(); openCamerasModal(); });
   document.getElementById('mobWaBtn')?.addEventListener('click', () => {
     closeMobMenu();
     window.open(waUrl(`Olá, ${STORE.settings.storeName}! Vim pelo celular e gostaria de atendimento.`), '_blank', 'noopener');
   });
+
+  // Mobile-First Quick Shortcuts & Bottom Tab Bar
+  document.getElementById('mobQuickGuide')?.addEventListener('click', () => { renderQuizResults(); openModal('guideModal'); });
+  document.getElementById('mobQuickCommunity')?.addEventListener('click', () => {
+    window.open(STORE.settings.communityUrl || COMMUNITY_URL, '_blank', 'noopener');
+    showToast('Abrindo a Comunidade VIP da Import Uai!');
+  });
+  document.getElementById('mobNavHome')?.addEventListener('click', () => navigateTo('home'));
+  document.getElementById('mobNavProds')?.addEventListener('click', () => navigateTo('produtos', { reset: true }));
+  document.getElementById('mobNavCams')?.addEventListener('click', () => openCamerasModal());
+  document.getElementById('mobNavCart')?.addEventListener('click', () => openCart());
+  document.getElementById('mobNavAccount')?.addEventListener('click', () => { renderAccountModal(); openModal('accountModal'); });
 
   // Hero touch swipe on mobile
   const heroBox = document.getElementById('heroCarousel');
@@ -2294,6 +2308,9 @@ function setActiveNav(route) {
   const np = document.getElementById('navProducts');
   if (nh) nh.classList.toggle('active', route === 'home');
   if (np) np.classList.toggle('active', route === 'produtos' || route === 'produto');
+  document.getElementById('mobNavHome')?.classList.toggle('active', route === 'home');
+  document.getElementById('mobNavProds')?.classList.toggle('active', route === 'produtos' || route === 'produto');
+  document.getElementById('mobNavCart')?.classList.toggle('active', route === 'carrinho');
 }
 
 function navigateTo(route, opts = {}) {
