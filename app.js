@@ -1,0 +1,1376 @@
+/* ====================================================
+   IMPORT UAI — Storefront + Full Persistent ADM (CMS)
+   Somente Retirada em Ciudad del Este, PY
+   ==================================================== */
+
+const STORAGE_KEY = 'importuai_store_v1';
+
+const DEFAULT_SETTINGS = {
+  storeName: 'Import Uai',
+  whatsapp: '5581997906832',
+  whatsappDisplay: '+55 81 99790-6832',
+  instagram: 'https://www.instagram.com/import.uai.paraguay/',
+  instagramHandle: '@import.uai.paraguay',
+  locationShort: 'Ciudad del Este, PY',
+  address: 'Ciudad del Este, Paraguai (Somente retirada)',
+  hours: 'Seg – Sáb: 7:30 às 16:00 (PY)',
+  announcement: 'Somente retirada em <strong>Ciudad del Este, PY</strong> • Não realizamos envio ao Brasil • Cupom: <strong>UAI10</strong>',
+  tagline: 'Perfumes importados, perfumaria árabe e cosméticos originais em Ciudad del Este, Paraguai. Somente retirada na loja.',
+  usdRate: 5.65,
+  adminPass: 'uai2026',
+  coupons: [
+    { code: 'UAI10', pct: 10 },
+    { code: 'VIP15', pct: 15 },
+    { code: 'BEMVINDO', pct: 8 }
+  ]
+};
+
+const DEFAULT_BANNERS = [
+  {
+    id: 'slide-1',
+    theme: 'light',
+    img: 'assets/hero_perfumes.jpg',
+    eyebrow: 'Ciudad del Este • Originais Lacrados',
+    titleBefore: 'Perfumes de ',
+    titleAccent: 'alta perfumaria',
+    titleAfter: ' no Paraguai.',
+    subtitle: 'Fragrâncias importadas originais com preço em dólar e PIX. Reserve online e retire pessoalmente em Ciudad del Este, PY.',
+    ctaLabel: 'Explorar Perfumes',
+    ctaFilter: 'perfumes',
+    secLabel: 'Descobrir meu perfume',
+    secAction: 'guide',
+    perks: ['100% Originais<br>e Lacrados', 'Retirada em<br>Ciudad del Este', 'PIX, USDT<br>e Dólar PY', 'Sem envio<br>ao Brasil']
+  },
+  {
+    id: 'slide-2',
+    theme: 'light',
+    img: 'assets/hero_skincare.jpg',
+    eyebrow: 'Dermocosméticos & Skincare',
+    titleBefore: 'Pele iluminada com ',
+    titleAccent: 'ativos de clínica',
+    titleAfter: '.',
+    subtitle: 'Séruns de Vitamina C, ácido hialurônico e hidratantes importados prontos para retirada na nossa loja em CDE.',
+    ctaLabel: 'Ver Skincare',
+    ctaFilter: 'skincare',
+    secLabel: 'Ver Kits',
+    secFilter: 'kits',
+    perks: ['Hidratação<br>Profunda', 'Testado<br>Dermatologicamente', 'Retirada Rápida<br>em CDE']
+  },
+  {
+    id: 'slide-3',
+    theme: 'dark',
+    img: 'assets/hero_arabes.jpg',
+    eyebrow: 'Destaque da Semana • Dubai',
+    titleBefore: 'O universo da ',
+    titleAccent: 'perfumaria árabe',
+    titleAfter: '.',
+    subtitle: 'Fixação de longa duração, projeção marcante e frascos colecionáveis com notas de oud, âmbar e especiarias nobres.',
+    ctaLabel: 'Ver Perfumes Árabes',
+    ctaFilter: 'arabes',
+    secLabel: 'Ofertas até 30% OFF',
+    secFilter: 'promocoes',
+    perks: ['Fixação de<br>12h a 24h', 'Importação<br>Direta PY', 'Até 30% OFF<br>no PIX']
+  }
+];
+
+const DEFAULT_PRODUCTS = [
+  {
+    id: 'khamrah-emerald',
+    name: 'Khamrah Royal Emerald EDP 100ml',
+    brand: 'Lattafa',
+    img: 'assets/prod_arab_emerald.jpg',
+    oldPrice: 389.0,
+    pixPrice: 279.0,
+    categories: ['promocoes', 'arabes', 'nicho', 'destaques'],
+    badgeType: '',
+    family: 'oriental',
+    occasion: ['noite', 'encontro'],
+    rating: 4.9,
+    reviews: 312,
+    description: 'Fragrância árabe intensa e sofisticada com saída de bergamota especiada, coração cremoso de pralinê e fundo ambarado com baunilha e madeiras nobres.',
+    notes: ['Canela', 'Bergamota', 'Pralinê', 'Âmbar Verde', 'Baunilha'],
+    sizes: [{ label: '50ml', mult: 0.68 }, { label: '100ml', mult: 1 }, { label: '200ml', mult: 1.65 }]
+  },
+  {
+    id: 'oud-majesty',
+    name: 'Oud Majesty Gold Extrait 100ml',
+    brand: 'Al Haramain',
+    img: 'assets/prod_arab_oud.jpg',
+    oldPrice: 449.0,
+    pixPrice: 329.0,
+    categories: ['promocoes', 'arabes', 'nicho', 'destaques'],
+    badgeType: '',
+    family: 'oriental',
+    occasion: ['noite', 'encontro'],
+    rating: 4.9,
+    reviews: 204,
+    description: 'Extrait de parfum com alta concentração de óleos essenciais. Equilíbrio sublime entre açafrão dourado, oud aveludado e mel ambarado.',
+    notes: ['Açafrão', 'Oud Nobre', 'Mel Silvestre', 'Patchouli', 'Almíscar'],
+    sizes: [{ label: '60ml', mult: 0.72 }, { label: '100ml', mult: 1 }]
+  },
+  {
+    id: 'ambre-solaire',
+    name: 'Ambre Lumière Eau de Parfum 100ml',
+    brand: 'Yves Saint Laurent',
+    img: 'assets/prod_amber.jpg',
+    oldPrice: 699.0,
+    pixPrice: 549.0,
+    categories: ['promocoes', 'perfumes', 'nicho', 'destaques'],
+    badgeType: '',
+    family: 'oriental',
+    occasion: ['noite', 'encontro'],
+    rating: 5.0,
+    reviews: 178,
+    description: 'Assinatura luminosa e envolvente. Combina flor de laranjeira quente, âmbar dourado e fava tonka para uma presença inesquecível.',
+    notes: ['Flor de Laranjeira', 'Âmbar Dourado', 'Fava Tonka', 'Cedro'],
+    sizes: [{ label: '50ml', mult: 0.7 }, { label: '100ml', mult: 1 }]
+  },
+  {
+    id: 'rose-crystal',
+    name: 'Rose Cristal Absolu EDP 100ml',
+    brand: 'Lancôme',
+    img: 'assets/prod_rose.jpg',
+    oldPrice: 629.0,
+    pixPrice: 489.0,
+    categories: ['promocoes', 'perfumes', 'destaques'],
+    badgeType: '',
+    family: 'floral',
+    occasion: ['dia', 'encontro'],
+    rating: 4.8,
+    reviews: 267,
+    description: 'Floral delicado e radiante que abre com pera suculenta e lichia, evolui para rosas damascenas frescas e descansa sobre almíscar branco.',
+    notes: ['Pera', 'Lichia', 'Rosa Damascena', 'Peônia', 'Almíscar'],
+    sizes: [{ label: '50ml', mult: 0.72 }, { label: '100ml', mult: 1 }]
+  },
+  {
+    id: 'noir-intense',
+    name: 'Noir Intense Pour Homme EDP 100ml',
+    brand: 'Dior',
+    img: 'assets/prod_noir.jpg',
+    oldPrice: 749.0,
+    pixPrice: 589.0,
+    categories: ['promocoes', 'perfumes', 'masculinos', 'destaques'],
+    badgeType: '',
+    family: 'amadeirado',
+    occasion: ['noite', 'encontro'],
+    rating: 4.9,
+    reviews: 419,
+    description: 'Masculino magnético com abertura fresca de pimenta preta e bergamota da Calábria sobre base amadeirada de vetiver e ambroxan.',
+    notes: ['Bergamota', 'Pimenta Preta', 'Lavanda', 'Vetiver', 'Ambroxan'],
+    sizes: [{ label: '60ml', mult: 0.74 }, { label: '100ml', mult: 1 }, { label: '200ml', mult: 1.55 }]
+  },
+  {
+    id: 'bleu-sapphire',
+    name: 'Sapphire Bleu Eau de Parfum 100ml',
+    brand: 'Chanel',
+    img: 'assets/prod_sapphire.jpg',
+    oldPrice: 829.0,
+    pixPrice: 679.0,
+    categories: ['promocoes', 'perfumes', 'masculinos', 'destaques'],
+    badgeType: '',
+    family: 'fresco',
+    occasion: ['dia', 'encontro'],
+    rating: 4.9,
+    reviews: 342,
+    description: 'Fresco, elegante e versátil para qualquer estação. Notas cítricas de toranja se fundem ao incenso suave e sândalo australiano.',
+    notes: ['Toranja', 'Limão Siciliano', 'Gengibre', 'Incenso', 'Sândalo'],
+    sizes: [{ label: '50ml', mult: 0.74 }, { label: '100ml', mult: 1 }]
+  },
+  {
+    id: 'kit-duo-luxo',
+    name: 'Kit Duo Rose Cristal + Khamrah Emerald',
+    brand: 'Import Uai Kits',
+    img: 'assets/prod_kit_duo.jpg',
+    oldPrice: 980.0,
+    pixPrice: 689.0,
+    badgeType: 'kit',
+    categories: ['promocoes', 'kits', 'perfumes', 'arabes', 'destaques'],
+    family: 'floral',
+    occasion: ['encontro', 'noite'],
+    rating: 5.0,
+    reviews: 95,
+    description: 'O combo mais pedido da loja em CDE: dois frascos de 100ml com embalagem presenteável exclusiva.',
+    notes: ['Presenteável', '2x 100ml', 'Caixa Exclusiva', 'Retirada CDE'],
+    sizes: [{ label: 'Kit 2x100ml', mult: 1 }]
+  },
+  {
+    id: 'skincare-ritual-kit',
+    name: 'Kit Rotina Glow: 2 Séruns + Hidratante',
+    brand: 'La Roche-Posay',
+    img: 'assets/prod_skincare_serums.jpg',
+    oldPrice: 489.0,
+    pixPrice: 359.0,
+    badgeType: 'kit',
+    categories: ['promocoes', 'kits', 'skincare', 'novidades'],
+    family: 'fresco',
+    occasion: ['dia'],
+    rating: 4.9,
+    reviews: 141,
+    description: 'Trio completo de hidratação e viço: sérum ácido hialurônico, sérum niacinamida iluminadora e creme reparador.',
+    notes: ['Ácido Hialurônico', 'Niacinamida 10%', 'Vitamina B5', 'Sem Perfume'],
+    sizes: [{ label: 'Kit 3 peças', mult: 1 }]
+  },
+  {
+    id: 'botanical-verde',
+    name: 'Vert Botanique Eau de Parfum 100ml',
+    brand: 'Tom Ford',
+    img: 'assets/prod_botanical.jpg',
+    oldPrice: 0,
+    pixPrice: 619.0,
+    badgeType: 'new',
+    categories: ['novidades', 'perfumes', 'nicho'],
+    family: 'fresco',
+    occasion: ['dia'],
+    rating: 4.8,
+    reviews: 63,
+    description: 'Aromático verde contemporâneo com folhas de figo, chá branco e vetiver haitiano. Limpo, sofisticado e compartilhável.',
+    notes: ['Folha de Figo', 'Chá Branco', 'Bergamota Verde', 'Vetiver'],
+    sizes: [{ label: '50ml', mult: 0.68 }, { label: '100ml', mult: 1 }]
+  },
+  {
+    id: 'velvet-berry',
+    name: 'Velvet Berry Rouge EDP 100ml',
+    brand: 'Carolina Herrera',
+    img: 'assets/prod_velvet_amber.jpg',
+    oldPrice: 659.0,
+    pixPrice: 519.0,
+    badgeType: 'new',
+    categories: ['novidades', 'perfumes', 'maquiagem'],
+    family: 'floral',
+    occasion: ['noite', 'encontro'],
+    rating: 4.9,
+    reviews: 88,
+    description: 'Doce sedutor de frutas vermelhas licorosas com jasmim sambac e fundo cremoso de baunilha de Madagascar.',
+    notes: ['Framboesa', 'Cereja Negra', 'Jasmim', 'Baunilha'],
+    sizes: [{ label: '50ml', mult: 0.72 }, { label: '100ml', mult: 1 }]
+  },
+  {
+    id: 'ruby-elixir',
+    name: 'Ruby Elixir Faceted EDP 90ml',
+    brand: 'Armaf',
+    img: 'assets/prod_ruby.jpg',
+    oldPrice: 369.0,
+    pixPrice: 289.0,
+    badgeType: '',
+    categories: ['promocoes', 'arabes', 'perfumes', 'maquiagem'],
+    family: 'floral',
+    occasion: ['noite', 'encontro'],
+    rating: 4.8,
+    reviews: 112,
+    description: 'Inspiração de nicho com projeção marcante de groselha, pétalas de rosa vermelha e calda de baunilha âmbar.',
+    notes: ['Groselha', 'Rosa Vermelha', 'Jasmim', 'Âmbar Doce'],
+    sizes: [{ label: '90ml', mult: 1 }]
+  },
+  {
+    id: 'aqua-blossom',
+    name: 'Aqua Blossom Brume EDP 100ml',
+    brand: 'Chanel',
+    img: 'assets/prod_aqua_rose.jpg',
+    oldPrice: 0,
+    pixPrice: 549.0,
+    badgeType: 'new',
+    categories: ['novidades', 'perfumes', 'nicho'],
+    family: 'fresco',
+    occasion: ['dia'],
+    rating: 4.8,
+    reviews: 74,
+    description: 'Sensação de pele fresca pós-banho com neroli, pétalas aquáticas e almíscar branco cristalino.',
+    notes: ['Neroli', 'Limão', 'Flor de Lótus', 'Almíscar Branco'],
+    sizes: [{ label: '50ml', mult: 0.72 }, { label: '100ml', mult: 1 }]
+  },
+  {
+    id: 'cedar-noir',
+    name: 'Cedar Forest Extrait 100ml',
+    brand: 'Tom Ford',
+    img: 'assets/prod_cedar_noir.jpg',
+    oldPrice: 789.0,
+    pixPrice: 639.0,
+    badgeType: '',
+    categories: ['perfumes', 'masculinos', 'nicho', 'destaques'],
+    family: 'amadeirado',
+    occasion: ['dia', 'noite'],
+    rating: 4.9,
+    reviews: 130,
+    description: 'Amadeirado refinado com cipreste fresco, cedro do Atlas, cardamomo e couro macio. Elegância silenciosa.',
+    notes: ['Cipreste', 'Cardamomo', 'Cedro do Atlas', 'Couro Suave'],
+    sizes: [{ label: '50ml', mult: 0.7 }, { label: '100ml', mult: 1 }]
+  },
+  {
+    id: 'hydra-cream-cerave',
+    name: 'Creme Hidratante Reparador Facial 50g',
+    brand: 'CeraVe',
+    img: 'assets/prod_skincare_cream.jpg',
+    oldPrice: 189.0,
+    pixPrice: 139.0,
+    badgeType: '',
+    categories: ['promocoes', 'skincare', 'destaques'],
+    family: 'fresco',
+    occasion: ['dia'],
+    rating: 4.9,
+    reviews: 288,
+    description: 'Textura veludo não oleosa com 3 ceramidas essenciais e ácido hialurônico para restaurar a barreira cutânea.',
+    notes: ['3 Ceramidas', 'Ácido Hialurônico', 'Oil-Free', 'Pele Sensível'],
+    sizes: [{ label: '50g', mult: 1 }, { label: '100g', mult: 1.55 }]
+  },
+  {
+    id: 'serum-vitc-pure',
+    name: 'Sérum Concentrado Vitamina C & B5 30ml',
+    brand: 'La Roche-Posay',
+    img: 'assets/prod_serum_single.jpg',
+    oldPrice: 249.0,
+    pixPrice: 189.0,
+    badgeType: '',
+    categories: ['skincare', 'promocoes'],
+    family: 'fresco',
+    occasion: ['dia'],
+    rating: 4.8,
+    reviews: 196,
+    description: 'Uniformiza o tom, reduz linhas finas e devolve luminosidade imediata com toque seco sedoso.',
+    notes: ['Vitamina C 10%', 'Pantenol B5', 'Antioxidante', 'Toque Seco'],
+    sizes: [{ label: '30ml', mult: 1 }, { label: '50ml', mult: 1.45 }]
+  },
+  {
+    id: 'arab-discovery-set',
+    name: 'Coleção Royal Dubai — Box 6 Miniaturas',
+    brand: 'Lattafa',
+    img: 'assets/prod_arab_set.jpg',
+    oldPrice: 520.0,
+    pixPrice: 369.0,
+    badgeType: 'kit',
+    categories: ['kits', 'arabes', 'promocoes', 'novidades'],
+    family: 'oriental',
+    occasion: ['noite', 'encontro'],
+    rating: 5.0,
+    reviews: 158,
+    description: 'Conheça os 6 maiores sucessos da perfumaria árabe em frascos colecionáveis luxuosos.',
+    notes: ['6 Frascos', 'Colecionável', 'Alta Fixação', 'Presente VIP'],
+    sizes: [{ label: 'Box 6x15ml', mult: 1 }]
+  },
+  {
+    id: 'trio-signature',
+    name: 'Kit Assinatura Trio Importado 3x50ml',
+    brand: 'Import Uai Kits',
+    img: 'assets/prod_perfume_trio.jpg',
+    oldPrice: 1120.0,
+    pixPrice: 849.0,
+    badgeType: 'kit',
+    categories: ['kits', 'perfumes', 'nicho', 'masculinos'],
+    family: 'amadeirado',
+    occasion: ['dia', 'noite', 'encontro'],
+    rating: 5.0,
+    reviews: 72,
+    description: 'Três fragrâncias versáteis para manhã, trabalho e noite: âmbar quente, cristal fresco e amadeirado.',
+    notes: ['3x 50ml', 'Dia & Noite', 'Embalagem Luxo', 'Retirada CDE'],
+    sizes: [{ label: 'Trio 3x50ml', mult: 1 }]
+  },
+  {
+    id: 'oil-gloss-kerastase',
+    name: 'Elixir Lumière Óleo Capilar & Brilho 100ml',
+    brand: 'Kérastase',
+    img: 'assets/prod_serum_single.jpg',
+    oldPrice: 319.0,
+    pixPrice: 249.0,
+    badgeType: '',
+    categories: ['cabelos', 'maquiagem', 'skincare'],
+    family: 'floral',
+    occasion: ['dia'],
+    rating: 4.9,
+    reviews: 184,
+    description: 'Óleo finalizador ultraleve com camélia dourada que protege do calor até 230°C, reduz frizz e perfuma os fios.',
+    notes: ['Óleo de Camélia', 'Termoproteção 230°C', 'Anti-Frizz', 'Brilho Espelhado'],
+    sizes: [{ label: '50ml', mult: 0.65 }, { label: '100ml', mult: 1 }]
+  }
+];
+
+const GALLERY_PRESETS = [
+  'assets/prod_arab_emerald.jpg',
+  'assets/prod_arab_oud.jpg',
+  'assets/prod_amber.jpg',
+  'assets/prod_rose.jpg',
+  'assets/prod_noir.jpg',
+  'assets/prod_sapphire.jpg',
+  'assets/prod_botanical.jpg',
+  'assets/prod_velvet_amber.jpg',
+  'assets/prod_ruby.jpg',
+  'assets/prod_aqua_rose.jpg',
+  'assets/prod_cedar_noir.jpg',
+  'assets/prod_kit_duo.jpg',
+  'assets/prod_skincare_serums.jpg',
+  'assets/prod_skincare_cream.jpg',
+  'assets/prod_serum_single.jpg',
+  'assets/prod_arab_set.jpg',
+  'assets/prod_perfume_trio.jpg'
+];
+
+// Persistent Store State
+function loadStore() {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if (raw) {
+      const parsed = JSON.parse(raw);
+      return {
+        settings: { ...DEFAULT_SETTINGS, ...(parsed.settings || {}) },
+        banners: Array.isArray(parsed.banners) && parsed.banners.length ? parsed.banners : structuredClone(DEFAULT_BANNERS),
+        products: Array.isArray(parsed.products) && parsed.products.length ? parsed.products : structuredClone(DEFAULT_PRODUCTS)
+      };
+    }
+  } catch (e) {
+    console.warn('Could not load localStorage store:', e);
+  }
+  return {
+    settings: structuredClone(DEFAULT_SETTINGS),
+    banners: structuredClone(DEFAULT_BANNERS),
+    products: structuredClone(DEFAULT_PRODUCTS)
+  };
+}
+
+function saveStore() {
+  try {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(STORE));
+  } catch (e) {
+    showToast('Aviso: armazenamento local cheio (use imagens menores).');
+  }
+}
+
+let STORE = loadStore();
+let activeTab = 'promocoes';
+let activeFilter = null;
+let cart = [];
+let appliedCoupon = null;
+let heroIndex = 0;
+let heroTimer = null;
+let quizState = { occasion: 'dia', family: 'floral' };
+let admUnlocked = false;
+let admTab = 'dashboard';
+let editingProductId = null;
+
+// Formatters
+const fmtBRL = (val) => Number(val || 0).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+const fmtUSD = (brl) => `US$ ${(Number(brl || 0) / Number(STORE.settings.usdRate || 5.65)).toFixed(2).replace('.', ',')}`;
+const getDiscountPct = (p) => (p.oldPrice && p.oldPrice > p.pixPrice) ? Math.round(((p.oldPrice - p.pixPrice) / p.oldPrice) * 100) : 0;
+const waUrl = (text) => `https://wa.me/${STORE.settings.whatsapp.replace(/\D/g, '')}?text=${encodeURIComponent(text)}`;
+
+const showToast = (msg) => {
+  const stack = document.getElementById('toastContainer');
+  const el = document.createElement('div');
+  el.className = 'toast';
+  el.innerHTML = `<span class="toast-dot"></span><span>${msg}</span>`;
+  stack.appendChild(el);
+  setTimeout(() => {
+    el.style.opacity = '0';
+    el.style.transform = 'translateY(10px)';
+    el.style.transition = 'all 0.25s ease';
+    setTimeout(() => el.remove(), 260);
+  }, 2700);
+};
+
+// Apply dynamic store settings to DOM
+function applySettingsToDOM() {
+  const s = STORE.settings;
+  document.getElementById('announcementText').innerHTML = s.announcement;
+  document.getElementById('utilityIgLink').href = s.instagram;
+  document.getElementById('utilityIgText').textContent = s.instagramHandle;
+  document.getElementById('utilityLocationText').textContent = s.locationShort;
+  document.getElementById('statementLoc').textContent = `${s.locationShort} • ${s.instagramHandle}`;
+  document.getElementById('footerTagline').textContent = s.tagline;
+  document.getElementById('footerPhoneLink').textContent = s.whatsappDisplay;
+  document.getElementById('footerPhoneLink').href = `https://wa.me/${s.whatsapp.replace(/\D/g, '')}`;
+  document.getElementById('footerAddressText').textContent = s.address;
+  document.getElementById('footerIgLink').textContent = s.instagramHandle;
+  document.getElementById('footerIgLink').href = s.instagram;
+  document.getElementById('footerIgIconBtn').href = s.instagram;
+  document.getElementById('footerHoursText').textContent = s.hours;
+  document.getElementById('footerWaBtn').href = waUrl(`Olá! Vim pelo site da ${s.storeName} e gostaria de atendimento.`);
+  document.getElementById('footerCopy').textContent = `© 2026 ${s.storeName}. Todos os direitos reservados.`;
+  document.getElementById('quickWaLink').href = waUrl(`Olá! Preciso de atendimento na ${s.storeName} (Ciudad del Este).`);
+  document.getElementById('quickIgLink').href = s.instagram;
+  document.getElementById('quickIgLink').querySelector('span').textContent = `Instagram ${s.instagramHandle}`;
+}
+
+// Render dynamic hero carousel
+function renderHero() {
+  const track = document.getElementById('heroTrack');
+  const dots = document.getElementById('heroDots');
+  const perkIcons = [
+    '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><polyline points="9 12 11 14 15 10"/></svg>',
+    '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M21 10c0 7-9 13-9 13S3 17 3 10a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>',
+    '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>',
+    '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/></svg>'
+  ];
+
+  track.innerHTML = STORE.banners.map((b, idx) => `
+    <div class="hero-slide hero-slide--${b.theme || 'light'} ${idx === heroIndex ? 'active' : ''}" data-slide="${idx}">
+      <img class="hero-slide-bg" src="${b.img}" alt="${b.eyebrow}" />
+      <div class="hero-slide-scrim"></div>
+      <div class="hero-content">
+        <div class="hero-copy">
+          <span class="hero-eyebrow">${b.eyebrow}</span>
+          ${idx === 0 ? '<h1' : '<h2'} class="hero-title">${b.titleBefore}<span class="accent">${b.titleAccent}</span>${b.titleAfter || ''}${idx === 0 ? '</h1>' : '</h2>'}
+          <p class="hero-subtitle">${b.subtitle}</p>
+          <div class="hero-ctas">
+            <button type="button" class="btn-hero-primary" data-scroll-filter="${b.ctaFilter || 'all'}">${b.ctaLabel || 'Explorar'} →</button>
+            ${b.secLabel ? (b.secAction === 'guide'
+              ? `<button type="button" class="btn-hero-secondary" data-open-guide="1">${b.secLabel}</button>`
+              : `<button type="button" class="btn-hero-secondary" data-scroll-filter="${b.secFilter || 'promocoes'}">${b.secLabel}</button>`) : ''}
+          </div>
+        </div>
+        ${(b.perks && b.perks.length) ? `
+          <div class="hero-perks-card">
+            ${b.perks.map((pk, pi) => `
+              <div class="hero-perk">
+                <span class="hero-perk-icon">${perkIcons[pi % perkIcons.length]}</span>
+                <span class="hero-perk-label">${pk}</span>
+              </div>
+            `).join('')}
+          </div>
+        ` : ''}
+      </div>
+    </div>
+  `).join('');
+
+  dots.innerHTML = STORE.banners.map((_, idx) => `
+    <button type="button" class="hero-dot ${idx === heroIndex ? 'active' : ''}" data-dot="${idx}" aria-label="Banner ${idx + 1}"><span class="hero-dot-fill"></span></button>
+  `).join('');
+
+  dots.querySelectorAll('.hero-dot').forEach(dot => {
+    dot.addEventListener('click', () => { goToSlide(Number(dot.dataset.dot)); startHeroAuto(); });
+  });
+}
+
+function goToSlide(idx) {
+  const slides = document.querySelectorAll('.hero-slide');
+  const dots = document.querySelectorAll('.hero-dot');
+  if (!slides.length) return;
+  heroIndex = (idx + slides.length) % slides.length;
+  slides.forEach((s, i) => s.classList.toggle('active', i === heroIndex));
+  dots.forEach((d, i) => {
+    d.classList.remove('active');
+    void d.offsetWidth;
+    if (i === heroIndex) d.classList.add('active');
+  });
+}
+
+function startHeroAuto() {
+  clearInterval(heroTimer);
+  heroTimer = setInterval(() => goToSlide(heroIndex + 1), 5500);
+}
+
+// Product Card (B&W + Gold ONLY on Discount badge & PIX tag)
+function renderCard(p) {
+  const discount = getDiscountPct(p);
+  let badgeHtml = '';
+  if (p.badgeType === 'kit' && discount > 0) {
+    badgeHtml = `<span class="product-badge product-badge--kit">Kit • -${discount}%</span>`;
+  } else if (p.badgeType === 'new') {
+    badgeHtml = `<span class="product-badge product-badge--new">Lançamento</span>`;
+  } else if (discount > 0) {
+    badgeHtml = `<span class="product-badge">Até ${discount}% OFF</span>`;
+  }
+
+  const fromLine = p.oldPrice > p.pixPrice
+    ? `<div class="price-from"><span>A partir de</span><span class="price-old">${fmtBRL(p.oldPrice)}</span></div>`
+    : `<div class="price-from"><span>Preço na loja</span></div>`;
+
+  return `
+    <article class="product-card" data-product-id="${p.id}">
+      ${badgeHtml}
+      <button type="button" class="product-img-btn" data-open-product="${p.id}" aria-label="Ver ${p.name}">
+        <img src="${p.img}" alt="${p.name}" />
+      </button>
+      <span class="product-brand-pill">${p.brand}</span>
+      <h3 class="product-title">${p.name}</h3>
+      <div class="product-divider"></div>
+      <div class="product-pricing">
+        ${fromLine}
+        <div class="price-pix-row">
+          <span class="price-pix">${fmtBRL(p.pixPrice)}</span>
+          <span class="pix-badge">PIX</span>
+        </div>
+        <div class="price-usd">${fmtUSD(p.pixPrice)} • Retirada CDE</div>
+      </div>
+      <div class="product-actions">
+        <button type="button" class="btn-card-add" data-add-cart="${p.id}">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M6 2L3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z"/><line x1="3" y1="6" x2="21" y2="6"/><path d="M16 10a4 4 0 0 1-8 0"/></svg>
+          Adicionar
+        </button>
+        <button type="button" class="btn-card-view" data-open-product="${p.id}">Ver →</button>
+      </div>
+    </article>
+  `;
+}
+
+function renderCatalog() {
+  const grid = document.getElementById('catalogGrid');
+  const filterBar = document.getElementById('activeFilterBar');
+  const filterText = document.getElementById('activeFilterText');
+  const viewAllBtn = document.getElementById('catalogViewAllBtn');
+
+  const key = activeFilter || activeTab;
+  let items = key === 'all' ? STORE.products : STORE.products.filter(p => (p.categories || []).includes(key));
+  if (items.length === 0) items = STORE.products.slice(0, 8);
+
+  const labelMap = {
+    all: 'Todos os produtos', promocoes: 'Promoções', kits: 'Kits & Combos',
+    novidades: 'Novidades', perfumes: 'Perfumes Importados', masculinos: 'Masculinos',
+    arabes: 'Perfumaria Árabe', nicho: 'Nicho & Unissex', skincare: 'Skincare & Séruns',
+    maquiagem: 'Maquiagem', cabelos: 'Cabelos & Tratamentos'
+  };
+
+  if (activeFilter && activeFilter !== activeTab) {
+    filterBar.classList.add('open');
+    filterText.textContent = `Filtrando por: ${labelMap[activeFilter] || activeFilter} (${items.length} produtos)`;
+  } else {
+    filterBar.classList.remove('open');
+  }
+
+  grid.innerHTML = items.slice(0, 8).map(renderCard).join('');
+  viewAllBtn.style.display = items.length > 0 ? 'inline-flex' : 'none';
+  viewAllBtn.textContent = key === 'promocoes' ? 'Ver todas as promoções →' : `Ver catálogo completo (${STORE.products.length}) →`;
+}
+
+function renderStaticSections() {
+  const p = STORE.products;
+  document.getElementById('bestSellersGrid').innerHTML = p.filter(x => x.categories.includes('destaques')).slice(0, 8).map(renderCard).join('');
+  document.getElementById('newArrivalsGrid').innerHTML = p.filter(x => x.categories.includes('novidades')).slice(0, 4).map(renderCard).join('');
+  document.getElementById('arabLineGrid').innerHTML = p.filter(x => x.categories.includes('arabes')).slice(0, 4).map(renderCard).join('');
+
+  const catDefs = [
+    { key: 'perfumes', title: 'Perfumes Importados', icon: '<rect x="7" y="8" width="10" height="13" rx="2"/><path d="M9 8V5h6v3"/><path d="M10 3h4"/>' },
+    { key: 'arabes', title: 'Perfumaria Árabe', icon: '<polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/>' },
+    { key: 'skincare', title: 'Skincare & Séruns', icon: '<path d="M12 2.69l5.66 5.66a8 8 0 1 1-11.31 0z"/>' },
+    { key: 'maquiagem', title: 'Maquiagem', icon: '<path d="M12 2l2.4 7.4H22l-6.2 4.5 2.4 7.4L12 16.8l-6.2 4.5 2.4-7.4L2 9.4h7.6z"/>' },
+    { key: 'cabelos', title: 'Cabelos & Corpo', icon: '<path d="M12 3c2.5 3.5 6 5.5 6 10a6 6 0 1 1-12 0c0-4.5 3.5-6.5 6-10z"/>' },
+    { key: 'kits', title: 'Kits & Combos', icon: '<path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/>' }
+  ];
+  document.getElementById('categoryGrid').innerHTML = catDefs.map(c => {
+    const count = p.filter(x => x.categories.includes(c.key)).length;
+    return `
+      <button type="button" class="category-card" data-scroll-filter="${c.key}">
+        <span class="category-icon-tile"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">${c.icon}</svg></span>
+        <span class="category-card-title">${c.title}</span>
+        <span class="category-card-count">${count} produto${count === 1 ? '' : 's'}</span>
+      </button>
+    `;
+  }).join('');
+}
+
+function refreshAllViews() {
+  applySettingsToDOM();
+  renderHero();
+  renderCatalog();
+  renderStaticSections();
+  renderQuizResults();
+  updateCartUI();
+}
+
+function applyFilterAndScroll(key) {
+  activeFilter = key;
+  document.querySelectorAll('.catalog-tab').forEach(btn => {
+    const match = btn.dataset.tab === key;
+    btn.classList.toggle('active', match);
+    btn.setAttribute('aria-selected', match ? 'true' : 'false');
+  });
+  if (['promocoes', 'kits', 'novidades', 'perfumes', 'skincare', 'arabes'].includes(key)) {
+    activeTab = key;
+    activeFilter = null;
+  }
+  renderCatalog();
+  document.getElementById('catDropdown').classList.remove('open');
+  document.getElementById('catalogo').scrollIntoView({ behavior: 'smooth', block: 'start' });
+}
+
+/* ============================================
+   CART (PARAGUAY PICKUP ONLY)
+   ============================================ */
+function addToCart(productId, sizeLabel = null, qty = 1) {
+  const p = STORE.products.find(x => x.id === productId);
+  if (!p) return;
+  const sizes = (p.sizes && p.sizes.length) ? p.sizes : [{ label: 'Único', mult: 1 }];
+  const chosenSize = sizeLabel || sizes[Math.max(0, sizes.findIndex(s => s.mult === 1))].label;
+  const sizeObj = sizes.find(s => s.label === chosenSize) || sizes[0];
+  const unitPrice = p.pixPrice * sizeObj.mult;
+  const key = `${p.id}::${chosenSize}`;
+
+  const existing = cart.find(i => i.key === key);
+  if (existing) existing.qty += qty;
+  else cart.push({ key, id: p.id, name: p.name, brand: p.brand, img: p.img, size: chosenSize, price: unitPrice, qty });
+  updateCartUI(true);
+  showToast(`${p.brand} — adicionado ao carrinho!`);
+}
+
+function getCouponRate(code) {
+  if (!code) return 0;
+  const found = (STORE.settings.coupons || []).find(c => c.code.toUpperCase() === code.toUpperCase());
+  return found ? (found.pct / 100) : 0;
+}
+
+function updateCartUI(bump = false) {
+  const totalQty = cart.reduce((acc, i) => acc + i.qty, 0);
+  const badge = document.getElementById('cartBadge');
+  badge.textContent = totalQty;
+  badge.classList.toggle('empty', totalQty === 0);
+  if (bump) { badge.classList.remove('bump'); void badge.offsetWidth; badge.classList.add('bump'); }
+
+  const itemsEl = document.getElementById('cartItems');
+  const footEl = document.getElementById('cartFooter');
+  if (cart.length === 0) {
+    footEl.style.display = 'none';
+    itemsEl.innerHTML = `<div class="cart-empty">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M6 2L3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z"/><line x1="3" y1="6" x2="21" y2="6"/><path d="M16 10a4 4 0 0 1-8 0"/></svg>
+      <strong style="color:var(--black);margin-bottom:4px;">Seu carrinho está vazio</strong>
+      <span style="font-size:13px;">Reserve seus perfumes e retire em Ciudad del Este.</span>
+    </div>`;
+    return;
+  }
+
+  footEl.style.display = 'block';
+  itemsEl.innerHTML = cart.map(item => `
+    <div class="cart-item">
+      <img src="${item.img}" alt="${item.name}" />
+      <div>
+        <div class="cart-item-title">${item.name}</div>
+        <div class="cart-item-meta">${item.brand} • ${item.size}</div>
+        <div class="cart-item-price">${fmtBRL(item.price * item.qty)}</div>
+        <div class="cart-item-qty">
+          <button type="button" data-cart-dec="${item.key}">−</button>
+          <span>${item.qty}</span>
+          <button type="button" data-cart-inc="${item.key}">+</button>
+        </div>
+      </div>
+      <button type="button" class="cart-remove" data-cart-rem="${item.key}" aria-label="Remover">✕</button>
+    </div>
+  `).join('');
+
+  const subtotal = cart.reduce((acc, i) => acc + i.price * i.qty, 0);
+  const discountVal = subtotal * getCouponRate(appliedCoupon);
+  const total = Math.max(0, subtotal - discountVal);
+
+  document.getElementById('cartSubtotal').textContent = fmtBRL(subtotal);
+  document.getElementById('couponDiscountRow').style.display = discountVal > 0 ? 'flex' : 'none';
+  document.getElementById('cartDiscount').textContent = `- ${fmtBRL(discountVal)} (${appliedCoupon})`;
+  document.getElementById('cartTotal').textContent = fmtBRL(total);
+  document.getElementById('cartTotalUsd').textContent = fmtUSD(total);
+}
+
+/* ============================================
+   PRODUCT MODAL & QUIZ
+   ============================================ */
+function openProductModal(id) {
+  const p = STORE.products.find(x => x.id === id);
+  if (!p) return;
+  const sizes = (p.sizes && p.sizes.length) ? p.sizes : [{ label: 'Único', mult: 1 }];
+  let selectedSizeIdx = Math.max(0, sizes.findIndex(s => s.mult === 1));
+  let qty = 1;
+
+  const body = document.getElementById('productModalBody');
+  const render = () => {
+    const sz = sizes[selectedSizeIdx];
+    const pix = p.pixPrice * sz.mult;
+    const old = p.oldPrice > p.pixPrice ? p.oldPrice * sz.mult : 0;
+    const notesLabel = (p.categories.includes('skincare') || p.categories.includes('cabelos')) ? 'Ativos & Benefícios' : 'Notas Olfativas';
+
+    body.innerHTML = `
+      <div class="pdm-img-wrap"><img src="${p.img}" alt="${p.name}" /></div>
+      <div>
+        <span class="pdm-brand">${p.brand}</span>
+        <h2 class="pdm-title" id="pdmTitle">${p.name}</h2>
+        <div class="pdm-rating"><span class="pdm-stars">★★★★★</span><span>${(p.rating || 4.9).toFixed(1)} (${p.reviews || 42} avaliações)</span></div>
+        <p class="pdm-desc">${p.description || ''}</p>
+        ${(p.notes && p.notes.length) ? `<div class="pdm-notes"><div class="pdm-notes-label">${notesLabel}</div><div class="pdm-notes-list">${p.notes.map(n => `<span class="note-chip">${n}</span>`).join('')}</div></div>` : ''}
+        <div class="pdm-notes-label" style="margin-bottom:7px;">Volume / Versão</div>
+        <div class="pdm-sizes">${sizes.map((s, idx) => `<button type="button" class="size-btn ${idx === selectedSizeIdx ? 'active' : ''}" data-sz="${idx}">${s.label}</button>`).join('')}</div>
+        <div class="pdm-price-box">
+          ${old > 0 ? `<div class="price-from"><span>De</span><span class="price-old">${fmtBRL(old)}</span></div>` : ''}
+          <div class="price-pix-row"><span class="price-pix" style="font-size:24px;">${fmtBRL(pix * qty)}</span><span class="pix-badge">NO PIX</span></div>
+          <div class="price-usd">${fmtUSD(pix * qty)} • Somente retirada em Ciudad del Este, PY</div>
+        </div>
+        <div class="pdm-qty-row">
+          <div class="qty-control"><button type="button" class="qty-btn" id="pdmDec">−</button><span class="qty-val">${qty}</span><button type="button" class="qty-btn" id="pdmInc">+</button></div>
+          <button type="button" class="btn-gold-solid" id="pdmAdd">Adicionar ao Carrinho</button>
+        </div>
+      </div>
+    `;
+    body.querySelectorAll('[data-sz]').forEach(btn => btn.addEventListener('click', () => { selectedSizeIdx = Number(btn.dataset.sz); render(); }));
+    document.getElementById('pdmDec').addEventListener('click', () => { if (qty > 1) { qty--; render(); } });
+    document.getElementById('pdmInc').addEventListener('click', () => { qty++; render(); });
+    document.getElementById('pdmAdd').addEventListener('click', () => { addToCart(p.id, sz.label, qty); closeModal('productModal'); openCart(); });
+  };
+  render();
+  openModal('productModal');
+}
+
+function renderQuizResults() {
+  const perfumesOnly = STORE.products.filter(p =>
+    (p.categories.includes('perfumes') || p.categories.includes('arabes') || p.categories.includes('nicho')) &&
+    !p.categories.includes('kits') && !p.categories.includes('cabelos')
+  );
+  const matches = perfumesOnly.filter(p => p.family === quizState.family && (p.occasion || []).includes(quizState.occasion));
+  const fallback = perfumesOnly.filter(p => (p.family === quizState.family || (p.occasion || []).includes(quizState.occasion)) && !matches.some(m => m.id === p.id));
+  const list = (matches.length >= 2 ? matches : [...matches, ...fallback]).slice(0, 2);
+
+  document.getElementById('quizResults').innerHTML = list.map(p => `
+    <button type="button" class="quiz-rec" data-quiz-open="${p.id}">
+      <img src="${p.img}" alt="${p.name}" />
+      <div style="min-width:0;">
+        <div style="font-size:10px;font-weight:800;color:var(--gold-deep);text-transform:uppercase;">${p.brand}</div>
+        <div style="font-size:12px;font-weight:800;line-height:1.25;margin-bottom:2px;">${p.name}</div>
+        <div style="font-size:12px;font-weight:800;color:var(--black);">${fmtBRL(p.pixPrice)}</div>
+      </div>
+    </button>
+  `).join('');
+  document.querySelectorAll('[data-quiz-open]').forEach(btn => btn.addEventListener('click', () => { closeModal('guideModal'); openProductModal(btn.dataset.quizOpen); }));
+}
+
+/* ============================================
+   ADMIN PANEL (FULL PERSISTENT CMS)
+   ============================================ */
+function openAdm() {
+  if (admUnlocked) {
+    renderAdmView();
+    openModal('admModal');
+  } else {
+    document.getElementById('admPassInput').value = '';
+    openModal('admLoginModal');
+  }
+}
+
+function readFileAsDataUrl(file, cb) {
+  const reader = new FileReader();
+  reader.onload = () => cb(reader.result);
+  reader.readAsDataURL(file);
+}
+
+function renderAdmView() {
+  document.querySelectorAll('.adm-nav-btn[data-adm-tab]').forEach(b => b.classList.toggle('active', b.dataset.admTab === admTab));
+  const container = document.getElementById('admMainContent');
+
+  if (admTab === 'dashboard') {
+    const promos = STORE.products.filter(p => p.categories.includes('promocoes')).length;
+    const kits = STORE.products.filter(p => p.categories.includes('kits')).length;
+    container.innerHTML = `
+      <div class="adm-header">
+        <div><h2 class="adm-title">Visão Geral</h2><p class="adm-sub">Todas as alterações salvam automaticamente e aparecem na loja em tempo real.</p></div>
+        <button type="button" class="btn-gold-solid" id="dashNewProd">+ Novo Produto</button>
+      </div>
+      <div class="adm-stats">
+        <div class="adm-stat-card"><div class="adm-stat-label">Produtos</div><div class="adm-stat-val">${STORE.products.length}</div></div>
+        <div class="adm-stat-card"><div class="adm-stat-label">Em Promoção</div><div class="adm-stat-val">${promos}</div></div>
+        <div class="adm-stat-card"><div class="adm-stat-label">Kits &amp; Combos</div><div class="adm-stat-val">${kits}</div></div>
+        <div class="adm-stat-card"><div class="adm-stat-label">Dólar Base</div><div class="adm-stat-val">R$ ${Number(STORE.settings.usdRate).toFixed(2)}</div></div>
+      </div>
+      <div class="adm-panel">
+        <h3 style="font-size:15px;font-weight:800;margin-bottom:8px;">Como funciona o salvamento</h3>
+        <p style="font-size:13px;color:var(--text-secondary);line-height:1.55;">
+          Tudo que você editar aqui (novos produtos, fotos enviadas do celular/PC, preços, banners, cupons e WhatsApp) fica salvo imediatamente no navegador (<code>localStorage</code>). Use a aba <strong>Backup JSON</strong> para baixar uma cópia de segurança e importar em outro dispositivo.
+        </p>
+      </div>
+    `;
+    document.getElementById('dashNewProd').addEventListener('click', () => { admTab = 'products'; editingProductId = 'NEW'; renderAdmView(); });
+    return;
+  }
+
+  if (admTab === 'products') {
+    if (editingProductId) {
+      const isNew = editingProductId === 'NEW';
+      const p = isNew ? {
+        id: 'prod-' + Date.now(), name: '', brand: '', img: GALLERY_PRESETS[0],
+        oldPrice: 0, pixPrice: 299, categories: ['perfumes', 'novidades'], badgeType: 'new',
+        family: 'floral', occasion: ['dia'], rating: 5.0, reviews: 12,
+        description: '', notes: ['Original Lacrado'], sizes: [{ label: '100ml', mult: 1 }]
+      } : structuredClone(STORE.products.find(x => x.id === editingProductId));
+
+      const allCats = ['promocoes', 'kits', 'novidades', 'perfumes', 'masculinos', 'arabes', 'nicho', 'skincare', 'maquiagem', 'cabelos'];
+      container.innerHTML = `
+        <div class="adm-header">
+          <div><h2 class="adm-title">${isNew ? 'Novo Produto' : 'Editar Produto'}</h2><p class="adm-sub">Preencha os dados e salve para atualizar a vitrine.</p></div>
+          <button type="button" class="btn-black-solid" id="admBackProds">← Voltar à lista</button>
+        </div>
+        <form class="adm-panel" id="admProdForm">
+          <div class="adm-form-grid">
+            <div><label class="field-label">Nome do Produto *</label><input class="field-input" id="fName" value="${p.name.replace(/"/g,'&quot;')}" required placeholder="Ex: Sauvage Dior EDP 100ml" /></div>
+            <div><label class="field-label">Marca *</label><input class="field-input" id="fBrand" value="${p.brand.replace(/"/g,'&quot;')}" required placeholder="Ex: Dior, Lattafa..." /></div>
+            <div><label class="field-label">Preço PIX (R$) *</label><input class="field-input" type="number" step="0.01" id="fPix" value="${p.pixPrice}" required /></div>
+            <div><label class="field-label">Preço Anterior / De (R$, 0 = sem desconto)</label><input class="field-input" type="number" step="0.01" id="fOld" value="${p.oldPrice || 0}" /></div>
+            <div>
+              <label class="field-label">Selo (Badge)</label>
+              <select class="field-select" id="fBadge">
+                <option value="" ${!p.badgeType ? 'selected' : ''}>Automático (% OFF)</option>
+                <option value="new" ${p.badgeType === 'new' ? 'selected' : ''}>Lançamento</option>
+                <option value="kit" ${p.badgeType === 'kit' ? 'selected' : ''}>Kit / Combo</option>
+              </select>
+            </div>
+            <div>
+              <label class="field-label">Família Olfativa (Guia)</label>
+              <select class="field-select" id="fFamily">
+                <option value="floral" ${p.family === 'floral' ? 'selected' : ''}>Floral / Doce</option>
+                <option value="amadeirado" ${p.family === 'amadeirado' ? 'selected' : ''}>Amadeirado</option>
+                <option value="oriental" ${p.family === 'oriental' ? 'selected' : ''}>Árabe / Âmbar</option>
+                <option value="fresco" ${p.family === 'fresco' ? 'selected' : ''}>Fresco / Cítrico</option>
+              </select>
+            </div>
+          </div>
+          <label class="field-label">Categorias</label>
+          <div class="adm-check-group">
+            ${allCats.map(c => `<label class="adm-check-pill"><input type="checkbox" name="fCats" value="${c}" ${p.categories.includes(c) ? 'checked' : ''} /> ${c}</label>`).join('')}
+          </div>
+          <label class="field-label">Imagem do Produto (envie do PC/celular ou cole URL)</label>
+          <div class="adm-upload-row">
+            <img src="${p.img}" class="adm-preview-img" id="fImgPreview" alt="Preview" />
+            <div style="flex:1;min-width:200px;">
+              <input type="file" accept="image/*" id="fImgFile" style="font-size:12px;margin-bottom:8px;display:block;" />
+              <input class="field-input" id="fImgUrl" value="${p.img.startsWith('data:') ? '' : p.img}" placeholder="Ou cole URL / escolha preset abaixo" style="margin-bottom:0;" />
+            </div>
+          </div>
+          <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:14px;">
+            ${GALLERY_PRESETS.slice(0, 8).map(g => `<button type="button" data-pick-img="${g}" style="border:1px solid var(--border);border-radius:8px;padding:2px;background:#fff;"><img src="${g}" style="width:32px;height:32px;object-fit:cover;border-radius:6px;" /></button>`).join('')}
+          </div>
+          <label class="field-label">Notas Olfativas / Ativos (separados por vírgula)</label>
+          <input class="field-input" id="fNotes" value="${(p.notes || []).join(', ')}" placeholder="Bergamota, Baunilha, Âmbar" />
+          <label class="field-label">Tamanhos / Volumes (ex: 50ml:0.7, 100ml:1)</label>
+          <input class="field-input" id="fSizes" value="${(p.sizes || [{label:'100ml',mult:1}]).map(s => `${s.label}:${s.mult}`).join(', ')}" />
+          <label class="field-label">Descrição</label>
+          <textarea class="field-textarea" id="fDesc">${p.description || ''}</textarea>
+          <div style="display:flex;gap:10px;justify-content:flex-end;">
+            <button type="button" class="btn-black-solid" id="admCancelProd">Cancelar</button>
+            <button type="submit" class="btn-gold-solid" style="flex:0 0 auto;padding:0 26px;">Salvar Produto</button>
+          </div>
+        </form>
+      `;
+
+      let currentImg = p.img;
+      document.getElementById('admBackProds').addEventListener('click', () => { editingProductId = null; renderAdmView(); });
+      document.getElementById('admCancelProd').addEventListener('click', () => { editingProductId = null; renderAdmView(); });
+      document.getElementById('fImgFile').addEventListener('change', (e) => {
+        if (e.target.files[0]) readFileAsDataUrl(e.target.files[0], (url) => { currentImg = url; document.getElementById('fImgPreview').src = url; });
+      });
+      document.getElementById('fImgUrl').addEventListener('input', (e) => {
+        if (e.target.value.trim()) { currentImg = e.target.value.trim(); document.getElementById('fImgPreview').src = currentImg; }
+      });
+      container.querySelectorAll('[data-pick-img]').forEach(btn => btn.addEventListener('click', () => {
+        currentImg = btn.dataset.pickImg;
+        document.getElementById('fImgPreview').src = currentImg;
+        document.getElementById('fImgUrl').value = '';
+      }));
+
+      document.getElementById('admProdForm').addEventListener('submit', (e) => {
+        e.preventDefault();
+        const cats = Array.from(document.querySelectorAll('input[name="fCats"]:checked')).map(c => c.value);
+        const sizesRaw = document.getElementById('fSizes').value.split(',').map(x => x.trim()).filter(Boolean);
+        const sizes = sizesRaw.map(s => {
+          const [lbl, m] = s.split(':');
+          return { label: (lbl || '100ml').trim(), mult: parseFloat(m) || 1 };
+        });
+        const updated = {
+          ...p,
+          name: document.getElementById('fName').value.trim(),
+          brand: document.getElementById('fBrand').value.trim(),
+          pixPrice: parseFloat(document.getElementById('fPix').value) || 0,
+          oldPrice: parseFloat(document.getElementById('fOld').value) || 0,
+          badgeType: document.getElementById('fBadge').value,
+          family: document.getElementById('fFamily').value,
+          categories: cats.length ? cats : ['perfumes'],
+          img: currentImg,
+          notes: document.getElementById('fNotes').value.split(',').map(x => x.trim()).filter(Boolean),
+          sizes: sizes.length ? sizes : [{ label: '100ml', mult: 1 }],
+          description: document.getElementById('fDesc').value.trim()
+        };
+        if (isNew) STORE.products.unshift(updated);
+        else {
+          const idx = STORE.products.findIndex(x => x.id === updated.id);
+          if (idx >= 0) STORE.products[idx] = updated;
+        }
+        saveStore(); refreshAllViews();
+        editingProductId = null; renderAdmView();
+        showToast(isNew ? 'Produto criado e publicado na loja!' : 'Produto atualizado com sucesso!');
+      });
+      return;
+    }
+
+    container.innerHTML = `
+      <div class="adm-header">
+        <div><h2 class="adm-title">Produtos (${STORE.products.length})</h2><p class="adm-sub">Adicione, edite ou remova itens da vitrine.</p></div>
+        <button type="button" class="btn-gold-solid" id="admNewProdBtn" style="flex:0 0 auto;">+ Novo Produto</button>
+      </div>
+      <div class="adm-panel adm-table-wrap">
+        <table class="adm-table">
+          <thead><tr><th>Foto</th><th>Produto</th><th>Marca</th><th>PIX (R$)</th><th>Ações</th></tr></thead>
+          <tbody>
+            ${STORE.products.map(p => `
+              <tr>
+                <td><img src="${p.img}" class="adm-thumb" alt="${p.name}" /></td>
+                <td><strong>${p.name}</strong><div style="font-size:11px;color:var(--text-muted);">${p.categories.join(', ')}</div></td>
+                <td>${p.brand}</td>
+                <td><strong>${fmtBRL(p.pixPrice)}</strong><div style="font-size:11px;color:var(--text-muted);">${fmtUSD(p.pixPrice)}</div></td>
+                <td style="white-space:nowrap;">
+                  <button type="button" class="adm-action-btn" data-adm-edit="${p.id}">Editar</button>
+                  <button type="button" class="adm-action-btn adm-action-btn--danger" data-adm-del="${p.id}">Excluir</button>
+                </td>
+              </tr>
+            `).join('')}
+          </tbody>
+        </table>
+      </div>
+    `;
+    document.getElementById('admNewProdBtn').addEventListener('click', () => { editingProductId = 'NEW'; renderAdmView(); });
+    container.querySelectorAll('[data-adm-edit]').forEach(b => b.addEventListener('click', () => { editingProductId = b.dataset.admEdit; renderAdmView(); }));
+    container.querySelectorAll('[data-adm-del]').forEach(b => b.addEventListener('click', () => {
+      if (confirm('Excluir este produto da vitrine?')) {
+        STORE.products = STORE.products.filter(x => x.id !== b.dataset.admDel);
+        saveStore(); refreshAllViews(); renderAdmView();
+        showToast('Produto removido.');
+      }
+    }));
+    return;
+  }
+
+  if (admTab === 'banners') {
+    container.innerHTML = `
+      <div class="adm-header">
+        <div><h2 class="adm-title">Banners Hero</h2><p class="adm-sub">Troque textos, destaques e imagens do carrossel principal.</p></div>
+      </div>
+      ${STORE.banners.map((b, i) => `
+        <div class="adm-banner-item">
+          <div>
+            <img src="${b.img}" class="adm-banner-preview" id="bPrev${i}" alt="Banner ${i+1}" />
+            <input type="file" accept="image/*" data-b-file="${i}" style="font-size:11px;margin-top:8px;width:100%;" />
+          </div>
+          <div>
+            <div class="adm-form-grid">
+              <div><label class="field-label">Selo (Eyebrow)</label><input class="field-input" data-b-field="${i}:eyebrow" value="${b.eyebrow.replace(/"/g,'&quot;')}" /></div>
+              <div><label class="field-label">Tema</label><select class="field-select" data-b-field="${i}:theme"><option value="light" ${b.theme === 'light' ? 'selected' : ''}>Claro (Branco)</option><option value="dark" ${b.theme === 'dark' ? 'selected' : ''}>Escuro (Preto)</option></select></div>
+              <div><label class="field-label">Título (antes do dourado)</label><input class="field-input" data-b-field="${i}:titleBefore" value="${b.titleBefore.replace(/"/g,'&quot;')}" /></div>
+              <div><label class="field-label">Palavra em Dourado</label><input class="field-input" data-b-field="${i}:titleAccent" value="${b.titleAccent.replace(/"/g,'&quot;')}" /></div>
+            </div>
+            <label class="field-label">Subtítulo</label>
+            <input class="field-input" data-b-field="${i}:subtitle" value="${b.subtitle.replace(/"/g,'&quot;')}" />
+          </div>
+        </div>
+      `).join('')}
+      <button type="button" class="btn-gold-solid" id="admSaveBanners">Salvar Banners</button>
+    `;
+    container.querySelectorAll('[data-b-file]').forEach(inp => inp.addEventListener('change', (e) => {
+      const idx = Number(inp.dataset.bFile);
+      if (e.target.files[0]) readFileAsDataUrl(e.target.files[0], (url) => { STORE.banners[idx].img = url; document.getElementById(`bPrev${idx}`).src = url; });
+    }));
+    document.getElementById('admSaveBanners').addEventListener('click', () => {
+      container.querySelectorAll('[data-b-field]').forEach(el => {
+        const [idx, field] = el.dataset.bField.split(':');
+        STORE.banners[Number(idx)][field] = el.value;
+      });
+      saveStore(); refreshAllViews(); showToast('Banners salvos e atualizados!');
+    });
+    return;
+  }
+
+  if (admTab === 'settings') {
+    const s = STORE.settings;
+    container.innerHTML = `
+      <div class="adm-header"><div><h2 class="adm-title">Loja, Contatos &amp; Cupons</h2><p class="adm-sub">Configure WhatsApp, Instagram, cotação do dólar, aviso superior e senha.</p></div></div>
+      <form class="adm-panel" id="admSettingsForm">
+        <div class="adm-form-grid">
+          <div><label class="field-label">Nome da Loja</label><input class="field-input" id="sName" value="${s.storeName}" /></div>
+          <div><label class="field-label">WhatsApp (somente números c/ DDI)</label><input class="field-input" id="sWa" value="${s.whatsapp}" /></div>
+          <div><label class="field-label">WhatsApp (exibição)</label><input class="field-input" id="sWaDisp" value="${s.whatsappDisplay}" /></div>
+          <div><label class="field-label">Instagram (@)</label><input class="field-input" id="sIgHandle" value="${s.instagramHandle}" /></div>
+          <div><label class="field-label">Link do Instagram</label><input class="field-input" id="sIgUrl" value="${s.instagram}" /></div>
+          <div><label class="field-label">Cotação do Dólar (R$ 1 USD =)</label><input class="field-input" type="number" step="0.01" id="sUsd" value="${s.usdRate}" /></div>
+          <div><label class="field-label">Endereço de Retirada</label><input class="field-input" id="sAddr" value="${s.address}" /></div>
+          <div><label class="field-label">Horário de Atendimento</label><input class="field-input" id="sHours" value="${s.hours}" /></div>
+        </div>
+        <label class="field-label">Barra de Aviso Superior (aceita &lt;strong&gt;)</label>
+        <input class="field-input" id="sAnn" value="${s.announcement.replace(/"/g,'&quot;')}" />
+        <label class="field-label">Nova Senha do ADM</label>
+        <input class="field-input" type="text" id="sPass" value="${s.adminPass}" />
+        <button type="submit" class="btn-gold-solid">Salvar Configurações da Loja</button>
+      </form>
+      <div class="adm-panel">
+        <h3 style="font-size:15px;font-weight:800;margin-bottom:10px;">Cupons de Desconto</h3>
+        <div id="admCouponList">
+          ${(s.coupons || []).map((c, i) => `
+            <div class="adm-coupon-row">
+              <span><strong>${c.code}</strong> — ${c.pct}% OFF</span>
+              <button type="button" class="adm-action-btn adm-action-btn--danger" data-del-coupon="${i}">Remover</button>
+            </div>
+          `).join('')}
+        </div>
+        <div style="display:flex;gap:8px;margin-top:10px;flex-wrap:wrap;">
+          <input class="field-input" id="newCupCode" placeholder="Código (ex: PROMO20)" style="width:180px;margin:0;text-transform:uppercase;" />
+          <input class="field-input" type="number" id="newCupPct" placeholder="% OFF" style="width:100px;margin:0;" />
+          <button type="button" class="btn-black-solid" id="addCupBtn">+ Adicionar Cupom</button>
+        </div>
+      </div>
+    `;
+    document.getElementById('admSettingsForm').addEventListener('submit', (e) => {
+      e.preventDefault();
+      STORE.settings.storeName = document.getElementById('sName').value.trim();
+      STORE.settings.whatsapp = document.getElementById('sWa').value.replace(/\D/g, '');
+      STORE.settings.whatsappDisplay = document.getElementById('sWaDisp').value.trim();
+      STORE.settings.instagramHandle = document.getElementById('sIgHandle').value.trim();
+      STORE.settings.instagram = document.getElementById('sIgUrl').value.trim();
+      STORE.settings.usdRate = parseFloat(document.getElementById('sUsd').value) || 5.65;
+      STORE.settings.address = document.getElementById('sAddr').value.trim();
+      STORE.settings.hours = document.getElementById('sHours').value.trim();
+      STORE.settings.announcement = document.getElementById('sAnn').value;
+      STORE.settings.adminPass = document.getElementById('sPass').value.trim() || 'uai2026';
+      saveStore(); refreshAllViews(); showToast('Configurações atualizadas na loja!');
+    });
+    container.querySelectorAll('[data-del-coupon]').forEach(b => b.addEventListener('click', () => {
+      STORE.settings.coupons.splice(Number(b.dataset.delCoupon), 1);
+      saveStore(); renderAdmView(); showToast('Cupom removido.');
+    }));
+    document.getElementById('addCupBtn').addEventListener('click', () => {
+      const code = document.getElementById('newCupCode').value.trim().toUpperCase();
+      const pct = parseFloat(document.getElementById('newCupPct').value);
+      if (!code || !pct) return showToast('Informe código e porcentagem.');
+      STORE.settings.coupons.push({ code, pct });
+      saveStore(); renderAdmView(); showToast(`Cupom ${code} adicionado!`);
+    });
+    return;
+  }
+
+  if (admTab === 'backup') {
+    container.innerHTML = `
+      <div class="adm-header"><div><h2 class="adm-title">Backup &amp; Restauração</h2><p class="adm-sub">Exporte todas as alterações ou importe em outro dispositivo.</p></div></div>
+      <div class="adm-panel" style="display:flex;gap:12px;flex-wrap:wrap;align-items:center;">
+        <button type="button" class="btn-gold-solid" style="flex:0 0 auto;" id="exportJsonBtn">↓ Exportar Backup JSON</button>
+        <label class="btn-black-solid" style="cursor:pointer;">↑ Importar JSON <input type="file" accept=".json" id="importJsonInput" hidden /></label>
+        <button type="button" class="adm-action-btn adm-action-btn--danger" style="height:42px;padding:0 16px;" id="resetDefaultBtn">Restaurar Padrão</button>
+      </div>
+    `;
+    document.getElementById('exportJsonBtn').addEventListener('click', () => {
+      const blob = new Blob([JSON.stringify(STORE, null, 2)], { type: 'application/json' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = 'importuai-backup.json';
+      a.click();
+      showToast('Backup JSON baixado!');
+    });
+    document.getElementById('importJsonInput').addEventListener('change', (e) => {
+      const file = e.target.files[0];
+      if (!file) return;
+      file.text().then(txt => {
+        try {
+          const data = JSON.parse(txt);
+          if (data.products && data.settings) {
+            STORE = data; saveStore(); refreshAllViews(); renderAdmView();
+            showToast('Backup restaurado com sucesso!');
+          } else showToast('Arquivo JSON inválido.');
+        } catch { showToast('Erro ao ler arquivo JSON.'); }
+      });
+    });
+    document.getElementById('resetDefaultBtn').addEventListener('click', () => {
+      if (confirm('Restaurar todos os produtos, banners e configurações para o padrão inicial?')) {
+        localStorage.removeItem(STORAGE_KEY);
+        STORE = loadStore(); refreshAllViews(); renderAdmView();
+        showToast('Loja restaurada ao padrão.');
+      }
+    });
+  }
+}
+
+/* ============================================
+   MODAL & EVENT HELPERS
+   ============================================ */
+function openModal(id) { document.getElementById(id).classList.add('open'); document.getElementById(id).setAttribute('aria-hidden', 'false'); }
+function closeModal(id) { document.getElementById(id).classList.remove('open'); document.getElementById(id).setAttribute('aria-hidden', 'true'); }
+function openCart() { document.getElementById('cartOverlay').classList.add('open'); document.getElementById('cartOverlay').setAttribute('aria-hidden', 'false'); }
+function closeCart() { document.getElementById('cartOverlay').classList.remove('open'); document.getElementById('cartOverlay').setAttribute('aria-hidden', 'true'); }
+
+document.addEventListener('DOMContentLoaded', () => {
+  refreshAllViews();
+  startHeroAuto();
+
+  if (location.search.includes('adm=1')) openAdm();
+
+  const header = document.getElementById('siteHeader');
+  window.addEventListener('scroll', () => header.classList.toggle('scrolled', window.scrollY > 12), { passive: true });
+
+  // Category dropdown
+  const catDropdown = document.getElementById('catDropdown');
+  const catTrigger = document.getElementById('catTrigger');
+  catTrigger.addEventListener('click', (e) => {
+    e.stopPropagation();
+    const isOpen = catDropdown.classList.toggle('open');
+    catTrigger.setAttribute('aria-expanded', isOpen ? 'true' : 'false');
+  });
+
+  document.addEventListener('click', (e) => {
+    if (!catDropdown.contains(e.target)) { catDropdown.classList.remove('open'); catTrigger.setAttribute('aria-expanded', 'false'); }
+    if (!e.target.closest('.search-wrap')) document.getElementById('searchResults').classList.remove('open');
+    if (!e.target.closest('.support-popover') && !e.target.closest('.wa-floating') && !e.target.closest('#btnLiveConsult')) {
+      document.getElementById('supportPopover').classList.remove('open');
+    }
+    const sf = e.target.closest('[data-filter], [data-scroll-filter]');
+    if (sf) { applyFilterAndScroll(sf.dataset.filter || sf.dataset.scrollFilter); return; }
+    if (e.target.closest('[data-open-guide]')) { openModal('guideModal'); return; }
+    const addBtn = e.target.closest('[data-add-cart]');
+    if (addBtn) {
+      addToCart(addBtn.dataset.addCart);
+      addBtn.classList.add('added'); const prev = addBtn.innerHTML; addBtn.textContent = '✓ Adicionado';
+      setTimeout(() => { addBtn.classList.remove('added'); addBtn.innerHTML = prev; }, 1100);
+      return;
+    }
+    const openBtn = e.target.closest('[data-open-product]');
+    if (openBtn) { openProductModal(openBtn.dataset.openProduct); return; }
+    const dec = e.target.closest('[data-cart-dec]');
+    if (dec) { const it = cart.find(i => i.key === dec.dataset.cartDec); if (it) { it.qty > 1 ? it.qty-- : (cart = cart.filter(x => x.key !== it.key)); updateCartUI(); } return; }
+    const inc = e.target.closest('[data-cart-inc]');
+    if (inc) { const it = cart.find(i => i.key === inc.dataset.cartInc); if (it) { it.qty++; updateCartUI(); } return; }
+    const rem = e.target.closest('[data-cart-rem]');
+    if (rem) { cart = cart.filter(x => x.key !== rem.dataset.cartRem); updateCartUI(); return; }
+    const closeM = e.target.closest('[data-close-modal]');
+    if (closeM) closeModal(closeM.dataset.closeModal);
+  });
+
+  // Catalog tabs
+  document.querySelectorAll('.catalog-tab').forEach(tab => tab.addEventListener('click', () => {
+    document.querySelectorAll('.catalog-tab').forEach(t => { t.classList.remove('active'); t.setAttribute('aria-selected', 'false'); });
+    tab.classList.add('active'); tab.setAttribute('aria-selected', 'true');
+    activeTab = tab.dataset.tab; activeFilter = null; renderCatalog();
+  }));
+  document.getElementById('clearFilterBtn').addEventListener('click', () => { activeFilter = null; renderCatalog(); });
+  document.getElementById('catalogViewAllBtn').addEventListener('click', () => {
+    document.getElementById('catalogGrid').innerHTML = STORE.products.map(renderCard).join('');
+    document.getElementById('activeFilterBar').classList.add('open');
+    document.getElementById('activeFilterText').textContent = `Exibindo catálogo completo (${STORE.products.length} produtos)`;
+    document.getElementById('catalogViewAllBtn').style.display = 'none';
+  });
+
+  // Hero arrows
+  document.getElementById('heroPrev').addEventListener('click', () => { goToSlide(heroIndex - 1); startHeroAuto(); });
+  document.getElementById('heroNext').addEventListener('click', () => { goToSlide(heroIndex + 1); startHeroAuto(); });
+
+  // Search with '/'
+  const searchInput = document.getElementById('searchInput');
+  const searchResults = document.getElementById('searchResults');
+  document.addEventListener('keydown', (e) => {
+    if (e.key === '/' && !['INPUT', 'TEXTAREA'].includes(document.activeElement.tagName)) { e.preventDefault(); searchInput.focus(); }
+    if (e.key === 'Escape') {
+      searchResults.classList.remove('open'); closeCart();
+      ['productModal', 'guideModal', 'howModal', 'pickupModal', 'accountModal', 'admLoginModal', 'admModal'].forEach(closeModal);
+      document.getElementById('supportPopover').classList.remove('open');
+    }
+  });
+  searchInput.addEventListener('input', () => {
+    const q = searchInput.value.trim().toLowerCase();
+    if (!q) return searchResults.classList.remove('open');
+    const found = STORE.products.filter(p => p.name.toLowerCase().includes(q) || p.brand.toLowerCase().includes(q) || (p.categories || []).some(c => c.includes(q)) || (p.notes || []).some(n => n.toLowerCase().includes(q)));
+    searchResults.innerHTML = found.length ? found.slice(0, 6).map(p => `
+      <button type="button" class="search-result-item" data-search-open="${p.id}">
+        <img class="search-result-img" src="${p.img}" alt="${p.name}" />
+        <div class="search-result-info"><div class="search-result-brand">${p.brand}</div><div class="search-result-name">${p.name}</div></div>
+        <span class="search-result-price">${fmtBRL(p.pixPrice)}</span>
+      </button>
+    `).join('') : `<div class="search-empty">Nenhum produto encontrado para "<strong>${q}</strong>".</div>`;
+    searchResults.querySelectorAll('[data-search-open]').forEach(btn => btn.addEventListener('click', () => { searchResults.classList.remove('open'); openProductModal(btn.dataset.searchOpen); }));
+    searchResults.classList.add('open');
+  });
+
+  // Backdrops
+  ['productModal', 'guideModal', 'howModal', 'pickupModal', 'accountModal', 'admLoginModal', 'admModal'].forEach(id => {
+    document.getElementById(id).addEventListener('click', (e) => { if (e.target.id === id) closeModal(id); });
+  });
+
+  // Cart actions
+  document.getElementById('btnOpenCart').addEventListener('click', openCart);
+  document.getElementById('footCartBtn').addEventListener('click', openCart);
+  document.getElementById('btnCloseCart').addEventListener('click', closeCart);
+  document.getElementById('cartOverlay').addEventListener('click', (e) => { if (e.target.id === 'cartOverlay') closeCart(); });
+
+  document.getElementById('applyCouponBtn').addEventListener('click', () => {
+    const code = document.getElementById('couponInput').value.trim().toUpperCase();
+    const rate = getCouponRate(code);
+    if (rate > 0) { appliedCoupon = code; updateCartUI(); showToast(`Cupom ${code} aplicado (${Math.round(rate * 100)}% OFF)!`); }
+    else showToast('Cupom inválido. Tente UAI10 ou VIP15.');
+  });
+
+  document.getElementById('checkoutBtn').addEventListener('click', () => {
+    if (!cart.length) return;
+    const subtotal = cart.reduce((acc, i) => acc + i.price * i.qty, 0);
+    const disc = subtotal * getCouponRate(appliedCoupon);
+    const total = Math.max(0, subtotal - disc);
+    const who = document.getElementById('pickupPersonInput').value.trim();
+    const lines = [
+      `Olá, *${STORE.settings.storeName}*! Quero reservar meu pedido para *retirada em Ciudad del Este, PY*:`,
+      '',
+      ...cart.map(i => `• ${i.qty}x ${i.name} (${i.size}) — ${fmtBRL(i.price * i.qty)}`),
+      '',
+      `Subtotal: ${fmtBRL(subtotal)}`,
+      ...(disc > 0 ? [`Cupom (${appliedCoupon}): -${fmtBRL(disc)}`] : []),
+      `*Total no PIX: ${fmtBRL(total)} (${fmtUSD(total)})*`,
+      'Modalidade: Somente Retirada em Ciudad del Este, PY',
+      ...(who ? [`Quem vai retirar: ${who}`] : [])
+    ];
+    window.open(waUrl(lines.join('\n')), '_blank', 'noopener');
+    showToast('Abrindo reserva pronta no WhatsApp!');
+  });
+
+  // Utility modals
+  document.getElementById('btnHowToBuy').addEventListener('click', () => openModal('howModal'));
+  document.getElementById('footHowBtn').addEventListener('click', () => openModal('howModal'));
+  document.getElementById('btnOlfactoryGuide').addEventListener('click', () => openModal('guideModal'));
+  document.getElementById('footGuideBtn').addEventListener('click', () => openModal('guideModal'));
+  document.getElementById('btnChangePickup').addEventListener('click', () => openModal('pickupModal'));
+  document.getElementById('footPickupBtn').addEventListener('click', () => openModal('pickupModal'));
+  document.getElementById('btnAccount').addEventListener('click', () => openModal('accountModal'));
+  document.getElementById('accountOpenAdmBtn').addEventListener('click', () => { closeModal('accountModal'); openAdm(); });
+
+  document.getElementById('pickupForm').addEventListener('submit', (e) => {
+    e.preventDefault();
+    const msg = `Olá, *${STORE.settings.storeName}*! Gostaria de *alterar quem retira* meu pedido em Ciudad del Este:\n• Pedido: ${document.getElementById('pkOrder').value}\n• Autorizado(a): ${document.getElementById('pkName').value}\n• Documento: ${document.getElementById('pkDoc').value}`;
+    window.open(waUrl(msg), '_blank', 'noopener');
+    closeModal('pickupModal');
+    showToast('Autorização enviada para o WhatsApp!');
+  });
+
+  document.getElementById('loginForm').addEventListener('submit', (e) => {
+    e.preventDefault(); closeModal('accountModal'); showToast('Login demonstrativo concluído!');
+  });
+
+  // ADM triggers & sidebar
+  document.getElementById('btnOpenAdm').addEventListener('click', openAdm);
+  document.getElementById('footAdmBtn').addEventListener('click', openAdm);
+  document.getElementById('admLoginForm').addEventListener('submit', (e) => {
+    e.preventDefault();
+    const val = document.getElementById('admPassInput').value.trim();
+    if (val === STORE.settings.adminPass) {
+      admUnlocked = true; closeModal('admLoginModal'); renderAdmView(); openModal('admModal');
+    } else showToast('Senha incorreta!');
+  });
+  document.querySelectorAll('.adm-nav-btn[data-adm-tab]').forEach(btn => btn.addEventListener('click', () => {
+    admTab = btn.dataset.admTab; editingProductId = null; renderAdmView();
+  }));
+  document.getElementById('admViewSiteBtn').addEventListener('click', () => closeModal('admModal'));
+  document.getElementById('admLogoutBtn').addEventListener('click', () => { admUnlocked = false; closeModal('admModal'); showToast('Você saiu do Painel ADM.'); });
+
+  // Quiz
+  document.querySelectorAll('[data-quiz]').forEach(group => group.querySelectorAll('.quiz-opt').forEach(opt => {
+    opt.addEventListener('click', () => {
+      group.querySelectorAll('.quiz-opt').forEach(o => o.classList.remove('active'));
+      opt.classList.add('active'); quizState[group.dataset.quiz] = opt.dataset.val; renderQuizResults();
+    });
+  }));
+
+  // Support popover
+  const toggleSupport = () => document.getElementById('supportPopover').classList.toggle('open');
+  document.getElementById('waPillBtn').addEventListener('click', toggleSupport);
+  document.getElementById('waFabBtn').addEventListener('click', toggleSupport);
+  document.getElementById('btnLiveConsult').addEventListener('click', toggleSupport);
+  document.getElementById('closeSupportBtn').addEventListener('click', () => document.getElementById('supportPopover').classList.remove('open'));
+  document.getElementById('quickGuideBtn').addEventListener('click', () => { document.getElementById('supportPopover').classList.remove('open'); openModal('guideModal'); });
+  document.getElementById('quickPickupBtn').addEventListener('click', () => { document.getElementById('supportPopover').classList.remove('open'); openModal('pickupModal'); });
+
+  // Community & Newsletter
+  document.getElementById('btnJoinCommunity').addEventListener('click', () => {
+    window.open(waUrl(`Olá! Quero entrar no Clube VIP da ${STORE.settings.storeName} (Ciudad del Este, PY)!`), '_blank', 'noopener');
+    showToast('Abrindo WhatsApp da Import Uai...');
+  });
+  document.getElementById('btnCopyLink').addEventListener('click', async () => {
+    try { await navigator.clipboard.writeText(STORE.settings.instagram); } catch (_) {}
+    showToast(`Link do Instagram ${STORE.settings.instagramHandle} copiado!`);
+  });
+  document.getElementById('newsletterForm').addEventListener('submit', (e) => {
+    e.preventDefault(); document.getElementById('newsletterEmail').value = '';
+    showToast('E-mail cadastrado para receber reposições de CDE!');
+  });
+});

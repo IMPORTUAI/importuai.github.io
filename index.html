@@ -1,0 +1,783 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Import Uai — Perfumes Importados, Árabes &amp; Cosméticos | Ciudad del Este, PY</title>
+  <meta name="description" content="Import Uai (@import.uai.paraguay): perfumes importados originais, perfumaria árabe, skincare e cosméticos em Ciudad del Este, Paraguai. Somente retirada na loja." />
+  <link rel="icon" type="image/png" href="assets/favicon_importuai_dark.png" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+
+  <!-- ===========================
+       4-TIER STICKY HEADER (B&W)
+       =========================== -->
+  <header class="site-header" id="siteHeader">
+    <!-- Tier 1: Solid Black Announcement Bar -->
+    <div class="announcement-bar">
+      <div class="container announcement-inner">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 10c0 7-9 13-9 13S3 17 3 10a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>
+        <span id="announcementText">Somente retirada em <strong>Ciudad del Este, PY</strong> • Não realizamos envio ao Brasil • Cupom: <strong>UAI10</strong></span>
+      </div>
+    </div>
+
+    <!-- Tier 2: Utility Sub-Bar -->
+    <div class="utility-bar">
+      <div class="container utility-inner">
+        <a href="https://www.instagram.com/import.uai.paraguay/" target="_blank" rel="noopener" class="utility-left" id="utilityIgLink">
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><rect x="2" y="2" width="20" height="20" rx="5" ry="5"/><path d="M16 11.37A4 4 0 1 1 12.63 8 4 4 0 0 1 16 11.37z"/><line x1="17.5" y1="6.5" x2="17.51" y2="6.5"/></svg>
+          <span id="utilityIgText">@import.uai.paraguay</span>
+        </a>
+        <div class="utility-right">
+          <button type="button" class="util-pill util-pill--dark" id="btnHowToBuy">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+            Como comprar
+          </button>
+          <button type="button" class="util-pill util-pill--neutral" id="btnOlfactoryGuide">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1"><path d="M12 2a7 7 0 0 1 7 7c0 3.5-2.5 6.5-7 13C7.5 15.5 5 12.5 5 9a7 7 0 0 1 7-7z"/><circle cx="12" cy="9" r="2.2"/></svg>
+            Guia Olfativo
+          </button>
+          <button type="button" class="util-pill util-pill--neutral" id="btnChangePickup">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1"><path d="M16 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="8.5" cy="7" r="4"/><polyline points="17 11 19 13 23 9"/></svg>
+            Alterar quem retira
+          </button>
+          <button type="button" class="util-pill util-pill--gold" id="btnLiveConsult">
+            <span class="live-dot"></span>
+            Consultoria ao Vivo
+          </button>
+          <span class="util-location">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M21 10c0 7-9 13-9 13S3 17 3 10a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>
+            <span id="utilityLocationText">Ciudad del Este, PY</span>
+          </span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Tier 3: Pure White Main Bar with Official Logo -->
+    <div class="main-bar">
+      <div class="container main-bar-inner">
+        <a href="#topo" class="brand-logo" aria-label="Import Uai Início">
+          <img src="assets/logo_importuai_white.png" alt="Logo Oficial Import Uai" class="brand-logo-img" />
+        </a>
+
+        <nav class="primary-nav" aria-label="Navegação principal">
+          <a href="#topo" class="nav-link active">Início</a>
+          <a href="#catalogo" class="nav-link">Produtos</a>
+        </nav>
+
+        <div class="search-wrap">
+          <div class="search-input-box">
+            <svg class="search-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+            <input type="search" id="searchInput" class="search-input" placeholder="Buscar perfumes, marcas, skincare..." autocomplete="off" aria-label="Buscar produtos" />
+            <span class="search-kbd" aria-hidden="true">/</span>
+          </div>
+          <div class="search-results" id="searchResults" role="listbox"></div>
+        </div>
+
+        <div class="header-actions">
+          <button type="button" class="btn-adm-trigger" id="btnOpenAdm" title="Painel Administrativo (ADM)">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+            <span>ADM</span>
+          </button>
+          <button type="button" class="btn-account" id="btnAccount" aria-label="Minha conta">
+            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+            <span>Conta</span>
+          </button>
+          <button type="button" class="btn-cart" id="btnOpenCart" aria-label="Abrir carrinho">
+            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 2L3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z"/><line x1="3" y1="6" x2="21" y2="6"/><path d="M16 10a4 4 0 0 1-8 0"/></svg>
+            <span>Carrinho</span>
+            <span class="cart-badge empty" id="cartBadge">0</span>
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Tier 4: Category Pill Strip -->
+    <div class="category-strip">
+      <div class="container category-strip-inner">
+        <div class="cat-dropdown-wrap" id="catDropdown">
+          <button type="button" class="cat-trigger" id="catTrigger" aria-expanded="false">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/></svg>
+            Categorias
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><polyline points="6 9 12 15 18 9"/></svg>
+          </button>
+          <div class="cat-dropdown-panel" role="menu">
+            <button type="button" class="dropdown-top-item" data-filter="all">Todos os produtos</button>
+            <button type="button" class="dropdown-top-item dropdown-top-item--gold" data-filter="kits">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/></svg>
+              Kits &amp; Combos
+            </button>
+            <div class="dropdown-group-title">Perfumaria</div>
+            <button type="button" class="dropdown-sub-item" data-filter="perfumes">Perfumes Femininos</button>
+            <button type="button" class="dropdown-sub-item" data-filter="masculinos">Perfumes Masculinos</button>
+            <button type="button" class="dropdown-sub-item" data-filter="arabes">Perfumaria Árabe</button>
+            <button type="button" class="dropdown-sub-item" data-filter="nicho">Nicho &amp; Unissex</button>
+            <div class="dropdown-group-title">Cosméticos &amp; Beleza</div>
+            <button type="button" class="dropdown-sub-item" data-filter="skincare">Skincare &amp; Séruns</button>
+            <button type="button" class="dropdown-sub-item" data-filter="maquiagem">Maquiagem</button>
+            <button type="button" class="dropdown-sub-item" data-filter="cabelos">Cabelos &amp; Tratamentos</button>
+            <button type="button" class="dropdown-sub-item" data-filter="promocoes">Ofertas &amp; Promoções</button>
+          </div>
+        </div>
+
+        <div class="cat-scroll-list">
+          <button type="button" class="cat-pill cat-pill--gold" data-filter="promocoes">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z"/><line x1="7" y1="7" x2="7.01" y2="7"/></svg>
+            Promoções
+          </button>
+          <button type="button" class="cat-pill" data-filter="kits">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/></svg>
+            Kits
+          </button>
+          <span class="cat-divider" aria-hidden="true"></span>
+          <button type="button" class="cat-pill" data-filter="perfumes">Perfumes</button>
+          <button type="button" class="cat-pill" data-filter="arabes">Árabes</button>
+          <button type="button" class="cat-pill" data-filter="skincare">Skincare</button>
+          <button type="button" class="cat-pill" data-filter="maquiagem">Maquiagem</button>
+          <button type="button" class="cat-pill" data-filter="cabelos">Cabelos</button>
+          <button type="button" class="cat-pill" data-filter="masculinos">Masculinos</button>
+          <button type="button" class="cat-pill" data-filter="nicho">Unissex &amp; Nicho</button>
+          <button type="button" class="cat-pill" data-filter="novidades">Lançamentos</button>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <main id="topo">
+    <!-- ===========================
+         1. HERO CAROUSEL (DYNAMIC)
+         =========================== -->
+    <section class="hero-section" aria-label="Banners em destaque">
+      <div class="container">
+        <div class="hero-carousel" id="heroCarousel">
+          <div class="hero-track" id="heroTrack"></div>
+
+          <button type="button" class="hero-arrow hero-arrow--prev" id="heroPrev" aria-label="Banner anterior">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="15 18 9 12 15 6"/></svg>
+          </button>
+          <button type="button" class="hero-arrow hero-arrow--next" id="heroNext" aria-label="Próximo banner">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="9 18 15 12 9 6"/></svg>
+          </button>
+
+          <div class="hero-dots" id="heroDots" role="tablist" aria-label="Selecionar banner"></div>
+        </div>
+
+        <!-- Clear Paraguay Pickup Notice -->
+        <div class="pickup-notice">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M21 10c0 7-9 13-9 13S3 17 3 10a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>
+          <span class="pickup-badge">Somente Retirada PY</span>
+          <span>Atendemos exclusivamente no <strong>Paraguai (Ciudad del Este)</strong>. Clientes do Brasil podem comprar online e <strong>retirar pessoalmente</strong> na loja. <strong>Não enviamos ao Brasil.</strong></span>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===========================
+         2. TABBED PRODUCT CATALOG
+         =========================== -->
+    <section class="section" id="catalogo">
+      <div class="container">
+        <div class="section-header section-header--center" style="margin-bottom: 18px;">
+          <span class="eyebrow">Curadoria Exclusiva</span>
+          <h2 class="section-title">Descubra nosso catálogo</h2>
+        </div>
+
+        <div class="tabs-bar" id="catalogTabs" role="tablist">
+          <button type="button" class="catalog-tab catalog-tab--promo active" data-tab="promocoes" role="tab" aria-selected="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z"/><line x1="7" y1="7" x2="7.01" y2="7"/></svg>
+            Promoções
+          </button>
+          <button type="button" class="catalog-tab" data-tab="kits" role="tab">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/></svg>
+            Kits
+          </button>
+          <button type="button" class="catalog-tab" data-tab="novidades" role="tab">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M12 2l2.2 6.6L21 11l-6.8 2.4L12 20l-2.2-6.6L3 11l6.8-2.4z"/></svg>
+            Novidades
+          </button>
+          <button type="button" class="catalog-tab" data-tab="perfumes" role="tab">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><rect x="7" y="8" width="10" height="13" rx="2"/><path d="M9 8V5h6v3"/><path d="M10 3h4"/></svg>
+            Perfumes
+          </button>
+          <button type="button" class="catalog-tab" data-tab="skincare" role="tab">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M12 2.69l5.66 5.66a8 8 0 1 1-11.31 0z"/></svg>
+            Skincare
+          </button>
+          <button type="button" class="catalog-tab" data-tab="arabes" role="tab">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
+            Árabes
+          </button>
+        </div>
+
+        <div class="active-filter-bar" id="activeFilterBar">
+          <span id="activeFilterText">Mostrando produtos filtrados</span>
+          <button type="button" class="clear-filter-btn" id="clearFilterBtn">Limpar filtro</button>
+        </div>
+
+        <div class="product-grid" id="catalogGrid"></div>
+
+        <div class="section-center-cta">
+          <button type="button" class="btn-section-cta" id="catalogViewAllBtn">Ver todas as promoções →</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===========================
+         3. WHATSAPP COMMUNITY BANNER
+         =========================== -->
+    <section class="section section--tight">
+      <div class="container">
+        <div class="community-card">
+          <div class="community-glow"></div>
+          <div class="community-left">
+            <div class="wa-pill">
+              <span class="live-dot live-dot--wa"></span>
+              WhatsApp • Grupo VIP Ciudad del Este
+            </div>
+            <h2 class="community-title">Faça parte da nossa <span>comunidade</span> VIP</h2>
+            <p class="community-desc">Receba reposições de perfumes raros e cosméticos em primeira mão, tabela atualizada em dólar e PIX, e ofertas exclusivas para retirada em Ciudad del Este.</p>
+            <div class="community-features">
+              <span class="community-feature-pill">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3"><polyline points="20 6 9 17 4 12"/></svg>
+                Reposições em primeira mão
+              </span>
+              <span class="community-feature-pill">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3"><polyline points="20 6 9 17 4 12"/></svg>
+                Estoque real de CDE
+              </span>
+              <span class="community-feature-pill">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3"><polyline points="20 6 9 17 4 12"/></svg>
+                Ofertas especiais VIP
+              </span>
+            </div>
+          </div>
+          <div class="community-invite-card">
+            <div class="invite-eyebrow">Convite Aberto</div>
+            <h3 class="invite-title">Clube VIP Import Uai</h3>
+            <p class="invite-sub">Atendimento direto com nossa equipe em Ciudad del Este pelo WhatsApp.</p>
+            <button type="button" class="btn-wa-primary" id="btnJoinCommunity">
+              Entrar na nossa comunidade
+            </button>
+            <button type="button" class="btn-wa-secondary" id="btnCopyLink">
+              Copiar link do Instagram
+            </button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===========================
+         4. BEST SELLERS
+         =========================== -->
+    <section class="section" id="mais-vendidos">
+      <div class="container">
+        <div class="section-header">
+          <div>
+            <span class="eyebrow">Destaques</span>
+            <h2 class="section-title">Mais vendidos</h2>
+          </div>
+          <button type="button" class="btn-section-dark" data-scroll-filter="all">Ver todos →</button>
+        </div>
+        <div class="product-grid" id="bestSellersGrid"></div>
+      </div>
+    </section>
+
+    <!-- ===========================
+         5. NEW ARRIVALS
+         =========================== -->
+    <section class="section section--tight" id="novidades">
+      <div class="container">
+        <div class="section-header">
+          <div>
+            <span class="eyebrow">Lançamentos</span>
+            <h2 class="section-title">Novidades</h2>
+          </div>
+          <button type="button" class="btn-section-dark" data-scroll-filter="novidades">Ver novidades →</button>
+        </div>
+        <div class="product-grid" id="newArrivalsGrid"></div>
+      </div>
+    </section>
+
+    <!-- ===========================
+         6. FEATURED LINE: PERFUMES ÁRABES
+         =========================== -->
+    <section class="section" id="linha-arabes">
+      <div class="container">
+        <div class="section-header">
+          <div>
+            <span class="eyebrow">Linha Exclusiva</span>
+            <h2 class="section-title">Perfumes Árabes &amp; Nicho</h2>
+          </div>
+          <button type="button" class="btn-section-dark" data-scroll-filter="arabes">Ver todos em Árabes →</button>
+        </div>
+        <div class="product-grid" id="arabLineGrid"></div>
+      </div>
+    </section>
+
+    <!-- ===========================
+         7. EXPLORE CATEGORIES
+         =========================== -->
+    <section class="section section--tight" id="categorias">
+      <div class="container">
+        <div class="section-header">
+          <div>
+            <span class="eyebrow">Explore</span>
+            <h2 class="section-title">Categorias</h2>
+          </div>
+        </div>
+        <div class="category-grid" id="categoryGrid"></div>
+      </div>
+    </section>
+
+    <!-- ===========================
+         8. DARK EDITORIAL STATEMENT
+         =========================== -->
+    <section class="statement-band">
+      <div class="statement-glow"></div>
+      <div class="statement-inner">
+        <h2 class="statement-headline">Uma nova <span>referência</span> em perfumaria, cosméticos e importados no Paraguai.</h2>
+        <div class="statement-rule"></div>
+        <div class="statement-location" id="statementLoc">Ciudad del Este, Paraguai • @import.uai.paraguay</div>
+      </div>
+    </section>
+
+    <!-- ===========================
+         9. TRUST BADGES
+         =========================== -->
+    <section class="trust-bar" aria-label="Garantias da loja">
+      <div class="container">
+        <div class="trust-grid">
+          <div class="trust-item">
+            <span class="trust-icon-circle">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><polyline points="9 12 11 14 15 10"/></svg>
+            </span>
+            <div>
+              <div class="trust-title">Produtos Originais</div>
+              <div class="trust-sub">Lacres e selos de fábrica</div>
+            </div>
+          </div>
+          <div class="trust-item">
+            <span class="trust-icon-circle">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M21 10c0 7-9 13-9 13S3 17 3 10a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>
+            </span>
+            <div>
+              <div class="trust-title">Retirada em CDE</div>
+              <div class="trust-sub">Sem envio para o Brasil</div>
+            </div>
+          </div>
+          <div class="trust-item">
+            <span class="trust-icon-circle">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
+            </span>
+            <div>
+              <div class="trust-title">PIX, USDT &amp; Dólar</div>
+              <div class="trust-sub">Pagamento fácil e imediato</div>
+            </div>
+          </div>
+          <div class="trust-item">
+            <span class="trust-icon-circle">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+            </span>
+            <div>
+              <div class="trust-title">Atendimento WhatsApp</div>
+              <div class="trust-sub">Suporte direto na loja</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===========================
+         10. BRANDS MARQUEE
+         =========================== -->
+    <section class="brands-section" aria-label="Marcas que trabalhamos">
+      <div class="container" style="text-align: center;">
+        <span class="eyebrow eyebrow--pill">Marcas que trabalhamos</span>
+      </div>
+      <div class="marquee-wrapper">
+        <div class="marquee-track">
+          <span class="brand-chip">DIOR</span>
+          <span class="brand-chip">CHANEL</span>
+          <span class="brand-chip brand-chip--italic">Lattafa</span>
+          <span class="brand-chip">YVES SAINT LAURENT</span>
+          <span class="brand-chip brand-chip--tight">La Roche-Posay</span>
+          <span class="brand-chip">KÉRASTASE</span>
+          <span class="brand-chip">CAROLINA HERRERA</span>
+          <span class="brand-chip brand-chip--italic">Lancôme</span>
+          <span class="brand-chip brand-chip--tight">CeraVe</span>
+          <span class="brand-chip">TOM FORD</span>
+          <span class="brand-chip">ARMAF</span>
+          <span class="brand-chip">AL HARAMAIN</span>
+          <span class="brand-chip" aria-hidden="true">DIOR</span>
+          <span class="brand-chip" aria-hidden="true">CHANEL</span>
+          <span class="brand-chip brand-chip--italic" aria-hidden="true">Lattafa</span>
+          <span class="brand-chip" aria-hidden="true">YVES SAINT LAURENT</span>
+          <span class="brand-chip brand-chip--tight" aria-hidden="true">La Roche-Posay</span>
+          <span class="brand-chip" aria-hidden="true">KÉRASTASE</span>
+          <span class="brand-chip" aria-hidden="true">CAROLINA HERRERA</span>
+          <span class="brand-chip brand-chip--italic" aria-hidden="true">Lancôme</span>
+          <span class="brand-chip brand-chip--tight" aria-hidden="true">CeraVe</span>
+          <span class="brand-chip" aria-hidden="true">TOM FORD</span>
+          <span class="brand-chip" aria-hidden="true">ARMAF</span>
+          <span class="brand-chip" aria-hidden="true">AL HARAMAIN</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===========================
+         11. HOW IT WORKS (BYPHARMACON PICKUP FLOW)
+         =========================== -->
+    <section class="section" id="como-funciona">
+      <div class="container">
+        <div class="section-header section-header--center">
+          <span class="eyebrow eyebrow--pill">Como funciona</span>
+          <h2 class="section-title">Compre online e retire em Ciudad del Este</h2>
+          <p class="section-desc">Atendimento exclusivo no Paraguai. Se você vem do Brasil, reserve antes pelo site e retire sem filas.</p>
+        </div>
+
+        <div class="steps-grid">
+          <div class="step-card">
+            <div class="step-icon-box">
+              <span class="step-number">1</span>
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+            </div>
+            <h3 class="step-title">Escolha</h3>
+            <p class="step-desc">Navegue pelos perfumes, árabes e cosméticos e adicione ao carrinho.</p>
+          </div>
+          <div class="step-card">
+            <div class="step-icon-box">
+              <span class="step-number">2</span>
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="1" y="4" width="22" height="16" rx="2" ry="2"/><line x1="1" y1="10" x2="23" y2="10"/></svg>
+            </div>
+            <h3 class="step-title">Pague ou Reserve</h3>
+            <p class="step-desc">Confirme pelo WhatsApp com PIX, USDT ou pagamento em dólar na retirada.</p>
+          </div>
+          <div class="step-card">
+            <div class="step-icon-box">
+              <span class="step-number">3</span>
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/></svg>
+            </div>
+            <h3 class="step-title">Preparamos</h3>
+            <p class="step-desc">Separamos seus itens lacrados e enviamos a confirmação no WhatsApp.</p>
+          </div>
+          <div class="step-card">
+            <div class="step-icon-box">
+              <span class="step-number">4</span>
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 10c0 7-9 13-9 13S3 17 3 10a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>
+            </div>
+            <h3 class="step-title">Retire em CDE</h3>
+            <p class="step-desc">Somente retirada pessoal em Ciudad del Este, PY. Não enviamos ao Brasil.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===========================
+         12. FINAL CTA
+         =========================== -->
+    <section class="final-cta">
+      <div class="container">
+        <h2 class="final-cta-title">Pronto para reservar seu pedido?</h2>
+        <p class="final-cta-sub">Escolha seus perfumes e cosméticos favoritos, confirme pelo WhatsApp e retire em Ciudad del Este, PY.</p>
+        <button type="button" class="btn-dark-cta" data-scroll-filter="all">Explorar Catálogo →</button>
+      </div>
+    </section>
+  </main>
+
+  <!-- ===========================
+       DARK ROUNDED FOOTER
+       =========================== -->
+  <div class="footer-wrap">
+    <div class="container">
+      <footer class="site-footer">
+        <div class="footer-grid">
+          <div>
+            <div class="footer-logo-badge">
+              <img src="assets/logo_importuai_white.png" alt="Logo Oficial Import Uai" />
+            </div>
+            <p class="footer-tagline" id="footerTagline">Perfumes importados, perfumaria árabe e cosméticos originais em Ciudad del Este, Paraguai. Somente retirada na loja.</p>
+            <div class="newsletter-label">Receba reposições e ofertas no e-mail:</div>
+            <form class="newsletter-form" id="newsletterForm">
+              <input type="email" class="newsletter-input" id="newsletterEmail" placeholder="Seu melhor e-mail" required aria-label="Seu melhor e-mail" />
+              <button type="submit" class="newsletter-submit" aria-label="Assinar newsletter">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg>
+              </button>
+            </form>
+          </div>
+
+          <div>
+            <h3 class="footer-col-title">Navegação</h3>
+            <ul class="footer-links">
+              <li><a href="#topo">Início</a></li>
+              <li><a href="#catalogo">Produtos</a></li>
+              <li><button type="button" id="footHowBtn">Como comprar</button></li>
+              <li><button type="button" id="footPickupBtn">Alterar quem retira</button></li>
+              <li><button type="button" id="footGuideBtn">Guia Olfativo</button></li>
+              <li><button type="button" id="footCartBtn">Carrinho</button></li>
+              <li><button type="button" data-scroll-filter="perfumes">Perfumes</button></li>
+              <li><button type="button" data-scroll-filter="arabes">Perfumes Árabes</button></li>
+              <li><button type="button" data-scroll-filter="skincare">Skincare</button></li>
+              <li><button type="button" id="footAdmBtn" style="color: var(--gold-bright); font-weight: 700;">🔒 Painel ADM</button></li>
+            </ul>
+          </div>
+
+          <div>
+            <h3 class="footer-col-title">Contato &amp; Retirada</h3>
+            <div class="footer-contact-list">
+              <div class="footer-contact-item">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"/></svg>
+                <a href="https://wa.me/5581997906832" target="_blank" rel="noopener" id="footerPhoneLink" style="font-weight:700;color:#fff;">+55 81 99790-6832</a>
+              </div>
+              <div class="footer-contact-item">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 10c0 7-9 13-9 13S3 17 3 10a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>
+                <span id="footerAddressText">Ciudad del Este, Paraguai (Somente retirada)</span>
+              </div>
+              <div class="footer-contact-item">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="2" width="20" height="20" rx="5" ry="5"/><path d="M16 11.37A4 4 0 1 1 12.63 8 4 4 0 0 1 16 11.37z"/><line x1="17.5" y1="6.5" x2="17.51" y2="6.5"/></svg>
+                <a href="https://www.instagram.com/import.uai.paraguay/" target="_blank" rel="noopener" id="footerIgLink">@import.uai.paraguay</a>
+              </div>
+              <div class="footer-contact-item">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+                <span id="footerHoursText">Seg – Sáb: 7:30 às 16:00 (PY)</span>
+              </div>
+            </div>
+            <div class="footer-social-row">
+              <a href="https://wa.me/5581997906832" target="_blank" rel="noopener" class="footer-wa-btn" id="footerWaBtn" aria-label="Falar no WhatsApp">
+                <svg width="21" height="21" viewBox="0 0 24 24" fill="currentColor"><path d="M20.52 3.48A11.86 11.86 0 0 0 12.06 0C5.49 0 .14 5.35.14 11.92c0 2.1.55 4.15 1.59 5.96L0 24l6.3-1.65a11.87 11.87 0 0 0 5.76 1.47h.01c6.57 0 11.92-5.35 11.92-11.92 0-3.19-1.24-6.18-3.47-8.42zM12.06 21.8h-.01a9.86 9.86 0 0 1-5.03-1.38l-.36-.21-3.74.98 1-3.65-.24-.37a9.84 9.84 0 0 1-1.51-5.25c0-5.45 4.44-9.89 9.9-9.89 2.64 0 5.13 1.03 6.99 2.9a9.82 9.82 0 0 1 2.9 6.99c0 5.45-4.44 9.88-9.9 9.88zm5.43-7.41c-.3-.15-1.76-.87-2.03-.97-.27-.1-.47-.15-.67.15-.2.3-.77.97-.94 1.17-.17.2-.35.22-.65.07-.3-.15-1.26-.46-2.4-1.48-.89-.79-1.49-1.77-1.66-2.07-.17-.3-.02-.46.13-.61.13-.13.3-.35.45-.52.15-.17.2-.3.3-.5.1-.2.05-.37-.02-.52-.07-.15-.67-1.62-.92-2.22-.24-.58-.49-.5-.67-.51h-.57c-.2 0-.52.07-.79.37-.27.3-1.04 1.02-1.04 2.48s1.07 2.88 1.22 3.08c.15.2 2.1 3.2 5.08 4.49.71.31 1.26.49 1.69.63.71.22 1.36.19 1.87.12.57-.09 1.76-.72 2.01-1.41.25-.7.25-1.29.17-1.41-.07-.12-.27-.2-.57-.35z"/></svg>
+              </a>
+              <a href="https://www.instagram.com/import.uai.paraguay/" target="_blank" rel="noopener" class="footer-ig-btn" id="footerIgIconBtn" aria-label="Instagram Import Uai">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="2" width="20" height="20" rx="5" ry="5"/><path d="M16 11.37A4 4 0 1 1 12.63 8 4 4 0 0 1 16 11.37z"/><line x1="17.5" y1="6.5" x2="17.51" y2="6.5"/></svg>
+              </a>
+            </div>
+          </div>
+        </div>
+        <div class="footer-bottom">
+          <span id="footerCopy">© 2026 Import Uai. Todos os direitos reservados.</span>
+          <span>Somente retirada em Ciudad del Este, PY • Não realizamos envio ao Brasil</span>
+        </div>
+      </footer>
+    </div>
+  </div>
+
+  <!-- ===========================
+       FLOATING WHATSAPP WIDGET
+       =========================== -->
+  <div class="support-popover" id="supportPopover" role="dialog" aria-label="Atendimento rápido">
+    <div class="support-head">
+      <div>
+        <div class="support-head-title">Import Uai • Loja CDE</div>
+        <div class="support-head-sub"><span class="live-dot live-dot--wa"></span> Retirada em Ciudad del Este, PY</div>
+      </div>
+      <button type="button" id="closeSupportBtn" style="color: #fff; font-size: 20px;" aria-label="Fechar">&times;</button>
+    </div>
+    <div class="support-body">
+      <div class="support-msg">Olá! Atendemos exclusivamente no Paraguai (somente retirada em Ciudad del Este — não enviamos ao Brasil). Como podemos ajudar?</div>
+      <button type="button" class="support-quick-btn" id="quickGuideBtn"><span>Usar Guia Olfativo</span><span>→</span></button>
+      <button type="button" class="support-quick-btn" id="quickPickupBtn"><span>Alterar quem retira meu pedido</span><span>→</span></button>
+      <a href="https://wa.me/5581997906832" target="_blank" rel="noopener" class="support-quick-btn" id="quickWaLink"><span>Chamar no WhatsApp</span><span>→</span></a>
+      <a href="https://www.instagram.com/import.uai.paraguay/" target="_blank" rel="noopener" class="support-quick-btn" id="quickIgLink"><span>Instagram @import.uai.paraguay</span><span>→</span></a>
+    </div>
+  </div>
+
+  <div class="wa-floating">
+    <button type="button" class="wa-support-pill" id="waPillBtn">
+      <span class="live-dot live-dot--wa"></span>
+      Suporte ao Site
+    </button>
+    <button type="button" class="wa-fab" id="waFabBtn" aria-label="Abrir atendimento WhatsApp">
+      <svg viewBox="0 0 24 24" fill="currentColor"><path d="M20.52 3.48A11.86 11.86 0 0 0 12.06 0C5.49 0 .14 5.35.14 11.92c0 2.1.55 4.15 1.59 5.96L0 24l6.3-1.65a11.87 11.87 0 0 0 5.76 1.47h.01c6.57 0 11.92-5.35 11.92-11.92 0-3.19-1.24-6.18-3.47-8.42zM12.06 21.8h-.01a9.86 9.86 0 0 1-5.03-1.38l-.36-.21-3.74.98 1-3.65-.24-.37a9.84 9.84 0 0 1-1.51-5.25c0-5.45 4.44-9.89 9.9-9.89 2.64 0 5.13 1.03 6.99 2.9a9.82 9.82 0 0 1 2.9 6.99c0 5.45-4.44 9.88-9.9 9.88zm5.43-7.41c-.3-.15-1.76-.87-2.03-.97-.27-.1-.47-.15-.67.15-.2.3-.77.97-.94 1.17-.17.2-.35.22-.65.07-.3-.15-1.26-.46-2.4-1.48-.89-.79-1.49-1.77-1.66-2.07-.17-.3-.02-.46.13-.61.13-.13.3-.35.45-.52.15-.17.2-.3.3-.5.1-.2.05-.37-.02-.52-.07-.15-.67-1.62-.92-2.22-.24-.58-.49-.5-.67-.51h-.57c-.2 0-.52.07-.79.37-.27.3-1.04 1.02-1.04 2.48s1.07 2.88 1.22 3.08c.15.2 2.1 3.2 5.08 4.49.71.31 1.26.49 1.69.63.71.22 1.36.19 1.87.12.57-.09 1.76-.72 2.01-1.41.25-.7.25-1.29.17-1.41-.07-.12-.27-.2-.57-.35z"/></svg>
+    </button>
+  </div>
+
+  <!-- ===========================
+       CART DRAWER (PICKUP ONLY)
+       =========================== -->
+  <div class="drawer-overlay" id="cartOverlay" aria-hidden="true">
+    <aside class="cart-drawer" role="dialog" aria-label="Carrinho de compras">
+      <div class="drawer-head">
+        <h2 class="drawer-title">Meu Carrinho</h2>
+        <button type="button" class="modal-close" style="position: static;" id="btnCloseCart" aria-label="Fechar carrinho">&times;</button>
+      </div>
+      <div class="pickup-info-bar">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M21 10c0 7-9 13-9 13S3 17 3 10a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>
+        <span><strong>Somente retirada em Ciudad del Este, PY.</strong><br>Taxa de retirada: Grátis. Não enviamos ao Brasil.</span>
+      </div>
+      <div class="drawer-items" id="cartItems"></div>
+      <div class="drawer-foot" id="cartFooter" style="display: none;">
+        <div class="coupon-row">
+          <input type="text" id="couponInput" class="coupon-input" placeholder="Cupom (ex: UAI10)" aria-label="Código do cupom" />
+          <button type="button" id="applyCouponBtn" class="coupon-btn">Aplicar</button>
+        </div>
+        <input type="text" id="pickupPersonInput" class="pickup-name-input" placeholder="Nome de quem vai retirar em CDE (opcional)" aria-label="Nome de quem vai retirar" />
+        <div class="cart-summary-line"><span>Subtotal</span><span id="cartSubtotal">R$ 0,00</span></div>
+        <div class="cart-summary-line" id="couponDiscountRow" style="display: none; color: var(--gold-deep); font-weight: 700;">
+          <span>Desconto cupom</span><span id="cartDiscount">- R$ 0,00</span>
+        </div>
+        <div class="cart-summary-line"><span>Modalidade</span><span style="font-weight:700;color:var(--black);">Retirada em CDE (Grátis)</span></div>
+        <div class="cart-summary-total"><span>Total no PIX</span><span id="cartTotal">R$ 0,00</span></div>
+        <div class="cart-summary-line" style="margin-top:-8px;margin-bottom:12px;"><span>Equivalente aprox.</span><span id="cartTotalUsd">US$ 0,00</span></div>
+        <button type="button" class="btn-gold-solid" style="width: 100%;" id="checkoutBtn">Reservar pelo WhatsApp →</button>
+      </div>
+    </aside>
+  </div>
+
+  <!-- ===========================
+       PRODUCT DETAIL MODAL
+       =========================== -->
+  <div class="overlay" id="productModal" aria-hidden="true">
+    <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="pdmTitle">
+      <button type="button" class="modal-close" data-close-modal="productModal" aria-label="Fechar">&times;</button>
+      <div class="pdm-grid" id="productModalBody"></div>
+    </div>
+  </div>
+
+  <!-- ===========================
+       GUIA OLFATIVO MODAL
+       =========================== -->
+  <div class="overlay" id="guideModal" aria-hidden="true">
+    <div class="modal-card modal-card--sm" role="dialog" aria-modal="true">
+      <button type="button" class="modal-close" data-close-modal="guideModal" aria-label="Fechar">&times;</button>
+      <div class="simple-modal-body">
+        <span class="eyebrow eyebrow--pill">Consultoria Inteligente</span>
+        <h2 class="simple-modal-title">Guia Olfativo Import Uai</h2>
+        <p class="simple-modal-sub">Escolha seu perfil e veja na hora os perfumes que mais combinam com você.</p>
+        <div class="quiz-group">
+          <span class="quiz-label">Ocasião principal</span>
+          <div class="quiz-options" data-quiz="occasion">
+            <button type="button" class="quiz-opt active" data-val="dia">Dia a dia</button>
+            <button type="button" class="quiz-opt" data-val="noite">Noite &amp; Festa</button>
+            <button type="button" class="quiz-opt" data-val="encontro">Encontro</button>
+          </div>
+        </div>
+        <div class="quiz-group">
+          <span class="quiz-label">Família olfativa</span>
+          <div class="quiz-options" data-quiz="family">
+            <button type="button" class="quiz-opt active" data-val="floral">Floral / Doce</button>
+            <button type="button" class="quiz-opt" data-val="amadeirado">Amadeirado</button>
+            <button type="button" class="quiz-opt" data-val="oriental">Árabe / Âmbar</button>
+            <button type="button" class="quiz-opt" data-val="fresco">Fresco / Cítrico</button>
+          </div>
+        </div>
+        <div class="quiz-results" id="quizResults"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===========================
+       COMO COMPRAR MODAL
+       =========================== -->
+  <div class="overlay" id="howModal" aria-hidden="true">
+    <div class="modal-card modal-card--sm" role="dialog" aria-modal="true">
+      <button type="button" class="modal-close" data-close-modal="howModal" aria-label="Fechar">&times;</button>
+      <div class="simple-modal-body">
+        <span class="eyebrow eyebrow--pill">Retirada no Paraguai</span>
+        <h2 class="simple-modal-title">Como comprar na Import Uai</h2>
+        <p class="simple-modal-sub">Atendemos exclusivamente em Ciudad del Este, PY. Não fazemos envio para o Brasil.</p>
+        <div class="guide-step"><span class="guide-num">1</span><div><strong>Monte seu pedido</strong><div style="font-size:12.5px;color:var(--text-secondary);">Escolha seus perfumes/cosméticos e use o cupom <strong>UAI10</strong>.</div></div></div>
+        <div class="guide-step"><span class="guide-num">2</span><div><strong>Reserve no WhatsApp</strong><div style="font-size:12.5px;color:var(--text-secondary);">Seu pedido vai pronto para nosso atendimento confirmar estoque e reserva.</div></div></div>
+        <div class="guide-step"><span class="guide-num">3</span><div><strong>Pague com PIX, USDT ou US$</strong><div style="font-size:12.5px;color:var(--text-secondary);">Sem taxas ocultas. Valores mostrados em R$ e equivalente em dólar.</div></div></div>
+        <div class="guide-step"><span class="guide-num">4</span><div><strong>Retire em Ciudad del Este, PY</strong><div style="font-size:12.5px;color:var(--text-secondary);">Você mesmo ou alguém autorizado (use "Alterar quem retira") retira lacrado na loja.</div></div></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===========================
+       ALTERAR QUEM RETIRA MODAL
+       =========================== -->
+  <div class="overlay" id="pickupModal" aria-hidden="true">
+    <div class="modal-card modal-card--sm" role="dialog" aria-modal="true">
+      <button type="button" class="modal-close" data-close-modal="pickupModal" aria-label="Fechar">&times;</button>
+      <div class="simple-modal-body">
+        <span class="eyebrow eyebrow--pill">Retirada Autorizada</span>
+        <h2 class="simple-modal-title">Alterar quem retira</h2>
+        <p class="simple-modal-sub">Informe os dados de quem vai retirar o pedido em nossa loja em Ciudad del Este, PY.</p>
+        <form id="pickupForm">
+          <label class="field-label" for="pkOrder">Número do pedido (ou nome da compra)</label>
+          <input type="text" id="pkOrder" class="field-input" placeholder="Ex: Pedido #1042" required />
+          <label class="field-label" for="pkName">Nome completo de quem vai retirar</label>
+          <input type="text" id="pkName" class="field-input" placeholder="Nome completo" required />
+          <label class="field-label" for="pkDoc">Documento (CPF ou RG/CI)</label>
+          <input type="text" id="pkDoc" class="field-input" placeholder="000.000.000-00" required />
+          <button type="submit" class="btn-gold-solid" style="width:100%;">Enviar autorização no WhatsApp →</button>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===========================
+       CONTA MODAL
+       =========================== -->
+  <div class="overlay" id="accountModal" aria-hidden="true">
+    <div class="modal-card modal-card--sm" role="dialog" aria-modal="true">
+      <button type="button" class="modal-close" data-close-modal="accountModal" aria-label="Fechar">&times;</button>
+      <div class="simple-modal-body">
+        <span class="eyebrow eyebrow--pill">Área do Cliente</span>
+        <h2 class="simple-modal-title">Acesse sua conta</h2>
+        <p class="simple-modal-sub">Acompanhe reservas e favoritos ou acesse o painel administrativo da loja.</p>
+        <form id="loginForm">
+          <label class="field-label" for="loginEmail">E-mail</label>
+          <input type="email" id="loginEmail" class="field-input" placeholder="voce@email.com" required />
+          <label class="field-label" for="loginPass">Senha</label>
+          <input type="password" id="loginPass" class="field-input" placeholder="••••••••" required />
+          <button type="submit" class="btn-gold-solid" style="width:100%;margin-bottom:10px;">Entrar na Conta</button>
+          <button type="button" class="btn-black-solid" style="width:100%;" id="accountOpenAdmBtn">🔒 Acessar Painel ADM</button>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===========================
+       ADM LOGIN MODAL
+       =========================== -->
+  <div class="overlay" id="admLoginModal" aria-hidden="true">
+    <div class="modal-card modal-card--sm" role="dialog" aria-modal="true">
+      <button type="button" class="modal-close" data-close-modal="admLoginModal" aria-label="Fechar">&times;</button>
+      <div class="simple-modal-body">
+        <span class="eyebrow eyebrow--pill">Acesso Restrito • Import Uai</span>
+        <h2 class="simple-modal-title">Painel Administrativo (ADM)</h2>
+        <p class="simple-modal-sub">Edite produtos, fotos, preços, banners, cupons, WhatsApp e textos do site em tempo real. (Senha inicial: <strong>uai2026</strong>)</p>
+        <form id="admLoginForm">
+          <label class="field-label" for="admPassInput">Senha do ADM</label>
+          <input type="password" id="admPassInput" class="field-input" placeholder="Digite a senha do painel" required />
+          <button type="submit" class="btn-gold-solid" style="width:100%;">Entrar no Painel ADM →</button>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===========================
+       ADM PANEL MODAL (FULL CMS)
+       =========================== -->
+  <div class="overlay" id="admModal" aria-hidden="true">
+    <div class="modal-card modal-card--xl" role="dialog" aria-modal="true" style="padding:0;overflow:hidden;">
+      <button type="button" class="modal-close" data-close-modal="admModal" aria-label="Fechar Painel ADM">&times;</button>
+      <div class="adm-shell">
+        <aside class="adm-sidebar">
+          <div class="adm-brand">
+            <strong style="font-size:17px;letter-spacing:-0.02em;">Import Uai</strong>
+            <span class="adm-brand-badge">ADM</span>
+          </div>
+          <button type="button" class="adm-nav-btn active" data-adm-tab="dashboard">📊 Visão Geral</button>
+          <button type="button" class="adm-nav-btn" data-adm-tab="products">🧴 Produtos</button>
+          <button type="button" class="adm-nav-btn" data-adm-tab="banners">🖼️ Banners Hero</button>
+          <button type="button" class="adm-nav-btn" data-adm-tab="settings">⚙️ Loja &amp; Cupons</button>
+          <button type="button" class="adm-nav-btn" data-adm-tab="backup">💾 Backup JSON</button>
+          <div class="adm-sidebar-foot">
+            <button type="button" class="adm-nav-btn" id="admViewSiteBtn">↗ Ver Loja</button>
+            <button type="button" class="adm-nav-btn" id="admLogoutBtn" style="color:#FCA5A5;">Sair do ADM</button>
+          </div>
+        </aside>
+        <div class="adm-main" id="admMainContent"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Stack -->
+  <div class="toast-container" id="toastContainer" aria-live="polite"></div>
+
+  <script src="app.js"></script>
+</body>
+</html>
