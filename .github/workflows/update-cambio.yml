@@ -1,0 +1,66 @@
+name: Atualizar Cotação (Preços no Paraguai)
+
+on:
+  schedule:
+    - cron: '0 */2 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  update-cambio:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Buscar cotação atual em precosnoparaguai.com.br/cambio
+        run: |
+          python3 - <<'PY'
+          import json, re, urllib.request
+          from datetime import datetime, timezone
+
+          req = urllib.request.Request(
+              "https://precosnoparaguai.com.br/cambio",
+              headers={"User-Agent": "Mozilla/5.0 (compatible; ImportUaiBot/1.0)"}
+          )
+          html = urllib.request.urlopen(req, timeout=20).read().decode("utf-8", "ignore")
+
+          def parse_num(pat):
+              m = re.search(pat, html, re.S | re.I)
+              if not m:
+                  return None
+              return float(m.group(1).strip().replace(".", "").replace(",", "."))
+
+          usd_brl = parse_num(r"Bandeira do Brasil.*?R\$\s*([\d.,]+)")
+          if not usd_brl:
+              usd_brl = parse_num(r"R\$\s*([\d]+,[\d]{2})")
+          usd_pyg = parse_num(r"Gs\.\s*([\d.,]+)")
+          usd_ars = parse_num(r"ARS\s*([\d.,]+)")
+
+          if not usd_brl or not (3.0 < usd_brl < 15.0):
+              raise SystemExit(f"Cotacao invalida: {usd_brl}")
+
+          data = {
+              "usdBrl": round(usd_brl, 2),
+              "usdPyg": int(round(usd_pyg)) if usd_pyg else 0,
+              "usdArs": round(usd_ars, 2) if usd_ars else 0,
+              "source": "https://precosnoparaguai.com.br/cambio",
+              "updatedAt": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
+          }
+          with open("cambio.json", "w", encoding="utf-8") as f:
+              json.dump(data, f, ensure_ascii=False, indent=2)
+          print("Cotacao salva:", data)
+          PY
+
+      - name: Commit cambio.json se houver alteração
+        run: |
+          if git diff --quiet cambio.json; then
+            echo "Sem mudanca de cotacao."
+            exit 0
+          fi
+          git config user.name "Import Uai Bot"
+          git config user.email "bot@importuai.github.io"
+          git add cambio.json
+          git commit -m "chore: atualiza cambio.json automaticamente"
+          git push
