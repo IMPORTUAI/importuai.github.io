@@ -631,72 +631,136 @@ function openCheckoutModal() {
   if (!cart.length) return;
   closeCart();
   const u = getCurrentUser();
-  const { subtotal, tierDiscount, couponDiscount, total } = getCartTotals();
   const parts = (u && u.name ? u.name.trim().split(' ') : ['']);
   const firstName = parts[0] || '';
   const lastName = parts.slice(1).join(' ') || '';
 
+  let step = 1;
   let payMethod = 'PIX';
   let buyerData = {
     firstName, lastName,
     email: u ? u.email : '',
     phone: u ? (u.phone || '') : '',
-    doc: '',
-    notes: ''
+    doc: ''
   };
   let receiptDataUrl = null;
   let receiptFileName = '';
   const box = document.getElementById('checkoutModalBody');
+  const escAttr = (s) => String(s || '').replace(/"/g, '&quot;');
 
-  function renderStep1() {
-    box.innerHTML = `
-      <span class="eyebrow eyebrow--pill">Passo 1 de 2 • Dados</span>
-      <h2 class="simple-modal-title">Preencha seus dados</h2>
-      <p class="simple-modal-sub">Escolha <strong>PIX</strong> ou <strong>USDT (rede TRC-20)</strong> e toque em Finalizar pedido.</p>
-      <form id="ckStep1Form">
-        <div class="adm-form-grid">
-          <div><label class="field-label">Nome *</label><input class="field-input" id="ckFirst" value="${buyerData.firstName.replace(/"/g,'&quot;')}" placeholder="Maria" required /></div>
-          <div><label class="field-label">Sobrenome *</label><input class="field-input" id="ckLast" value="${buyerData.lastName.replace(/"/g,'&quot;')}" placeholder="Silva" required /></div>
-          <div><label class="field-label">E-mail *</label><input class="field-input" type="email" id="ckEmail" value="${buyerData.email}" placeholder="maria@email.com" required /></div>
-          <div><label class="field-label">Telefone / WhatsApp *</label><input class="field-input" id="ckPhone" value="${buyerData.phone}" placeholder="+595 0981 000000" required /></div>
+  function syncBuyerInputs() {
+    const f = document.getElementById('ckFirst');
+    if (!f) return;
+    buyerData = {
+      firstName: f.value.trim(),
+      lastName: (document.getElementById('ckLast')?.value || '').trim(),
+      email: (document.getElementById('ckEmail')?.value || '').trim(),
+      phone: (document.getElementById('ckPhone')?.value || '').trim(),
+      doc: (document.getElementById('ckDoc')?.value || '').trim()
+    };
+  }
+
+  function renderSummaryCard() {
+    const { subtotal, tierDiscount, total } = getCartTotals();
+    const totalUnits = cart.reduce((a, i) => a + i.qty, 0);
+    const inCartIds = new Set(cart.map(i => i.id));
+    const upsellPool = [
+      ...STORE.products.filter(p => !inCartIds.has(p.id) && (p.oldPrice > p.pixPrice || (p.categories || []).includes('promocoes'))),
+      ...STORE.products.filter(p => !inCartIds.has(p.id) && !(p.oldPrice > p.pixPrice || (p.categories || []).includes('promocoes')))
+    ].slice(0, 3);
+
+    const itemsHtml = cart.map(item => {
+      const unitTier = getTierInfo(item.qty);
+      const effUnit = item.price * (1 - unitTier.pct);
+      let nudgeHtml = '';
+      if (item.qty < 5) {
+        nudgeHtml = `
+          <div class="ck-nudge">
+            <div class="ck-nudge-txt">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><polyline points="23 18 13.5 8.5 8.5 13.5 1 6"/><polyline points="17 18 23 18 23 12"/></svg>
+              <span>Leve <strong>5 un.</strong> e pague <strong>${fmtBRL(item.price * 0.95)}</strong>/un (-5%)</span>
+            </div>
+            <button type="button" class="ck-nudge-btn" data-ck-tier-key="${item.key}" data-ck-tier-qty="5">Levar 5</button>
+          </div>`;
+      } else if (item.qty < 20) {
+        nudgeHtml = `
+          <div class="ck-nudge">
+            <div class="ck-nudge-txt">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><polyline points="23 18 13.5 8.5 8.5 13.5 1 6"/><polyline points="17 18 23 18 23 12"/></svg>
+              <span>Leve <strong>20 un.</strong> e pague <strong>${fmtBRL(item.price * 0.90)}</strong>/un (-10%)</span>
+            </div>
+            <button type="button" class="ck-nudge-btn" data-ck-tier-key="${item.key}" data-ck-tier-qty="20">Levar 20</button>
+          </div>`;
+      }
+      return `
+        <div class="ck-item-wrap">
+          <div class="ck-item-row">
+            <img src="${item.img}" alt="${item.name}" class="ck-item-thumb" />
+            <div>
+              <div class="ck-item-name">${item.name}</div>
+              <div class="ck-item-sub">${item.qty} un × ${fmtBRL(effUnit)}${unitTier.pct > 0 ? ` <span style="color:var(--gold-deep);font-weight:700;">(${unitTier.label})</span>` : ''}</div>
+            </div>
+            <div class="ck-item-right">
+              <div class="ck-item-price">${fmtBRL(effUnit * item.qty)}</div>
+              <button type="button" class="ck-item-rem" data-ck-rem="${item.key}" aria-label="Remover item">Remover</button>
+            </div>
+          </div>
+          ${nudgeHtml}
+        </div>`;
+    }).join('');
+
+    const upsellHtml = upsellPool.length ? `
+      <div class="ck-upsell-head">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1"><path d="M12 2l1.8 5.2L19 9l-5.2 1.8L12 16l-1.8-5.2L5 9l5.2-1.8L12 2z"/><path d="M19 15l.9 2.1L22 18l-2.1.9L19 21l-.9-2.1L16 18l2.1-.9L19 15z"/></svg>
+        Aproveite e leve junto
+      </div>
+      <div>
+        ${upsellPool.map(p => {
+          const disc = getDiscountPct(p.oldPrice, p.pixPrice);
+          const tag = disc > 0 ? `-${disc}%` : ((p.categories || []).includes('promocoes') ? 'Promoção' : '');
+          return `
+            <div class="ck-upsell-row">
+              <img src="${p.img}" alt="${p.name}" class="ck-upsell-thumb" />
+              <div>
+                <div class="ck-upsell-name">${p.name}</div>
+                <div class="ck-upsell-price-line">
+                  ${p.oldPrice > p.pixPrice ? `<span class="ck-upsell-old">${fmtBRL(p.oldPrice)}</span>` : ''}
+                  <span class="ck-upsell-now">${fmtBRL(p.pixPrice)}</span>
+                  ${tag ? `<span class="ck-upsell-tag">${tag}</span>` : ''}
+                </div>
+              </div>
+              <button type="button" class="ck-upsell-add" data-ck-add="${p.id}">+ Adicionar</button>
+            </div>`;
+        }).join('')}
+      </div>
+    ` : '';
+
+    return `
+      <div class="ck-card">
+        <div class="ck-sum-head">
+          <span>Resumo do Pedido</span>
+          <span style="font-size:12px;color:#6B7280;font-weight:600;">${totalUnits} un.</span>
         </div>
-        <label class="field-label">Documento (RUC / CI / CPF) *</label>
-        <input class="field-input" id="ckDoc" value="${buyerData.doc}" placeholder="Ex: 1234567 ou 000.000.000-00" required />
-        <label class="field-label">Forma de pagamento</label>
-        <div class="pay-methods" style="grid-template-columns:repeat(3,minmax(0,1fr));">
-          <button type="button" class="pay-opt ${payMethod === 'PIX' ? 'active' : ''}" data-pay="PIX">PIX (Reais)</button>
-          <button type="button" class="pay-opt ${payMethod === 'Dólar (espécie)' ? 'active' : ''}" data-pay="Dólar (espécie)">Dólar (CDE)</button>
-          <button type="button" class="pay-opt ${payMethod === 'USDT (TRC-20)' ? 'active' : ''}" data-pay="USDT (TRC-20)">USDT (TRC-20)</button>
-        </div>
-        <div class="receipt-summary">
-          <div style="display:flex;justify-content:space-between;font-size:12.5px;"><span>Subtotal (${cart.reduce((a,i)=>a+i.qty,0)} un.)</span><strong>${fmtBRL(subtotal)}</strong></div>
-          ${tierDiscount > 0 ? `<div style="display:flex;justify-content:space-between;font-size:12.5px;color:var(--gold-deep);font-weight:700;"><span>Desconto Atacado</span><span>-${fmtBRL(tierDiscount)}</span></div>` : ''}
-          ${couponDiscount > 0 ? `<div style="display:flex;justify-content:space-between;font-size:12.5px;color:var(--gold-deep);font-weight:700;"><span>Cupom ${appliedCoupon}</span><span>-${fmtBRL(couponDiscount)}</span></div>` : ''}
-          <div style="display:flex;justify-content:space-between;border-top:1px solid var(--border);margin-top:8px;padding-top:8px;font-size:15px;font-weight:800;">
-            <span>Total a pagar:</span><span>${fmtBRL(total)} <span style="font-size:12px;color:var(--text-muted);font-weight:600;">(${fmtUSD(total)})</span></span>
+        <div class="ck-item-list">${itemsHtml}</div>
+        ${upsellHtml}
+        <div class="ck-totals">
+          <div class="ck-total-line"><span>Subtotal</span><span>${fmtBRL(subtotal)}</span></div>
+          ${tierDiscount > 0 ? `<div class="ck-total-line" style="color:var(--gold-deep);font-weight:700;"><span>Desconto Atacado</span><span>-${fmtBRL(tierDiscount)}</span></div>` : ''}
+          <div class="ck-total-line"><span>Retirada em CDE, PY</span><span style="font-weight:700;color:#0B0B0D;">Grátis</span></div>
+          <div class="ck-total-final">
+            <span>Total</span>
+            <div style="text-align:right;">
+              <strong>${fmtBRL(total)}</strong>
+              <div style="font-size:11.5px;color:#6B7280;font-weight:600;">${fmtUSD(total)}</div>
+            </div>
           </div>
         </div>
-        <button type="submit" class="btn-gold-solid" style="width:100%;">Finalizar pedido →</button>
-      </form>
+      </div>
     `;
-    box.querySelectorAll('[data-pay]').forEach(b => b.addEventListener('click', () => {
-      box.querySelectorAll('[data-pay]').forEach(x => x.classList.remove('active'));
-      b.classList.add('active'); payMethod = b.dataset.pay;
-    }));
-    document.getElementById('ckStep1Form').addEventListener('submit', (e) => {
-      e.preventDefault();
-      buyerData = {
-        firstName: document.getElementById('ckFirst').value.trim(),
-        lastName: document.getElementById('ckLast').value.trim(),
-        email: document.getElementById('ckEmail').value.trim().toLowerCase(),
-        phone: document.getElementById('ckPhone').value.trim(),
-        doc: document.getElementById('ckDoc').value.trim()
-      };
-      renderStep2();
-    });
   }
 
   function finishOrder(receiptLabel, receiptDataVal) {
+    const { subtotal, tierDiscount, total } = getCartTotals();
     const code = generateOrderCode();
     const fullName = `${buyerData.firstName} ${buyerData.lastName}`.trim();
     const order = {
@@ -704,7 +768,7 @@ function openCheckoutModal() {
       date: new Date().toLocaleString('pt-BR', { day:'2-digit', month:'2-digit', year:'numeric', hour:'2-digit', minute:'2-digit' }),
       customer: fullName,
       phone: buyerData.phone,
-      email: buyerData.email,
+      email: buyerData.email.toLowerCase(),
       doc: buyerData.doc,
       userId: u ? u.email : null,
       payment: payMethod,
@@ -732,29 +796,31 @@ function openCheckoutModal() {
     ].join('\n');
 
     box.innerHTML = `
-      <div class="receipt-box">
-        <div class="receipt-official-head"><span>IMPORT UAI</span><span>COMPROVANTE DE COMPRA</span></div>
-        <div style="border:1px solid var(--border);border-top:none;border-radius:0 0 14px 14px;padding:18px;margin-bottom:14px;">
-          <div class="receipt-code-card" style="margin:0 0 12px;">
-            <span class="receipt-code">${order.code}</span>
-            <button type="button" class="receipt-copy" id="copyOrderCodeBtn">Copiar</button>
+      <div class="ck-receipt-wrap">
+        <div class="receipt-box">
+          <div class="receipt-official-head"><span>IMPORT UAI</span><span>COMPROVANTE DE COMPRA</span></div>
+          <div style="background:#fff;border:1px solid var(--border);border-top:none;border-radius:0 0 14px 14px;padding:20px;margin-bottom:14px;">
+            <div class="receipt-code-card" style="margin:0 0 12px;">
+              <span class="receipt-code">${order.code}</span>
+              <button type="button" class="receipt-copy" id="copyOrderCodeBtn">Copiar</button>
+            </div>
+            <p style="font-size:12.5px;color:var(--text-secondary);margin-bottom:12px;"><strong>Tire um print desta tela</strong> para retirar seu pedido em Ciudad del Este, PY.</p>
+            <div class="receipt-summary" style="margin-bottom:10px;">
+              <div><strong>Cliente:</strong> ${order.customer} (${order.doc})</div>
+              <div><strong>Pagamento:</strong> ${order.payment}</div>
+              <div><strong>Itens:</strong> ${order.items.map(i => `${i.qty}× ${i.name} (${i.size})`).join(', ')}</div>
+              <div><strong>Total (USD):</strong> ${fmtUSD(order.total)} | <strong>Total (BRL):</strong> ${fmtBRL(order.total)}</div>
+              <div><strong>Retirada:</strong> Ciudad del Este, PY • ${STORE.settings.hours}</div>
+              <div><strong>Status:</strong> <span class="order-status-badge order-status-badge--pronto">${order.receiptName ? 'Comprovante enviado' : 'Aguardando retirada'}</span></div>
+            </div>
+            <div class="how-callout" style="text-align:left;margin-top:8px;">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>
+              <div><strong>Não precisa pedir nota no WhatsApp.</strong> O print com o número do pedido já basta para retirar.</div>
+            </div>
           </div>
-          <p style="font-size:12.5px;color:var(--text-secondary);margin-bottom:12px;"><strong>Tire um print desta tela</strong> para retirar seu pedido em Ciudad del Este, PY.</p>
-          <div class="receipt-summary" style="margin-bottom:10px;">
-            <div><strong>Cliente:</strong> ${order.customer} (${order.doc})</div>
-            <div><strong>Pagamento:</strong> ${order.payment}</div>
-            <div><strong>Itens:</strong> ${order.items.map(i => `${i.qty}× ${i.name} (${i.size})`).join(', ')}</div>
-            <div><strong>Total (USD):</strong> ${fmtUSD(order.total)} | <strong>Total (BRL):</strong> ${fmtBRL(order.total)}</div>
-            <div><strong>Retirada:</strong> Ciudad del Este, PY • ${STORE.settings.hours}</div>
-            <div><strong>Status:</strong> <span class="order-status-badge order-status-badge--pronto">${order.receiptName ? 'Comprovante enviado' : 'Aguardando retirada'}</span></div>
-          </div>
-          <div class="how-callout" style="text-align:left;margin-top:8px;">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>
-            <div><strong>Não precisa pedir nota no WhatsApp.</strong> O print com o número do pedido já basta para retirar.</div>
-          </div>
+          <a href="${waUrl(waText)}" target="_blank" rel="noopener" class="btn-gold-solid" style="width:100%;margin-bottom:8px;">Enviar aviso no WhatsApp (opcional) →</a>
+          <button type="button" class="btn-black-solid" style="width:100%;" id="viewMyOrdersBtn">Ver em Meus Pedidos</button>
         </div>
-        <a href="${waUrl(waText)}" target="_blank" rel="noopener" class="btn-gold-solid" style="width:100%;margin-bottom:8px;">Enviar aviso no WhatsApp (opcional) →</a>
-        <button type="button" class="btn-black-solid" style="width:100%;" id="viewMyOrdersBtn">Ver em Meus Pedidos</button>
       </div>
     `;
     document.getElementById('copyOrderCodeBtn').addEventListener('click', async () => {
@@ -767,80 +833,164 @@ function openCheckoutModal() {
     showToast(`Pedido ${order.code} registrado com sucesso!`);
   }
 
-  function renderStep2() {
-    if (payMethod === 'Dólar (espécie)') {
-      box.innerHTML = `
-        <span class="eyebrow eyebrow--pill">Passo 2 de 2 • Pagamento</span>
-        <h2 class="simple-modal-title">Dólar na retirada (CDE)</h2>
-        <div class="pix-copy-box">
-          <div style="font-size:13px;font-weight:800;margin-bottom:6px;">Valor total a pagar no balcão: <span style="color:var(--gold-bright);">${fmtUSD(total)}</span></div>
-          <div style="font-size:12px;color:rgba(255,255,255,0.78);line-height:1.5;">
-            Pagamento em dólar americano em espécie diretamente em nossa loja em <strong>Ciudad del Este, PY</strong> (${STORE.settings.hours}). Não precisa anexar comprovante agora.
-          </div>
-        </div>
-        <div style="display:flex;gap:8px;">
-          <button type="button" class="btn-black-solid" id="ckBack1">← Voltar</button>
-          <button type="button" class="btn-gold-solid" id="ckConfirmDollar">Confirmar Pedido →</button>
-        </div>
-      `;
-      document.getElementById('ckBack1').addEventListener('click', renderStep1);
-      document.getElementById('ckConfirmDollar').addEventListener('click', () => finishOrder('', null));
-      return;
-    }
-
-    const isPix = payMethod === 'PIX';
-    const copyCode = isPix ? (STORE.settings.pixKey || DEFAULT_SETTINGS.pixKey) : (STORE.settings.usdtWallet || DEFAULT_SETTINGS.usdtWallet);
-    const qrUrl = `https://api.qrserver.com/v1/create-qr-code/?size=160x160&data=${encodeURIComponent(copyCode)}`;
-    box.innerHTML = `
-      <span class="eyebrow eyebrow--pill">Passo 2 de 2 • Pagamento</span>
-      <h2 class="simple-modal-title">Pague e envie o comprovante</h2>
-      <div class="pix-copy-box">
-        <div style="display:flex;justify-content:space-between;align-items:center;font-size:12px;font-weight:800;">
-          <span>1. Pagar com ${isPix ? 'PIX (Copia e Cola)' : 'USDT (Rede TRC-20)'}</span>
-          <span style="color:var(--gold-bright);">${isPix ? fmtBRL(total) : fmtUSD(total)}</span>
-        </div>
-        <div class="qr-preview-row">
-          <div class="qr-img-frame"><img src="${qrUrl}" alt="QR Code ${payMethod}" /></div>
-          <div style="flex:1;min-width:160px;">
-            <div class="pix-copy-key" style="margin-top:0;">${copyCode}</div>
-            <button type="button" class="btn-gold-solid" style="width:100%;height:38px;font-size:12px;" id="copyPayKeyBtn">Copiar ${isPix ? 'Código PIX' : 'Endereço USDT'}</button>
-          </div>
-        </div>
-      </div>
-      <div class="field-label">2. Anexar Comprovante <span class="required-pill">OBRIGATÓRIO</span></div>
-      <label class="upload-dropzone" for="ckReceiptInput">
-        <div style="font-size:13px;font-weight:700;color:#0B0B0D;" id="ckReceiptText">${receiptFileName ? `✓ ${receiptFileName}` : '📎 Toque para anexar foto ou PDF do comprovante'}</div>
-        <div style="font-size:11px;color:var(--text-muted);margin-top:3px;">JPEG, PNG ou PDF aparecendo todas as informações</div>
-        <input type="file" id="ckReceiptInput" accept="image/*,.pdf" hidden />
-      </label>
-      <div class="how-callout" style="margin:0 0 14px;">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
-        <div><strong>Sem comprovante enviado, o pedido não é criado.</strong> Conferimos em até 1 hora (${STORE.settings.hours}).</div>
-      </div>
-      <div style="display:flex;gap:8px;">
-        <button type="button" class="btn-black-solid" id="ckBack1">← Voltar</button>
-        <button type="button" class="btn-gold-solid" id="ckConfirmFinal">Confirmar e Enviar Comprovante</button>
-      </div>
-    `;
-    document.getElementById('copyPayKeyBtn').addEventListener('click', async () => {
-      try { await navigator.clipboard.writeText(copyCode); } catch {}
-      showToast(`${isPix ? 'Código PIX' : 'Endereço USDT'} copiado!`);
-    });
-    document.getElementById('ckBack1').addEventListener('click', renderStep1);
-    document.getElementById('ckReceiptInput').addEventListener('change', (e) => {
-      const file = e.target.files[0];
-      if (!file) return;
-      receiptFileName = file.name;
-      document.getElementById('ckReceiptText').textContent = `✓ ${receiptFileName}`;
-      readFileAsDataUrl(file, (url) => { receiptDataUrl = url; });
-    });
-    document.getElementById('ckConfirmFinal').addEventListener('click', () => {
-      if (!receiptFileName) { showToast('Anexe o comprovante para criar seu pedido!'); return; }
-      finishOrder(receiptFileName, receiptDataUrl);
-    });
+  function bindSummaryActions() {
+    box.querySelectorAll('[data-ck-tier-key]').forEach(btn => btn.addEventListener('click', () => {
+      syncBuyerInputs();
+      const it = cart.find(i => i.key === btn.dataset.ckTierKey);
+      const q = Number(btn.dataset.ckTierQty);
+      if (it) {
+        it.qty = q;
+        updateCartUI(true);
+        if (currentRoute === 'carrinho') renderFullCartPage();
+        showToast(`Atualizado para ${q} un. (Atacado -${q >= 20 ? 10 : 5}%)!`);
+        render();
+      }
+    }));
+    box.querySelectorAll('[data-ck-add]').forEach(btn => btn.addEventListener('click', () => {
+      syncBuyerInputs();
+      addToCart(btn.dataset.ckAdd, null, 1, false);
+      if (currentRoute === 'carrinho') renderFullCartPage();
+      showToast('Item adicionado ao pedido!');
+      render();
+    }));
+    box.querySelectorAll('[data-ck-rem]').forEach(btn => btn.addEventListener('click', () => {
+      syncBuyerInputs();
+      cart = cart.filter(i => i.key !== btn.dataset.ckRem);
+      updateCartUI();
+      if (currentRoute === 'carrinho') renderFullCartPage();
+      if (!cart.length) { closeModal('checkoutModal'); showToast('Carrinho vazio.'); return; }
+      render();
+    }));
   }
 
-  renderStep1();
+  function render() {
+    const { total } = getCartTotals();
+    let leftHtml = '';
+
+    if (step === 1) {
+      leftHtml = `
+        <div class="ck-card">
+          <span class="ck-step-pill">Passo 1 de 2 • Seus dados</span>
+          <h2 class="ck-title">Finalizar Pedido</h2>
+          <p class="ck-sub">Simples e rápido. Preencha seus dados e escolha como prefere pagar.</p>
+          <form id="ckStep1Form">
+            <div class="ck-form-grid">
+              <div><label class="field-label">Nome *</label><input class="field-input" id="ckFirst" value="${escAttr(buyerData.firstName)}" placeholder="Maria" required /></div>
+              <div><label class="field-label">Sobrenome *</label><input class="field-input" id="ckLast" value="${escAttr(buyerData.lastName)}" placeholder="Silva" required /></div>
+              <div><label class="field-label">E-mail *</label><input class="field-input" type="email" id="ckEmail" value="${escAttr(buyerData.email)}" placeholder="maria@email.com" required /></div>
+              <div><label class="field-label">WhatsApp *</label><input class="field-input" id="ckPhone" value="${escAttr(buyerData.phone)}" placeholder="+595 0981 000000" required /></div>
+            </div>
+            <label class="field-label">Documento (RUC / CI / CPF) *</label>
+            <input class="field-input" id="ckDoc" value="${escAttr(buyerData.doc)}" placeholder="Ex: 1234567 ou 000.000.000-00" required />
+            <label class="field-label">Forma de pagamento</label>
+            <div class="ck-pay-row">
+              <button type="button" class="ck-pay-btn ${payMethod === 'PIX' ? 'active' : ''}" data-pay="PIX">PIX (Reais)</button>
+              <button type="button" class="ck-pay-btn ${payMethod === 'Dólar (espécie)' ? 'active' : ''}" data-pay="Dólar (espécie)">Dólar (CDE)</button>
+              <button type="button" class="ck-pay-btn ${payMethod === 'USDT (TRC-20)' ? 'active' : ''}" data-pay="USDT (TRC-20)">USDT (TRC-20)</button>
+            </div>
+            <button type="submit" class="btn-gold-solid" style="width:100%;">Continuar para Pagamento →</button>
+          </form>
+        </div>
+      `;
+    } else if (payMethod === 'Dólar (espécie)') {
+      leftHtml = `
+        <div class="ck-card">
+          <span class="ck-step-pill">Passo 2 de 2 • Pagamento</span>
+          <h2 class="ck-title">Dólar na retirada (CDE)</h2>
+          <p class="ck-sub">Pagamento presencial em espécie em Ciudad del Este, PY.</p>
+          <div class="pix-copy-box">
+            <div style="font-size:13px;font-weight:800;margin-bottom:6px;">Valor no balcão: <span style="color:var(--gold-bright);">${fmtUSD(total)}</span></div>
+            <div style="font-size:12px;color:rgba(255,255,255,0.8);line-height:1.5;">
+              Retirada em nossa loja em <strong>Ciudad del Este, PY</strong> (${STORE.settings.hours}). Não precisa anexar comprovante agora.
+            </div>
+          </div>
+          <div style="display:flex;gap:8px;margin-top:16px;">
+            <button type="button" class="btn-black-solid" id="ckBack1">← Voltar</button>
+            <button type="button" class="btn-gold-solid" id="ckConfirmDollar">Confirmar Pedido →</button>
+          </div>
+        </div>
+      `;
+    } else {
+      const isPix = payMethod === 'PIX';
+      const copyCode = isPix ? (STORE.settings.pixKey || DEFAULT_SETTINGS.pixKey) : (STORE.settings.usdtWallet || DEFAULT_SETTINGS.usdtWallet);
+      const qrUrl = `https://api.qrserver.com/v1/create-qr-code/?size=160x160&data=${encodeURIComponent(copyCode)}`;
+      leftHtml = `
+        <div class="ck-card">
+          <span class="ck-step-pill">Passo 2 de 2 • Pagamento</span>
+          <h2 class="ck-title">Pague e envie o comprovante</h2>
+          <p class="ck-sub">Escaneie o QR Code ou copie o código para concluir.</p>
+          <div class="pix-copy-box">
+            <div style="display:flex;justify-content:space-between;align-items:center;font-size:12px;font-weight:800;">
+              <span>1. ${isPix ? 'PIX (Copia e Cola)' : 'USDT (Rede TRC-20)'}</span>
+              <span style="color:var(--gold-bright);">${isPix ? fmtBRL(total) : fmtUSD(total)}</span>
+            </div>
+            <div class="qr-preview-row">
+              <div class="qr-img-frame"><img src="${qrUrl}" alt="QR Code ${payMethod}" /></div>
+              <div style="flex:1;min-width:140px;">
+                <div class="pix-copy-key" style="margin-top:0;">${copyCode}</div>
+                <button type="button" class="btn-gold-solid" style="width:100%;height:36px;font-size:12px;" id="copyPayKeyBtn">Copiar ${isPix ? 'Código PIX' : 'Endereço USDT'}</button>
+              </div>
+            </div>
+          </div>
+          <div class="field-label">2. Anexar Comprovante <span class="required-pill">OBRIGATÓRIO</span></div>
+          <label class="upload-dropzone" for="ckReceiptInput">
+            <div style="font-size:13px;font-weight:700;color:#0B0B0D;" id="ckReceiptText">${receiptFileName ? `✓ ${receiptFileName}` : '📎 Toque para anexar foto ou PDF'}</div>
+            <div style="font-size:11px;color:var(--text-muted);margin-top:3px;">JPEG, PNG ou PDF legível</div>
+            <input type="file" id="ckReceiptInput" accept="image/*,.pdf" hidden />
+          </label>
+          <div class="how-callout" style="margin:0 0 14px;">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+            <div><strong>Sem comprovante, o pedido não é criado.</strong> Conferência em até 1 hora (${STORE.settings.hours}).</div>
+          </div>
+          <div style="display:flex;gap:8px;">
+            <button type="button" class="btn-black-solid" id="ckBack1">← Voltar</button>
+            <button type="button" class="btn-gold-solid" id="ckConfirmFinal">Confirmar Pedido →</button>
+          </div>
+        </div>
+      `;
+    }
+
+    box.innerHTML = `<div class="ck-shell">${leftHtml}${renderSummaryCard()}</div>`;
+    bindSummaryActions();
+
+    if (step === 1) {
+      box.querySelectorAll('[data-pay]').forEach(b => b.addEventListener('click', () => {
+        syncBuyerInputs();
+        payMethod = b.dataset.pay;
+        box.querySelectorAll('[data-pay]').forEach(x => x.classList.toggle('active', x.dataset.pay === payMethod));
+      }));
+      document.getElementById('ckStep1Form').addEventListener('submit', (e) => {
+        e.preventDefault();
+        syncBuyerInputs();
+        step = 2;
+        render();
+      });
+    } else if (payMethod === 'Dólar (espécie)') {
+      document.getElementById('ckBack1').addEventListener('click', () => { step = 1; render(); });
+      document.getElementById('ckConfirmDollar').addEventListener('click', () => finishOrder('', null));
+    } else {
+      const isPix = payMethod === 'PIX';
+      const copyCode = isPix ? (STORE.settings.pixKey || DEFAULT_SETTINGS.pixKey) : (STORE.settings.usdtWallet || DEFAULT_SETTINGS.usdtWallet);
+      document.getElementById('copyPayKeyBtn').addEventListener('click', async () => {
+        try { await navigator.clipboard.writeText(copyCode); } catch {}
+        showToast(`${isPix ? 'Código PIX' : 'Endereço USDT'} copiado!`);
+      });
+      document.getElementById('ckBack1').addEventListener('click', () => { step = 1; render(); });
+      document.getElementById('ckReceiptInput').addEventListener('change', (e) => {
+        const file = e.target.files[0];
+        if (!file) return;
+        receiptFileName = file.name;
+        document.getElementById('ckReceiptText').textContent = `✓ ${receiptFileName}`;
+        readFileAsDataUrl(file, (url) => { receiptDataUrl = url; });
+      });
+      document.getElementById('ckConfirmFinal').addEventListener('click', () => {
+        if (!receiptFileName) { showToast('Anexe o comprovante para criar seu pedido!'); return; }
+        finishOrder(receiptFileName, receiptDataUrl);
+      });
+    }
+  }
+
+  render();
   openModal('checkoutModal');
 }
 
