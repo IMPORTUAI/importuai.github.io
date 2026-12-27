@@ -4375,3 +4375,28 @@ body {
   .frag-card { padding: 18px 16px; }
   .frag-grid { grid-template-columns: 1fr; gap: 16px; }
 }
+
+/* ===== v35: Botão Encomendas em dourado destaque ===== */
+.btn-enc {
+  background: var(--gold-grad, linear-gradient(135deg, #E5C168, #C89B3C)) !important;
+  color: #0B0B0D !important;
+  border-color: var(--gold, #C89B3C) !important;
+  font-weight: 800 !important;
+}
+.btn-enc:hover { filter: brightness(1.06); }
+.btn-enc svg { stroke: #0B0B0D; }
+#mobQuickEnc {
+  background: linear-gradient(145deg, rgba(200,155,60,0.18), rgba(200,155,60,0.06)) !important;
+  border-color: rgba(200,155,60,0.5) !important;
+  color: var(--gold-bright, #E5C168) !important;
+}
+#mobQuickEnc .mob-quick-icon {
+  background: var(--gold-grad, linear-gradient(135deg, #E5C168, #C89B3C)) !important;
+  color: #0B0B0D !important;
+}
+.mob-nav-btn[data-mob-route="encomenda"] {
+  background: linear-gradient(135deg, rgba(200,155,60,0.22), rgba(200,155,60,0.08)) !important;
+  border-color: rgba(200,155,60,0.55) !important;
+  color: var(--gold-bright, #E5C168) !important;
+  font-weight: 800 !important;
+}
