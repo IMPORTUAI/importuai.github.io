@@ -1230,7 +1230,7 @@ function updateCartUI(bump = false) {
 
   document.getElementById('cartSubtotal').textContent = fmtBRL(subtotal);
   document.getElementById('couponDiscountRow').style.display = totalDisc > 0 ? 'flex' : 'none';
-  document.getElementById('cartDiscount').textContent = `- ${fmtBRL(totalDisc)}${tierDiscount > 0 ? ' (Atacado)' : ''}${couponDiscount > 0 ? ` (${appliedCoupon})` : ''}`;
+  document.getElementById('cartDiscount').textContent = `- ${fmtBRL(totalDisc)}${tierDiscount > 0 ? '' : ''}${couponDiscount > 0 ? ` (${appliedCoupon})` : ''}`;
   document.getElementById('cartTotal').textContent = fmtBRL(total);
   document.getElementById('cartTotalUsd').textContent = fmtUSD(total);
 }
