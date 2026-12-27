@@ -1152,7 +1152,8 @@ function openCamerasModal() {
 // Storefront & ADM Runtime State
 let activeTab = 'promocoes';
 let activeFilter = null;
-let cart = [];
+const CART_KEY = 'importuai_cart_v1';
+let cart = (() => { const c = loadJSON(CART_KEY, []); return Array.isArray(c) ? c : []; })();
 let appliedCoupon = null;
 let heroIndex = 0;
 let heroTimer = null;
@@ -1879,6 +1880,7 @@ function getCouponRate(code) {
 
 
 function updateCartUI(bump = false) {
+  try { saveJSON(CART_KEY, cart); } catch (_) {}
   const totalQty = cart.reduce((acc, i) => acc + i.qty, 0);
   const badge = document.getElementById('cartBadge');
   badge.textContent = totalQty;
@@ -2970,6 +2972,7 @@ function openCambioModal() {
 
 document.addEventListener('DOMContentLoaded', () => {
   refreshAllViews();
+  updateCartUI(false);
   startHeroAuto();
 
   if (location.search.includes('adm=1')) openAdm();
