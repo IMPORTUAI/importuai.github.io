@@ -30,7 +30,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="styles.css?v=26" />
+  <link rel="stylesheet" href="styles.css?v=27" />
   <script src="https://cdn.jsdelivr.net/npm/hls.js@1/dist/hls.min.js"></script>
 </head>
 <body>
@@ -946,10 +946,12 @@
       <div class="simple-modal-body">
         <span class="eyebrow eyebrow--pill">Acesso Restrito • Import Uai</span>
         <h2 class="simple-modal-title">Painel Administrativo (ADM)</h2>
-        <p class="simple-modal-sub">Edite produtos, fotos, preços, banners, cupons, WhatsApp e textos do site em tempo real. (Senha inicial: <strong>uai2026</strong>)</p>
+        <p class="simple-modal-sub">Todos têm acesso ao painel completo — cada alteração fica registrada com o seu nome e horário.</p>
         <form id="admLoginForm">
-          <label class="field-label" for="admPassInput">Senha do ADM</label>
-          <input type="password" id="admPassInput" class="field-input" placeholder="Digite a senha do painel" required />
+          <label class="field-label" for="admMemberSelect">Quem está acessando?</label>
+          <select id="admMemberSelect" class="field-select" required></select>
+          <label class="field-label" for="admPassInput">Sua senha pessoal</label>
+          <input type="password" id="admPassInput" class="field-input" placeholder="Digite sua senha" autocomplete="current-password" required />
           <button type="submit" class="btn-gold-solid" style="width:100%;">Entrar no Painel ADM →</button>
         </form>
       </div>
@@ -968,10 +970,12 @@
             <strong style="font-size:17px;letter-spacing:-0.02em;">Import Uai</strong>
             <span class="adm-brand-badge">ADM</span>
           </div>
+          <div class="adm-operator-pill" id="admOperatorBadge">Operando como: <strong>Admin</strong></div>
           <button type="button" class="adm-nav-btn active" data-adm-tab="dashboard">📊 Visão Geral</button>
-          <button type="button" class="adm-nav-btn" data-adm-tab="orders">📦 Pedidos</button>
+          <button type="button" class="adm-nav-btn" data-adm-tab="orders">📦 Pedidos &amp; Fluxo</button>
           <button type="button" class="adm-nav-btn" data-adm-tab="products">🧴 Produtos</button>
           <button type="button" class="adm-nav-btn" data-adm-tab="banners">🖼️ Banners Hero</button>
+          <button type="button" class="adm-nav-btn" data-adm-tab="team">👥 Equipe &amp; Senhas</button>
           <button type="button" class="adm-nav-btn" data-adm-tab="settings">⚙️ Loja &amp; Pagamentos</button>
           <button type="button" class="adm-nav-btn" data-adm-tab="backup">💾 Backup JSON</button>
           <div class="adm-sidebar-foot">
@@ -1050,10 +1054,18 @@
     </div>
   </div>
 
+  <!-- COMPROVANTE PREVIEW MODAL (ADM) -->
+  <div class="overlay" id="receiptPreviewModal" aria-hidden="true">
+    <div class="modal-card modal-card--sm" role="dialog" aria-modal="true" aria-label="Visualizar Comprovante">
+      <button type="button" class="modal-close" data-close-modal="receiptPreviewModal" aria-label="Fechar">&times;</button>
+      <div class="simple-modal-body" id="receiptPreviewBody"></div>
+    </div>
+  </div>
+
   <!-- Toast Stack -->
   <div class="toast-container" id="toastContainer" aria-live="polite"></div>
 
-  <script src="app.js?v=26"></script>
-  <script src="i18n.js?v=26"></script>
+  <script src="app.js?v=27"></script>
+  <script src="i18n.js?v=27"></script>
 </body>
 </html>

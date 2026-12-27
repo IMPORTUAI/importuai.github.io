@@ -3707,6 +3707,319 @@ body {
   .cambio-conv-grid { grid-template-columns: 1fr; }
 }
 
+/* ====================================================
+   v27 — UNIFIED TEAM ADM WORKFLOW + AUDIT TIMELINE
+   Financeiro → Estoque (Checklist) → Balcão (Entrega)
+   ==================================================== */
+.adm-operator-pill {
+  font-size: 11px;
+  color: rgba(255,255,255,0.72);
+  background: rgba(200,155,60,0.14);
+  border: 1px solid rgba(200,155,60,0.38);
+  border-radius: 10px;
+  padding: 7px 10px;
+  margin-bottom: 8px;
+  line-height: 1.3;
+}
+.adm-operator-pill strong { color: var(--gold-bright); display: block; font-size: 12.5px; }
+
+.ord-stage-tabs {
+  display: flex;
+  gap: 7px;
+  overflow-x: auto;
+  padding-bottom: 6px;
+  margin-bottom: 12px;
+  scrollbar-width: none;
+}
+.ord-stage-tabs::-webkit-scrollbar { display: none; }
+.ord-stage-tab {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 13px;
+  border-radius: 99px;
+  border: 1px solid var(--border);
+  background: #FFFFFF;
+  color: #374151;
+  font-size: 12px;
+  font-weight: 700;
+  white-space: nowrap;
+  transition: all 0.14s;
+}
+.ord-stage-tab:hover { border-color: #0B0B0D; }
+.ord-stage-tab.active {
+  background: #0B0B0D;
+  border-color: #0B0B0D;
+  color: var(--gold-bright);
+}
+.ord-stage-count {
+  min-width: 19px;
+  height: 19px;
+  padding: 0 5px;
+  border-radius: 99px;
+  background: rgba(11,11,13,0.08);
+  color: #0B0B0D;
+  font-size: 10.5px;
+  font-weight: 800;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+.ord-stage-tab.active .ord-stage-count {
+  background: var(--gold-grad);
+  color: #0B0B0D;
+}
+
+.ord-toolbar {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  margin-bottom: 14px;
+  flex-wrap: wrap;
+}
+.ord-search {
+  flex: 1;
+  min-width: 210px;
+  margin-bottom: 0 !important;
+  background: #FFFFFF !important;
+}
+
+.ord-card {
+  background: #FFFFFF;
+  border: 1px solid var(--border);
+  border-radius: 18px;
+  padding: 18px;
+  margin-bottom: 14px;
+  box-shadow: 0 4px 14px rgba(11,11,13,0.04);
+}
+.ord-card-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  padding-bottom: 12px;
+  border-bottom: 1px solid #F0F1F3;
+  margin-bottom: 12px;
+}
+.ord-meta-line {
+  font-size: 12px;
+  color: #4B5563;
+  margin-top: 4px;
+  line-height: 1.45;
+}
+.ord-price-box {
+  text-align: right;
+  font-size: 12px;
+  color: #6B7280;
+}
+.ord-price-box strong {
+  display: block;
+  font-size: 17px;
+  font-weight: 800;
+  color: #0B0B0D;
+}
+
+/* Status pills */
+.ord-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 10px;
+  border-radius: 99px;
+  font-size: 11px;
+  font-weight: 800;
+}
+.ord-badge--financeiro { background: #FEF3C7; color: #92400E; }
+.ord-badge--estoque { background: #DBEAFE; color: #1E40AF; }
+.ord-badge--pronto { background: #DCFCE7; color: #166534; }
+.ord-badge--entregue { background: #0B0B0D; color: #E5C168; }
+.ord-badge--pendencia { background: #FEE2E2; color: #991B1B; }
+
+/* Stage progress dots */
+.ord-progress {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 6px;
+  margin-bottom: 13px;
+}
+.ord-step {
+  font-size: 10px;
+  font-weight: 800;
+  padding: 5px 6px;
+  border-radius: 8px;
+  text-align: center;
+  background: #F3F4F6;
+  color: #9CA3AF;
+  line-height: 1.2;
+}
+.ord-step.done { background: #DCFCE7; color: #166534; }
+.ord-step.now { background: var(--gold-tint); color: var(--gold-deep); border: 1px solid var(--gold-border); }
+
+/* Items checklist */
+.ord-items-box {
+  background: #F9FAFB;
+  border: 1px solid #ECEEF2;
+  border-radius: 12px;
+  padding: 10px 12px;
+  margin-bottom: 12px;
+}
+.ord-check-item {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  padding: 6px 2px;
+  font-size: 12.5px;
+  color: #111827;
+  border-bottom: 1px solid #ECEEF2;
+  cursor: pointer;
+}
+.ord-check-item:last-child { border-bottom: none; }
+.ord-check-item input[type="checkbox"] {
+  width: 17px;
+  height: 17px;
+  accent-color: #C89B3C;
+  flex-shrink: 0;
+  cursor: pointer;
+}
+.ord-check-item.checked .ord-check-txt {
+  text-decoration: line-through;
+  color: #6B7280;
+}
+.ord-check-by {
+  margin-left: auto;
+  font-size: 10.5px;
+  color: #166534;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+/* Action panel */
+.ord-action-box {
+  background: #FFFFFF;
+  border: 1px solid #E5E7EB;
+  border-radius: 12px;
+  padding: 12px;
+  margin-bottom: 10px;
+}
+.ord-btn-row {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  align-items: center;
+}
+.ord-btn-ok {
+  padding: 9px 15px;
+  border-radius: 10px;
+  background: #16A34A;
+  color: #FFFFFF;
+  font-size: 12.5px;
+  font-weight: 800;
+  transition: filter 0.14s;
+}
+.ord-btn-ok:hover { filter: brightness(1.06); }
+.ord-btn-warn {
+  padding: 9px 14px;
+  border-radius: 10px;
+  background: #FEE2E2;
+  color: #991B1B;
+  font-size: 12px;
+  font-weight: 800;
+}
+.ord-btn-warn:hover { background: #DC2626; color: #FFFFFF; }
+.ord-btn-util {
+  padding: 8px 12px;
+  border-radius: 9px;
+  border: 1px solid var(--border);
+  background: #FFFFFF;
+  color: #111827;
+  font-size: 12px;
+  font-weight: 700;
+}
+.ord-btn-util:hover { border-color: #0B0B0D; background: #F9FAFB; }
+
+.ord-delivery-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  margin-bottom: 10px;
+}
+.ord-delivery-grid .field-input { margin-bottom: 0; background: #F9FAFB; }
+
+.ord-delivered-banner {
+  background: #0B0B0D;
+  color: #FFFFFF;
+  border-radius: 12px;
+  padding: 11px 14px;
+  font-size: 12px;
+  border: 1px solid rgba(200,155,60,0.45);
+  margin-bottom: 10px;
+  line-height: 1.5;
+}
+.ord-delivered-banner strong { color: var(--gold-bright); }
+
+.ord-timeline {
+  border-top: 1px dashed #E5E7EB;
+  padding-top: 10px;
+  margin-top: 6px;
+}
+.ord-timeline summary {
+  font-size: 11.5px;
+  font-weight: 800;
+  color: #4B5563;
+  cursor: pointer;
+  user-select: none;
+}
+.ord-log-list {
+  margin-top: 8px;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+.ord-log-item {
+  font-size: 11.5px;
+  color: #374151;
+  background: #F9FAFB;
+  border-left: 3px solid var(--gold);
+  padding: 5px 9px;
+  border-radius: 0 7px 7px 0;
+}
+.ord-log-item strong { color: #0B0B0D; }
+
+.adm-team-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+  padding: 11px 13px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  margin-bottom: 8px;
+  background: #F9FAFB;
+}
+.adm-team-role {
+  display: inline-block;
+  font-size: 10px;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  padding: 2px 7px;
+  border-radius: 99px;
+  background: var(--gold-tint);
+  color: var(--gold-deep);
+  border: 1px solid var(--gold-border);
+  margin-left: 6px;
+}
+
+@media (max-width: 720px) {
+  .ord-progress { grid-template-columns: repeat(2, 1fr); }
+  .ord-delivery-grid { grid-template-columns: 1fr; }
+  .ord-price-box { text-align: left; }
+  .adm-operator-pill { width: 100%; margin-bottom: 4px; }
+}
+
+
 
 
 

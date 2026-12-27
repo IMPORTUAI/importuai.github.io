@@ -775,6 +775,9 @@ function openCheckoutModal() {
       subtotal,
       total,
       status: 'Aguardando',
+      stage: 'financeiro',
+      checkedItems: [],
+      log: [{ at: nowStamp(), by: 'Site', msg: `Pedido criado (${payMethod})` }],
       items: structuredClone(cart)
     };
     ORDERS.unshift(order);
@@ -1099,6 +1102,110 @@ let heroTimer = null;
 let quizState = { occasion: 'dia', family: 'floral' };
 let admUnlocked = false;
 let admTab = 'dashboard';
+let admCurrentUser = null;
+let ordStageFilter = 'all';
+let ordSearchQuery = '';
+
+function getTeamList() {
+  if (!Array.isArray(STORE.settings.team) || !STORE.settings.team.length) {
+    STORE.settings.team = [
+      { id: 'admin', name: 'Admin', role: 'Geral', pass: STORE.settings.adminPass || 'uai2026' },
+      { id: 'fin', name: 'Financeiro', role: 'Financeiro', pass: 'fin2026' },
+      { id: 'est', name: 'Estoque', role: 'Estoque', pass: 'est2026' },
+      { id: 'bal', name: 'Balcão', role: 'Entrega', pass: 'bal2026' }
+    ];
+  }
+  return STORE.settings.team;
+}
+
+function nowStamp() {
+  return new Date().toLocaleString('pt-BR', { day:'2-digit', month:'2-digit', hour:'2-digit', minute:'2-digit' });
+}
+
+function opName() {
+  return (admCurrentUser && admCurrentUser.name) ? admCurrentUser.name : 'Admin';
+}
+
+function addOrderLog(order, msg) {
+  if (!Array.isArray(order.log)) order.log = [];
+  order.log.unshift({ at: nowStamp(), by: opName(), msg });
+}
+
+function populateAdmLoginSelect() {
+  const sel = document.getElementById('admMemberSelect');
+  if (!sel) return;
+  const team = getTeamList();
+  sel.innerHTML = team.map(m => `<option value="${m.id}">${m.name} (${m.role || 'Equipe'})</option>`).join('');
+}
+
+function updateAdmOperatorBadge() {
+  const el = document.getElementById('admOperatorBadge');
+  if (!el) return;
+  const nm = opName();
+  const rl = (admCurrentUser && admCurrentUser.role) ? ` • ${admCurrentUser.role}` : '';
+  el.innerHTML = `Operando como: <strong>${nm}${rl}</strong>`;
+}
+
+function normalizeOrder(o) {
+  if (!o.stage) {
+    const s = (o.status || '').toLowerCase();
+    if (s.includes('retirado') || s.includes('entregue')) o.stage = 'entregue';
+    else if (s.includes('pronto')) o.stage = 'pronto';
+    else if (s.includes('separa')) o.stage = 'estoque';
+    else if (s.includes('cancel') || s.includes('pend')) o.stage = 'pendencia';
+    else o.stage = 'financeiro';
+  }
+  if (!Array.isArray(o.log)) {
+    o.log = [{ at: o.date || nowStamp(), by: 'Site', msg: 'Pedido criado no site' }];
+  }
+  if (!Array.isArray(o.checkedItems)) o.checkedItems = [];
+  return o;
+}
+
+function openReceiptPreview(order) {
+  const body = document.getElementById('receiptPreviewBody');
+  if (!body) return;
+  let content = '';
+  if (order.receiptData && order.receiptData.startsWith('data:image/')) {
+    content = `<img src="${order.receiptData}" alt="Comprovante ${order.code}" style="width:100%;max-height:65vh;object-fit:contain;border-radius:12px;border:1px solid var(--border);background:#F9FAFB;" />`;
+  } else if (order.receiptData && order.receiptData.startsWith('data:application/pdf')) {
+    content = `<iframe src="${order.receiptData}" style="width:100%;height:60vh;border:1px solid var(--border);border-radius:12px;"></iframe>`;
+  } else {
+    content = `<div style="padding:20px;border-radius:12px;background:#F9FAFB;border:1px solid var(--border);text-align:center;font-size:13px;color:#4B5563;">
+      Arquivo anexado: <strong>${order.receiptName || 'Sem comprovante'}</strong><br>
+      <span style="font-size:11.5px;color:#6B7280;">(Arquivo grande demais para prévia local — confira no banco quando Supabase estiver ativo.)</span>
+    </div>`;
+  }
+  body.innerHTML = `
+    <span class="eyebrow eyebrow--pill">${order.code} • ${order.payment}</span>
+    <h2 class="simple-modal-title">Comprovante de Pagamento</h2>
+    <p class="simple-modal-sub"><strong>${order.customer}</strong> • ${fmtBRL(order.total)} (${fmtUSD(order.total)})</p>
+    ${content}
+  `;
+  openModal('receiptPreviewModal');
+}
+
+function printOrderBagLabel(order) {
+  const win = window.open('', '_blank', 'width=420,height=560');
+  if (!win) return showToast('Permita pop-ups para imprimir a etiqueta.');
+  const itemsHtml = order.items.map(i => `<div style="padding:4px 0;border-bottom:1px dashed #ccc;"><strong>${i.qty}×</strong> ${i.name} (${i.size})</div>`).join('');
+  win.document.write(`<!DOCTYPE html><html><head><title>Etiqueta ${order.code}</title></head>
+    <body style="font-family:Arial,sans-serif;padding:18px;max-width:340px;margin:0 auto;color:#000;">
+      <div style="border:2px solid #000;border-radius:10px;padding:14px;">
+        <div style="display:flex;justify-content:space-between;align-items:center;border-bottom:2px solid #000;padding-bottom:8px;margin-bottom:10px;">
+          <strong style="font-size:16px;">IMPORT UAI</strong>
+          <span style="background:#000;color:#fff;padding:2px 8px;border-radius:99px;font-size:11px;font-weight:bold;">${order.stage === 'financeiro' ? 'AGUARD. PAGO' : 'PAGO ✓'}</span>
+        </div>
+        <div style="font-family:monospace;font-size:22px;font-weight:900;text-align:center;margin:6px 0 10px;">${order.code}</div>
+        <div style="font-size:13px;margin-bottom:8px;"><strong>Cliente:</strong> ${order.customer}<br><strong>Doc:</strong> ${order.doc || '-'}<br><strong>Zap:</strong> ${order.phone || '-'}</div>
+        <div style="font-size:12.5px;margin:10px 0;">${itemsHtml}</div>
+        <div style="font-size:12px;margin-top:8px;"><strong>Total:</strong> ${fmtBRL(order.total)} (${fmtUSD(order.total)})</div>
+        ${order.packedBy ? `<div style="font-size:11px;color:#333;margin-top:6px;">Separado por: ${order.packedBy} (${order.packedAt || ''})</div>` : ''}
+      </div>
+      <script>window.onload=function(){window.print();}</script>
+    </body></html>`);
+  win.document.close();
+}
 let editingProductId = null;
 
 // Formatters & Toast
@@ -1626,7 +1733,7 @@ function openAdm() {
     openModal('admModal');
   } else {
     document.getElementById('admPassInput').value = '';
-    openModal('admLoginModal');
+    populateAdmLoginSelect(); openModal('admLoginModal');
   }
 }
 
@@ -1641,39 +1748,359 @@ function renderAdmView() {
   const container = document.getElementById('admMainContent');
 
   if (admTab === 'orders') {
-    const statuses = ['Aguardando', 'Em separação', 'Pronto p/ retirada', 'Retirado', 'Cancelado'];
+    updateAdmOperatorBadge();
+    ORDERS.forEach(normalizeOrder);
+    const counts = {
+      all: ORDERS.length,
+      financeiro: ORDERS.filter(o => o.stage === 'financeiro').length,
+      estoque: ORDERS.filter(o => o.stage === 'estoque').length,
+      pronto: ORDERS.filter(o => o.stage === 'pronto').length,
+      entregue: ORDERS.filter(o => o.stage === 'entregue').length,
+      pendencia: ORDERS.filter(o => o.stage === 'pendencia').length
+    };
+    const stageMeta = {
+      financeiro: { label: 'Aguardando Financeiro', cls: 'financeiro', step: 1 },
+      estoque: { label: 'Pago ✓ — Separar', cls: 'estoque', step: 2 },
+      pronto: { label: 'Pronto p/ Retirada', cls: 'pronto', step: 3 },
+      entregue: { label: 'Entregue ✓', cls: 'entregue', step: 4 },
+      pendencia: { label: 'Pendência / Recusado', cls: 'pendencia', step: 0 }
+    };
+
+    const q = ordSearchQuery.trim().toLowerCase();
+    const filtered = ORDERS.map((o, idx) => ({ o, idx })).filter(({ o }) => {
+      if (ordStageFilter !== 'all' && o.stage !== ordStageFilter) return false;
+      if (!q) return true;
+      return [o.code, o.customer, o.phone, o.doc, o.pickedUpByName, o.pickedUpDoc].some(v => String(v || '').toLowerCase().includes(q));
+    });
+
+    const tabs = [
+      { key: 'all', lbl: 'Todos' },
+      { key: 'financeiro', lbl: '1. Financeiro' },
+      { key: 'estoque', lbl: '2. Estoque' },
+      { key: 'pronto', lbl: '3. Balcão / Entrega' },
+      { key: 'entregue', lbl: '4. Finalizados' },
+      { key: 'pendencia', lbl: 'Pendências' }
+    ];
+
     container.innerHTML = `
       <div class="adm-header">
-        <div><h2 class="adm-title">Pedidos (${ORDERS.length})</h2><p class="adm-sub">Cada compra finalizada no site gera um número único #IU-... para separação em loja.</p></div>
+        <div>
+          <h2 class="adm-title">Pedidos &amp; Fluxo (${ORDERS.length})</h2>
+          <p class="adm-sub">Acesso unificado — toda ação fica gravada com <strong>${opName()}</strong> + data/hora.</p>
+        </div>
       </div>
-      <div class="adm-panel adm-table-wrap">
-        ${ORDERS.length ? `
-          <table class="adm-table">
-            <thead><tr><th>Código</th><th>Cliente</th><th>Itens</th><th>Total</th><th>Status</th></tr></thead>
-            <tbody>
-              ${ORDERS.map((o, idx) => `
-                <tr>
-                  <td><span class="order-code-pill">${o.code}</span><div style="font-size:10.5px;color:var(--text-muted);margin-top:3px;">${o.date}</div></td>
-                  <td><strong>${o.customer}</strong><div style="font-size:11px;color:var(--text-muted);">${o.phone} • ${o.payment}${o.receiptName ? ` • 📎 ${o.receiptName}` : ""}</div></td>
-                  <td style="font-size:11.5px;max-width:220px;">${o.items.map(i => `${i.qty}x ${i.name} (${i.size})`).join('<br>')}</td>
-                  <td><strong>${fmtBRL(o.total)}</strong><div style="font-size:11px;color:var(--text-muted);">${fmtUSD(o.total)}</div></td>
-                  <td>
-                    <select class="field-select" data-order-status="${idx}" style="margin:0;padding:6px 8px;font-size:12px;">
-                      ${statuses.map(st => `<option value="${st}" ${o.status === st ? 'selected' : ''}>${st}</option>`).join('')}
-                    </select>
-                  </td>
-                </tr>
-              `).join('')}
-            </tbody>
-          </table>
-        ` : '<p style="font-size:13.5px;color:var(--text-muted);text-align:center;padding:24px;">Nenhum pedido finalizado ainda.</p>'}
+
+      <div class="ord-stage-tabs">
+        ${tabs.map(t => `
+          <button type="button" class="ord-stage-tab ${ordStageFilter === t.key ? 'active' : ''}" data-ord-stage="${t.key}">
+            ${t.lbl} <span class="ord-stage-count">${counts[t.key]}</span>
+          </button>
+        `).join('')}
+      </div>
+
+      <div class="ord-toolbar">
+        <input class="field-input ord-search" id="ordSearchInput" value="${ordSearchQuery.replace(/"/g,'&quot;')}" placeholder="Buscar por #IU-..., nome, WhatsApp ou documento..." />
+      </div>
+
+      ${filtered.length ? filtered.map(({ o, idx }) => {
+        const meta = stageMeta[o.stage] || stageMeta.financeiro;
+        const step = meta.step;
+        const allChecked = o.items.length > 0 && o.items.every((_, ii) => (o.checkedItems || []).some(c => c.idx === ii));
+        const waMsg = o.stage === 'pronto'
+          ? `Olá ${o.customer}! Seu pedido *${o.code}* na *${STORE.settings.storeName}* já está *SEPARADO e PRONTO para retirada* em Ciudad del Este, PY (${STORE.settings.hours}).`
+          : o.stage === 'estoque'
+            ? `Olá ${o.customer}! Confirmamos o pagamento do seu pedido *${o.code}*. Ele já está com nosso estoque para separação!`
+            : o.stage === 'pendencia'
+              ? `Olá ${o.customer}! Sobre seu pedido *${o.code}*: ${o.pendencyReason || 'precisamos confirmar o comprovante de pagamento.'}`
+              : `Olá ${o.customer}! Tudo bem? Falando da *${STORE.settings.storeName}* sobre o pedido *${o.code}*.`;
+
+        return `
+        <div class="ord-card">
+          <div class="ord-card-head">
+            <div>
+              <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+                <span class="order-code-pill">${o.code}</span>
+                <span class="ord-badge ord-badge--${meta.cls}">${meta.label}</span>
+              </div>
+              <div class="ord-meta-line">
+                <strong>${o.customer}</strong> • ${o.phone || '-'}${o.doc ? ` • Doc: ${o.doc}` : ''}<br>
+                ${o.date} • <strong>${o.payment}</strong>${o.receiptName ? ` • 📎 ${o.receiptName}` : ''}
+              </div>
+            </div>
+            <div class="ord-price-box">
+              <strong>${fmtBRL(o.total)}</strong>
+              <span>${fmtUSD(o.total)}</span>
+            </div>
+          </div>
+
+          <div class="ord-progress">
+            <div class="ord-step ${step >= 1 ? (step === 1 ? 'now' : 'done') : ''}">1. Financeiro${o.paymentConfirmedBy ? `<br>✓ ${o.paymentConfirmedBy}` : ''}</div>
+            <div class="ord-step ${step >= 2 ? (step === 2 ? 'now' : 'done') : ''}">2. Estoque${o.packedBy ? `<br>✓ ${o.packedBy}` : ''}</div>
+            <div class="ord-step ${step >= 3 ? (step === 3 ? 'now' : 'done') : ''}">3. Balcão${o.deliveredBy ? `<br>✓ ${o.deliveredBy}` : ''}</div>
+            <div class="ord-step ${step === 4 ? 'done' : ''}">4. Entregue${o.pickedUpByName ? `<br>${o.pickedUpByName.split(' ')[0]}` : ''}</div>
+          </div>
+
+          <div class="ord-items-box">
+            <div style="font-size:10.5px;font-weight:800;color:#6B7280;text-transform:uppercase;margin-bottom:4px;">Itens / Checklist do Estoque</div>
+            ${o.items.map((it, ii) => {
+              const chk = (o.checkedItems || []).find(c => c.idx === ii);
+              return `
+                <label class="ord-check-item ${chk ? 'checked' : ''}">
+                  <input type="checkbox" data-ord-chk="${idx}:${ii}" ${chk ? 'checked' : ''} />
+                  <span class="ord-check-txt"><strong>${it.qty}×</strong> ${it.name} (${it.size})</span>
+                  ${chk ? `<span class="ord-check-by">✓ ${chk.by}</span>` : ''}
+                </label>`;
+            }).join('')}
+          </div>
+
+          ${o.stage === 'financeiro' ? `
+            <div class="ord-action-box">
+              <div style="font-size:11.5px;font-weight:800;color:#92400E;margin-bottom:8px;">Etapa 1 — Confirmação Financeira (PIX / USDT)</div>
+              <div class="ord-btn-row">
+                <button type="button" class="ord-btn-ok" data-ord-pay-ok="${idx}">✓ Confirmar Pagamento</button>
+                <button type="button" class="ord-btn-warn" data-ord-pay-rej="${idx}">✕ Marcar Pendência</button>
+                ${o.receiptName ? `<button type="button" class="ord-btn-util" data-ord-view-rec="${idx}">📎 Ver Comprovante</button>` : ''}
+              </div>
+            </div>
+          ` : ''}
+
+          ${o.stage === 'pendencia' ? `
+            <div class="ord-action-box" style="border-color:#FCA5A5;background:#FEF2F2;">
+              <div style="font-size:12px;color:#991B1B;margin-bottom:8px;"><strong>Pendência:</strong> ${o.pendencyReason || 'Comprovante em verificação.'}</div>
+              <div class="ord-btn-row">
+                <button type="button" class="ord-btn-ok" data-ord-pay-ok="${idx}">✓ Resolver e Confirmar Pago</button>
+                ${o.receiptName ? `<button type="button" class="ord-btn-util" data-ord-view-rec="${idx}">📎 Ver Comprovante</button>` : ''}
+              </div>
+            </div>
+          ` : ''}
+
+          ${o.stage === 'estoque' ? `
+            <div class="ord-action-box">
+              <div style="font-size:11.5px;font-weight:800;color:#1E40AF;margin-bottom:8px;">Etapa 2 — Estoque / Separação ${allChecked ? '(Todos os itens conferidos ✓)' : '(Marque os itens acima)'}</div>
+              <input class="field-input" style="margin-bottom:8px;background:#F9FAFB;" data-ord-stock-note="${idx}" value="${(o.stockNote || '').replace(/"/g,'&quot;')}" placeholder="Obs. do estoque (ex.: sacola 04, balcão fundo)..." />
+              <div class="ord-btn-row">
+                <button type="button" class="ord-btn-ok" data-ord-pack-ok="${idx}">✓ Separado — Pronto p/ Retirada</button>
+                <button type="button" class="ord-btn-util" data-ord-label="${idx}">🖨️ Etiqueta da Sacola</button>
+                <button type="button" class="ord-btn-util" data-ord-back-fin="${idx}">↩ Voltar p/ Financeiro</button>
+              </div>
+            </div>
+          ` : ''}
+
+          ${o.stage === 'pronto' ? `
+            <div class="ord-action-box">
+              <div style="font-size:11.5px;font-weight:800;color:#166534;margin-bottom:8px;">Etapa 3 — Entrega no Balcão (Registrar quem retirou)</div>
+              <div class="ord-delivery-grid">
+                <div><label class="field-label">Entregue para (nome) *</label><input class="field-input" data-ord-recv-name="${idx}" value="${(o.pickedUpByName || o.customer || '').replace(/"/g,'&quot;')}" placeholder="Nome de quem retirou" /></div>
+                <div><label class="field-label">Documento de quem retirou *</label><input class="field-input" data-ord-recv-doc="${idx}" value="${(o.pickedUpDoc || o.doc || '').replace(/"/g,'&quot;')}" placeholder="RG / CPF / CI / RUC" /></div>
+              </div>
+              <input class="field-input" style="margin-bottom:8px;background:#F9FAFB;" data-ord-recv-note="${idx}" value="${(o.deliveryNotes || '').replace(/"/g,'&quot;')}" placeholder="Obs. da entrega (ex.: retirou pessoalmente / motoboy / guia)..." />
+              <div class="ord-btn-row">
+                <button type="button" class="ord-btn-ok" data-ord-deliver="${idx}">✓ Confirmar Entrega</button>
+                <button type="button" class="ord-btn-util" data-ord-label="${idx}">🖨️ Etiqueta</button>
+              </div>
+            </div>
+          ` : ''}
+
+          ${o.stage === 'entregue' ? `
+            <div class="ord-delivered-banner">
+              <strong>✓ ENTREGUE PARA:</strong> ${o.pickedUpByName || o.customer} (${o.pickedUpDoc || o.doc || 'sem doc'})<br>
+              <strong>Entregue por:</strong> ${o.deliveredBy || '-'} • ${o.deliveredAt || '-'}${o.deliveryNotes ? `<br><strong>Obs.:</strong> ${o.deliveryNotes}` : ''}
+            </div>
+          ` : ''}
+
+          <div class="ord-btn-row" style="margin-bottom:6px;">
+            <a href="${waUrl(waMsg)}" target="_blank" rel="noopener" class="ord-btn-util" style="color:#166534;border-color:#86EFAC;">💬 Avisar no WhatsApp</a>
+            ${o.stage !== 'financeiro' && o.receiptName ? `<button type="button" class="ord-btn-util" data-ord-view-rec="${idx}">📎 Comprovante</button>` : ''}
+            ${o.stage === 'entregue' ? `<button type="button" class="ord-btn-util" data-ord-label="${idx}">🖨️ Reimprimir Etiqueta</button>` : ''}
+          </div>
+
+          <details class="ord-timeline">
+            <summary>Histórico de alterações (${(o.log || []).length})</summary>
+            <div class="ord-log-list">
+              ${(o.log || []).map(l => `<div class="ord-log-item"><strong>${l.by}</strong> (${l.at}): ${l.msg}</div>`).join('')}
+            </div>
+          </details>
+        </div>`;
+      }).join('') : '<div class="adm-panel" style="text-align:center;color:var(--text-muted);padding:30px;">Nenhum pedido nesta etapa/busca.</div>'}
+    `;
+
+    // Bind stage filter tabs
+    container.querySelectorAll('[data-ord-stage]').forEach(b => b.addEventListener('click', () => {
+      ordStageFilter = b.dataset.ordStage;
+      renderAdmView();
+    }));
+    const sInput = document.getElementById('ordSearchInput');
+    if (sInput) {
+      sInput.addEventListener('input', () => {
+        ordSearchQuery = sInput.value;
+        renderAdmView();
+        const nf = document.getElementById('ordSearchInput');
+        if (nf) { nf.focus(); nf.setSelectionRange(nf.value.length, nf.value.length); }
+      });
+    }
+
+    // Bind checklist
+    container.querySelectorAll('[data-ord-chk]').forEach(cb => cb.addEventListener('change', () => {
+      const [oi, ii] = cb.dataset.ordChk.split(':').map(Number);
+      const ord = ORDERS[oi];
+      if (!ord) return;
+      ord.checkedItems = (ord.checkedItems || []).filter(c => c.idx !== ii);
+      if (cb.checked) {
+        ord.checkedItems.push({ idx: ii, by: opName(), at: nowStamp() });
+        addOrderLog(ord, `Item conferido: ${ord.items[ii].qty}× ${ord.items[ii].name}`);
+      } else {
+        addOrderLog(ord, `Item desmarcado: ${ord.items[ii].name}`);
+      }
+      saveJSON(ORDERS_KEY, ORDERS);
+      renderAdmView();
+    }));
+
+    // Financeiro actions
+    container.querySelectorAll('[data-ord-pay-ok]').forEach(b => b.addEventListener('click', () => {
+      const ord = ORDERS[Number(b.dataset.ordPayOk)];
+      ord.stage = 'estoque';
+      ord.status = 'Em separação';
+      ord.paymentConfirmedBy = opName();
+      ord.paymentConfirmedAt = nowStamp();
+      addOrderLog(ord, 'Pagamento confirmado (liberado para o Estoque)');
+      saveJSON(ORDERS_KEY, ORDERS);
+      showToast(`${ord.code} pago ✓ — enviado ao Estoque!`);
+      renderAdmView();
+    }));
+    container.querySelectorAll('[data-ord-pay-rej]').forEach(b => b.addEventListener('click', () => {
+      const ord = ORDERS[Number(b.dataset.ordPayRej)];
+      const reason = prompt('Motivo da pendência (ex.: valor divergente, comprovante ilegível):');
+      if (reason === null) return;
+      ord.stage = 'pendencia';
+      ord.status = 'Pendência';
+      ord.pendencyReason = reason.trim() || 'Pagamento não localizado';
+      addOrderLog(ord, `Marcado como pendência: ${ord.pendencyReason}`);
+      saveJSON(ORDERS_KEY, ORDERS);
+      showToast(`${ord.code} marcado como pendência.`);
+      renderAdmView();
+    }));
+
+    // Estoque actions
+    container.querySelectorAll('[data-ord-pack-ok]').forEach(b => b.addEventListener('click', () => {
+      const idx = Number(b.dataset.ordPackOk);
+      const ord = ORDERS[idx];
+      const noteEl = container.querySelector(`[data-ord-stock-note="${idx}"]`);
+      if (noteEl) ord.stockNote = noteEl.value.trim();
+      ord.stage = 'pronto';
+      ord.status = 'Pronto p/ retirada';
+      ord.packedBy = opName();
+      ord.packedAt = nowStamp();
+      addOrderLog(ord, `Pedido separado e pronto p/ retirada${ord.stockNote ? ` (${ord.stockNote})` : ''}`);
+      saveJSON(ORDERS_KEY, ORDERS);
+      showToast(`${ord.code} separado ✓ — pronto no Balcão!`);
+      renderAdmView();
+    }));
+    container.querySelectorAll('[data-ord-back-fin]').forEach(b => b.addEventListener('click', () => {
+      const ord = ORDERS[Number(b.dataset.ordBackFin)];
+      ord.stage = 'financeiro';
+      ord.status = 'Aguardando';
+      addOrderLog(ord, 'Devolvido ao Financeiro para rechecagem');
+      saveJSON(ORDERS_KEY, ORDERS);
+      renderAdmView();
+    }));
+
+    // Balcão / Entrega action
+    container.querySelectorAll('[data-ord-deliver]').forEach(b => b.addEventListener('click', () => {
+      const idx = Number(b.dataset.ordDeliver);
+      const ord = ORDERS[idx];
+      const rName = (container.querySelector(`[data-ord-recv-name="${idx}"]`)?.value || '').trim();
+      const rDoc = (container.querySelector(`[data-ord-recv-doc="${idx}"]`)?.value || '').trim();
+      const rNote = (container.querySelector(`[data-ord-recv-note="${idx}"]`)?.value || '').trim();
+      if (!rName || !rDoc) {
+        return showToast('Informe nome e documento de quem retirou o pedido!');
+      }
+      ord.pickedUpByName = rName;
+      ord.pickedUpDoc = rDoc;
+      ord.deliveryNotes = rNote;
+      ord.deliveredBy = opName();
+      ord.deliveredAt = nowStamp();
+      ord.stage = 'entregue';
+      ord.status = 'Retirado';
+      addOrderLog(ord, `Entregue para ${rName} (Doc: ${rDoc})${rNote ? ` — ${rNote}` : ''}`);
+      saveJSON(ORDERS_KEY, ORDERS);
+      showToast(`${ord.code} entregue para ${rName}!`);
+      renderAdmView();
+    }));
+
+    // Receipt preview & Bag Label
+    container.querySelectorAll('[data-ord-view-rec]').forEach(b => b.addEventListener('click', () => {
+      openReceiptPreview(ORDERS[Number(b.dataset.ordViewRec)]);
+    }));
+    container.querySelectorAll('[data-ord-label]').forEach(b => b.addEventListener('click', () => {
+      printOrderBagLabel(ORDERS[Number(b.dataset.ordLabel)]);
+    }));
+    return;
+  }
+
+  if (admTab === 'team') {
+    updateAdmOperatorBadge();
+    const team = getTeamList();
+    container.innerHTML = `
+      <div class="adm-header">
+        <div>
+          <h2 class="adm-title">Equipe &amp; Senhas Individuais</h2>
+          <p class="adm-sub">Todo mundo acessa o painel completo, mas cada pessoa entra com o próprio nome e senha para sabermos quem fez cada mudança.</p>
+        </div>
+      </div>
+      <div class="adm-panel">
+        <div id="admTeamList">
+          ${team.map((m, i) => `
+            <div class="adm-team-row">
+              <div>
+                <strong>${m.name}</strong><span class="adm-team-role">${m.role || 'Equipe'}</span>
+                <div style="font-size:11.5px;color:#6B7280;margin-top:2px;">Senha atual: <code style="background:#fff;padding:1px 6px;border-radius:5px;border:1px solid #E5E7EB;">${m.pass}</code></div>
+              </div>
+              <div style="display:flex;gap:6px;">
+                <button type="button" class="adm-action-btn" data-team-pass="${i}">Alterar senha</button>
+                ${team.length > 1 ? `<button type="button" class="adm-action-btn adm-action-btn--danger" data-team-del="${i}">Remover</button>` : ''}
+              </div>
+            </div>
+          `).join('')}
+        </div>
+      </div>
+      <form class="adm-panel" id="addTeamForm">
+        <h3 style="font-size:15px;font-weight:800;margin-bottom:10px;">+ Adicionar Pessoa da Equipe</h3>
+        <div class="adm-form-grid">
+          <div><label class="field-label">Nome *</label><input class="field-input" id="tmName" placeholder="Ex: Carla" required /></div>
+          <div><label class="field-label">Função (opcional)</label><input class="field-input" id="tmRole" placeholder="Ex: Estoque / Balcão" /></div>
+          <div><label class="field-label">Senha pessoal *</label><input class="field-input" id="tmPass" placeholder="Ex: carla2026" required /></div>
+        </div>
+        <button type="submit" class="btn-gold-solid">Adicionar à Equipe</button>
+      </form>
+      <div class="how-callout" style="margin-top:6px;">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+        <div><strong>Nota importante:</strong> hoje os pedidos e senhas ficam salvos neste aparelho (<code>localStorage</code>). Para sincronizar em tempo real entre vários celulares/PCs da equipe, o próximo passo é ligar o <strong>Supabase</strong> (gratuito).</div>
       </div>
     `;
-    container.querySelectorAll('[data-order-status]').forEach(sel => sel.addEventListener('change', () => {
-      ORDERS[Number(sel.dataset.orderStatus)].status = sel.value;
-      saveJSON(ORDERS_KEY, ORDERS);
-      showToast(`Status atualizado para "${sel.value}"!`);
+    container.querySelectorAll('[data-team-pass]').forEach(b => b.addEventListener('click', () => {
+      const m = team[Number(b.dataset.teamPass)];
+      const np = prompt(`Nova senha para ${m.name}:`, m.pass);
+      if (!np || !np.trim()) return;
+      m.pass = np.trim();
+      if (m.id === 'admin') STORE.settings.adminPass = m.pass;
+      saveStore(); showToast(`Senha de ${m.name} atualizada!`); renderAdmView();
     }));
+    container.querySelectorAll('[data-team-del]').forEach(b => b.addEventListener('click', () => {
+      const idx = Number(b.dataset.teamDel);
+      const m = team[idx];
+      if (!confirm(`Remover ${m.name} da equipe?`)) return;
+      team.splice(idx, 1);
+      saveStore(); showToast(`${m.name} removido(a).`); renderAdmView();
+    }));
+    document.getElementById('addTeamForm').addEventListener('submit', (e) => {
+      e.preventDefault();
+      const name = document.getElementById('tmName').value.trim();
+      const role = document.getElementById('tmRole').value.trim() || 'Equipe';
+      const pass = document.getElementById('tmPass').value.trim();
+      if (!name || !pass) return;
+      team.push({ id: 'u-' + Date.now(), name, role, pass });
+      saveStore(); showToast(`${name} adicionado(a) à equipe!`); renderAdmView();
+    });
     return;
   }
 
@@ -1931,6 +2358,8 @@ function renderAdmView() {
       STORE.settings.usdtWallet = document.getElementById('sUsdt').value.trim();
       STORE.settings.announcement = document.getElementById('sAnn').value;
       STORE.settings.adminPass = document.getElementById('sPass').value.trim() || 'uai2026';
+      const admMem = getTeamList().find(m => m.id === 'admin');
+      if (admMem) admMem.pass = STORE.settings.adminPass;
       saveStore(); refreshAllViews(); showToast('Configurações atualizadas na loja!');
     });
     return;
@@ -2164,7 +2593,7 @@ document.addEventListener('DOMContentLoaded', () => {
     if (e.key === '/' && !['INPUT', 'TEXTAREA'].includes(document.activeElement.tagName)) { e.preventDefault(); searchInput.focus(); }
     if (e.key === 'Escape') {
       searchResults.classList.remove('open'); closeCart();
-      ['productModal', 'guideModal', 'howModal', 'accountModal', 'checkoutModal', 'camerasModal', 'cambioModal', 'admLoginModal', 'admModal'].forEach(closeModal); clearInterval(camClockTimer);
+      ['productModal', 'guideModal', 'howModal', 'accountModal', 'checkoutModal', 'camerasModal', 'cambioModal', 'receiptPreviewModal', 'admLoginModal', 'admModal'].forEach(closeModal); clearInterval(camClockTimer);
       document.getElementById('supportPopover').classList.remove('open');
     }
   });
@@ -2184,7 +2613,7 @@ document.addEventListener('DOMContentLoaded', () => {
   });
 
   // Backdrops
-  ['productModal', 'guideModal', 'howModal', 'accountModal', 'checkoutModal', 'camerasModal', 'cambioModal', 'admLoginModal', 'admModal'].forEach(id => {
+  ['productModal', 'guideModal', 'howModal', 'accountModal', 'checkoutModal', 'camerasModal', 'cambioModal', 'receiptPreviewModal', 'admLoginModal', 'admModal'].forEach(id => {
     document.getElementById(id).addEventListener('click', (e) => { if (e.target.id === id) closeModal(id); });
   });
 
@@ -2243,16 +2672,24 @@ document.addEventListener('DOMContentLoaded', () => {
   const nh = document.getElementById('navHome'); if (nh) nh.addEventListener('click', (e) => { e.preventDefault(); navigateTo('home'); });
   document.getElementById('admLoginForm').addEventListener('submit', (e) => {
     e.preventDefault();
+    const memberId = document.getElementById('admMemberSelect')?.value;
     const val = document.getElementById('admPassInput').value.trim();
-    if (val === STORE.settings.adminPass) {
-      admUnlocked = true; closeModal('admLoginModal'); renderAdmView(); openModal('admModal');
+    const team = getTeamList();
+    const member = team.find(m => m.id === memberId) || team[0];
+    if (member && val === member.pass) {
+      admCurrentUser = { id: member.id, name: member.name, role: member.role };
+      admUnlocked = true;
+      document.getElementById('admPassInput').value = '';
+      updateAdmOperatorBadge();
+      closeModal('admLoginModal'); renderAdmView(); openModal('admModal');
+      showToast(`Bem-vindo(a), ${member.name}!`);
     } else showToast('Senha incorreta!');
   });
   document.querySelectorAll('.adm-nav-btn[data-adm-tab]').forEach(btn => btn.addEventListener('click', () => {
     admTab = btn.dataset.admTab; editingProductId = null; renderAdmView();
   }));
   document.getElementById('admViewSiteBtn').addEventListener('click', () => closeModal('admModal'));
-  document.getElementById('admLogoutBtn').addEventListener('click', () => { admUnlocked = false; closeModal('admModal'); showToast('Você saiu do Painel ADM.'); });
+  document.getElementById('admLogoutBtn').addEventListener('click', () => { admUnlocked = false; admCurrentUser = null; closeModal('admModal'); showToast('Você saiu do Painel ADM.'); });
 
   // Quiz
   document.querySelectorAll('[data-quiz]').forEach(group => group.querySelectorAll('.quiz-opt').forEach(opt => {
