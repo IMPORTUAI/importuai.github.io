@@ -673,26 +673,7 @@ function openCheckoutModal() {
     const itemsHtml = cart.map(item => {
       const unitTier = getTierInfo(item.qty);
       const effUnit = item.price * (1 - unitTier.pct);
-      let nudgeHtml = '';
-      if (item.qty < 5) {
-        nudgeHtml = `
-          <div class="ck-nudge">
-            <div class="ck-nudge-txt">
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><polyline points="23 18 13.5 8.5 8.5 13.5 1 6"/><polyline points="17 18 23 18 23 12"/></svg>
-              <span>Leve <strong>5 un.</strong> e pague <strong>${fmtBRL(item.price * 0.95)}</strong>/un (-5%)</span>
-            </div>
-            <button type="button" class="ck-nudge-btn" data-ck-tier-key="${item.key}" data-ck-tier-qty="5">Levar 5</button>
-          </div>`;
-      } else if (item.qty < 20) {
-        nudgeHtml = `
-          <div class="ck-nudge">
-            <div class="ck-nudge-txt">
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><polyline points="23 18 13.5 8.5 8.5 13.5 1 6"/><polyline points="17 18 23 18 23 12"/></svg>
-              <span>Leve <strong>20 un.</strong> e pague <strong>${fmtBRL(item.price * 0.90)}</strong>/un (-10%)</span>
-            </div>
-            <button type="button" class="ck-nudge-btn" data-ck-tier-key="${item.key}" data-ck-tier-qty="20">Levar 20</button>
-          </div>`;
-      }
+      const nudgeHtml = '';
       return `
         <div class="ck-item-wrap">
           <div class="ck-item-row">
@@ -702,7 +683,7 @@ function openCheckoutModal() {
               <div class="ck-item-sub">${item.qty} un × ${fmtBRL(effUnit)}${unitTier.pct > 0 ? ` <span style="color:var(--gold-deep);font-weight:700;">(${unitTier.label})</span>` : ''}</div>
             </div>
             <div class="ck-item-right">
-              <div class="ck-item-price">${fmtBRL(effUnit * item.qty)}</div>
+              <div class="ck-item-price">${fmtUSD(effUnit * item.qty)}<div style="font-size:10.5px;color:#6B7280;font-weight:600;">${fmtBRL(effUnit * item.qty)}</div></div>
               <button type="button" class="ck-item-rem" data-ck-rem="${item.key}" aria-label="Remover item">Remover</button>
             </div>
           </div>
@@ -725,8 +706,8 @@ function openCheckoutModal() {
               <div>
                 <div class="ck-upsell-name">${p.name}</div>
                 <div class="ck-upsell-price-line">
-                  ${p.oldPrice > p.pixPrice ? `<span class="ck-upsell-old">${fmtBRL(p.oldPrice)}</span>` : ''}
-                  <span class="ck-upsell-now">${fmtBRL(p.pixPrice)}</span>
+                  ${p.oldPrice > p.pixPrice ? `<span class="ck-upsell-old">${fmtUSD(p.oldPrice)}</span>` : ''}
+                  <span class="ck-upsell-now">${fmtUSD(p.pixPrice)}</span>
                   ${tag ? `<span class="ck-upsell-tag">${tag}</span>` : ''}
                 </div>
               </div>
@@ -743,16 +724,17 @@ function openCheckoutModal() {
           <span style="font-size:12px;color:#6B7280;font-weight:600;">${totalUnits} un.</span>
         </div>
         <div class="ck-item-list">${itemsHtml}</div>
+        ${totalUnits >= 12 ? `<div class="wholesale-note">📦 Levando <strong>12 peças ou mais</strong>? Temos preço de <strong>atacado</strong> a consultar. <a href="${waUrl('Olá! Quero comprar no *atacado* (a partir de 12 peças). Pode me passar os preços?')}" target="_blank" rel="noopener">Consultar no WhatsApp →</a></div>` : ''}
         ${upsellHtml}
         <div class="ck-totals">
           <div class="ck-total-line"><span>Subtotal</span><span>${fmtBRL(subtotal)}</span></div>
-          ${tierDiscount > 0 ? `<div class="ck-total-line" style="color:var(--gold-deep);font-weight:700;"><span>Desconto Atacado</span><span>-${fmtBRL(tierDiscount)}</span></div>` : ''}
+          ${tierDiscount > 0 ? `<div class="ck-total-line" style="color:var(--gold-deep);font-weight:700;"><span>Desconto</span><span>-${fmtBRL(tierDiscount)}</span></div>` : ''}
           <div class="ck-total-line"><span>Retirada em CDE, PY</span><span style="font-weight:700;color:#0B0B0D;">Grátis</span></div>
           <div class="ck-total-final">
             <span>Total</span>
             <div style="text-align:right;">
-              <strong>${fmtBRL(total)}</strong>
-              <div style="font-size:11.5px;color:#6B7280;font-weight:600;">${fmtUSD(total)}</div>
+              <strong>${fmtUSD(total)}</strong>
+              <div style="font-size:11.5px;color:#6B7280;font-weight:600;">${fmtBRL(total)}</div>
             </div>
           </div>
         </div>
@@ -784,7 +766,8 @@ function openCheckoutModal() {
       stockDeducted: true,
       checkedItems: [],
       log: [{ at: nowStamp(), by: 'Site', msg: `Pedido criado (${payMethod}) — estoque reservado` }],
-      items: structuredClone(cart)
+      usdRate: Number(STORE.settings.usdRate || 5.70),
+      items: structuredClone(cart).map(i => ({ ...i, cost: itemCost(i) }))
     };
     // Deduct ordered quantities from live product stock
     cart.forEach(item => {
@@ -865,7 +848,7 @@ function openCheckoutModal() {
         it.qty = q;
         updateCartUI(true);
         if (currentRoute === 'carrinho') renderFullCartPage();
-        showToast(`Atualizado para ${q} un. (Atacado -${q >= 20 ? 10 : 5}%)!`);
+        showToast(`Atualizado para ${q} un.`);
         render();
       }
     }));
@@ -1675,7 +1658,7 @@ function renderCard(p) {
   }
 
   const fromLine = p.oldPrice > p.pixPrice
-    ? `<div class="price-from"><span>A partir de</span><span class="price-old">${fmtBRL(p.oldPrice)}</span></div>`
+    ? `<div class="price-from"><span>A partir de</span><span class="price-old">${fmtUSD(p.oldPrice)}</span></div>`
     : `<div class="price-from"><span>Preço na loja</span></div>`;
 
   return `
@@ -1690,10 +1673,9 @@ function renderCard(p) {
       <div class="product-pricing">
         ${fromLine}
         <div class="price-pix-row">
-          <span class="price-pix">${fmtBRL(p.pixPrice)}</span>
-          <span class="pix-badge">PIX</span>
+          <span class="price-pix">${fmtUSD(p.pixPrice)}</span>
         </div>
-        <div class="price-usd">${fmtUSD(p.pixPrice)}<span class="hide-xs"> • Retirada CDE</span></div>
+        <div class="price-usd">${fmtBRL(p.pixPrice)}</div>
       </div>
       <div class="product-actions">
         <button type="button" class="btn-card-add" data-add-cart="${p.id}" ${stock <= 0 ? 'disabled' : ''}>
@@ -1818,8 +1800,7 @@ function addToCart(productId, sizeLabel = null, qty = 1, notify = true) {
 }
 
 function getTierInfo(qty) {
-  if (qty >= 20) return { label: 'Atacado+', pct: 0.10 };
-  if (qty >= 5) return { label: 'Atacado', pct: 0.05 };
+  // Venda somente no varejo (sem desconto automático). Atacado 12+ peças = preço a consultar.
   return { label: 'Varejo', pct: 0 };
 }
 function getCartTotals() {
@@ -1866,8 +1847,8 @@ function updateCartUI(bump = false) {
       <img src="${item.img}" alt="${item.name}" />
       <div>
         <div class="cart-item-title">${item.name}</div>
-        <div class="cart-item-meta">${item.brand} • ${item.size} <span class="tier-pill-bar">${getTierInfo(item.qty).label}</span>${item.qty < 5 ? `<button type="button" class="levar5-btn" data-levar5="${item.key}">Levar 5 (-5%)</button>` : ""}</div>
-        <div class="cart-item-price">${fmtBRL(item.price * item.qty)}</div>
+        <div class="cart-item-meta">${item.brand} • ${item.size} </div>
+        <div class="cart-item-price">${fmtUSD(item.price * item.qty)} <span style="font-size:11px;color:#6B7280;font-weight:600;">${fmtBRL(item.price * item.qty)}</span></div>
         <div class="cart-item-qty">
           <button type="button" data-cart-dec="${item.key}">−</button>
           <span>${item.qty}</span>
@@ -1884,8 +1865,8 @@ function updateCartUI(bump = false) {
   document.getElementById('cartSubtotal').textContent = fmtBRL(subtotal);
   document.getElementById('couponDiscountRow').style.display = totalDisc > 0 ? 'flex' : 'none';
   document.getElementById('cartDiscount').textContent = `- ${fmtBRL(totalDisc)}${tierDiscount > 0 ? '' : ''}${couponDiscount > 0 ? ` (${appliedCoupon})` : ''}`;
-  document.getElementById('cartTotal').textContent = fmtBRL(total);
-  document.getElementById('cartTotalUsd').textContent = fmtUSD(total);
+  document.getElementById('cartTotal').textContent = fmtUSD(total);
+  document.getElementById('cartTotalUsd').textContent = fmtBRL(total);
 }
 
 /* ============================================
@@ -2014,9 +1995,12 @@ function readReceiptCompressed(file, cb) {
   }
 }
 
-function renderAdmView() {
+function renderAdmViewCore() {
   document.querySelectorAll('.adm-nav-btn[data-adm-tab]').forEach(b => b.classList.toggle('active', b.dataset.admTab === admTab));
   const container = document.getElementById('admMainContent');
+
+  if (admTab === 'accounting') { renderAccountingTab(container); return; }
+  if (admTab === 'encomendas') { renderEncomendasAdm(container); return; }
 
   if (admTab === 'orders') {
     updateAdmOperatorBadge();
@@ -2464,10 +2448,11 @@ function renderAdmView() {
     document.getElementById('addTeamForm').addEventListener('submit', (e) => {
       e.preventDefault();
       const name = document.getElementById('tmName').value.trim();
-      const role = document.getElementById('tmRole').value.trim() || 'Equipe';
+      const role = (document.getElementById('tmRole').value || 'Equipe').trim();
       const pass = document.getElementById('tmPass').value.trim();
       if (!name || !pass) return;
-      team.push({ id: 'u-' + Date.now(), name, role, pass });
+      const prof = document.getElementById('tmRole').selectedOptions?.[0]?.dataset.prof;
+      team.push({ id: 'u-' + Date.now(), name, role, pass, ...(prof ? { profile: prof } : {}) });
       saveStore(); showToast(`${name} adicionado(a) à equipe!`); renderAdmView();
     });
     return;
@@ -2478,7 +2463,7 @@ function renderAdmView() {
     const lowStock = STORE.products.filter(p => getProductStock(p) <= 3).length;
     container.innerHTML = `
       <div class="adm-header">
-        <div><h2 class="adm-title">Visão Geral</h2><p class="adm-sub">Todas as alterações salvam automaticamente e aparecem na loja em tempo real.</p></div>
+        <div><h2 class="adm-title">Visão Geral</h2><p class="adm-sub">Alterações salvam neste aparelho. Clique em <strong>Publicar no site</strong> para os clientes verem.</p></div>
         <button type="button" class="btn-gold-solid" id="dashNewProd">+ Novo Produto</button>
       </div>
       <div class="adm-stats">
@@ -2521,6 +2506,7 @@ function renderAdmView() {
             <div><label class="field-label">Preço PIX (R$) *</label><input class="field-input" type="number" step="0.01" id="fPix" value="${p.pixPrice}" required /></div>
             <div><label class="field-label">Preço Anterior / De (R$, 0 = sem desconto)</label><input class="field-input" type="number" step="0.01" id="fOld" value="${p.oldPrice || 0}" /></div>
             <div><label class="field-label">Quantidade em Estoque * <span style="font-weight:600;color:#6B7280;text-transform:none;">(0 = Esgotado)</span></label><input class="field-input" type="number" min="0" step="1" id="fStock" value="${getProductStock(p)}" required style="border-color:var(--gold);" /></div>
+            <div><label class="field-label">Custo unitário (R$) <span style="font-weight:600;color:#6B7280;text-transform:none;">(interno — só p/ contabilidade)</span></label><input class="field-input" type="number" min="0" step="0.01" id="fCost" value="${Number(p.cost || 0)}" /></div>
             <div>
               <label class="field-label">Selo (Badge)</label>
               <select class="field-select" id="fBadge">
@@ -2597,6 +2583,7 @@ function renderAdmView() {
           pixPrice: parseFloat(document.getElementById('fPix').value) || 0,
           oldPrice: parseFloat(document.getElementById('fOld').value) || 0,
           stock: Math.max(0, parseInt(document.getElementById('fStock').value, 10) || 0),
+          cost: Math.max(0, parseFloat(document.getElementById('fCost').value) || 0),
           badgeType: document.getElementById('fBadge').value,
           family: document.getElementById('fFamily').value,
           categories: cats.length ? cats : ['perfumes'],
@@ -2940,12 +2927,14 @@ document.addEventListener('DOMContentLoaded', () => {
     if (!e.target.closest('.support-popover') && !e.target.closest('.wa-floating') && !e.target.closest('#btnLiveConsult')) {
       document.getElementById('supportPopover').classList.remove('open');
     }
+    const encP = e.target.closest('[data-enc-prefill]');
+    if (encP) { document.getElementById('searchResults')?.classList.remove('open'); navigateTo('encomenda', { prefill: encP.dataset.encPrefill || '' }); return; }
     const rt = e.target.closest('[data-route]');
     if (rt) { navigateTo(rt.dataset.route, { reset: rt.dataset.route === 'produtos' }); return; }
     const br = e.target.closest('[data-brand-filter]');
     if (br) { navigateTo('produtos', { reset: true, brand: br.dataset.brandFilter }); return; }
     const l5 = e.target.closest('[data-levar5]');
-    if (l5) { const it = cart.find(i => i.key === l5.dataset.levar5); if (it) { const av = getProductStockById(it.id); if (av < 5) { showToast(`Estoque disponível: apenas ${av} un.`); return; } it.qty = 5; updateCartUI(true); if (currentRoute === 'carrinho') renderFullCartPage(); showToast('Quantidade atualizada para 5 un. (Atacado -5%)!'); } return; }
+    if (l5) { const it = cart.find(i => i.key === l5.dataset.levar5); if (it) { const av = getProductStockById(it.id); if (av < 5) { showToast(`Estoque disponível: apenas ${av} un.`); return; } it.qty = 5; updateCartUI(true); if (currentRoute === 'carrinho') renderFullCartPage(); showToast('Quantidade atualizada para 5 un.'); } return; }
     const sf = e.target.closest('[data-filter], [data-scroll-filter]');
     if (sf) { const fk = sf.dataset.filter || sf.dataset.scrollFilter; if (currentRoute !== 'home') navigateTo('home'); applyFilterAndScroll(fk); return; }
     if (e.target.closest('[data-open-guide]')) { openModal('guideModal'); return; }
@@ -3007,9 +2996,9 @@ document.addEventListener('DOMContentLoaded', () => {
       <button type="button" class="search-result-item" data-search-open="${p.id}">
         <img class="search-result-img" src="${p.img}" alt="${p.name}" />
         <div class="search-result-info"><div class="search-result-brand">${p.brand}</div><div class="search-result-name">${p.name}</div></div>
-        <span class="search-result-price">${fmtBRL(p.pixPrice)}</span>
+        <span class="search-result-price">${fmtUSD(p.pixPrice)}</span>
       </button>
-    `).join('') : `<div class="search-empty">Nenhum produto encontrado para "<strong>${q}</strong>".</div>`;
+    `).join('') : `<div class="search-empty">Nenhum produto encontrado para "<strong>${q}</strong>".<button type="button" class="search-enc-btn" data-enc-prefill="${String(q).replace(/"/g, '&quot;')}">Não achou? Faça uma encomenda →</button></div>`;
     searchResults.querySelectorAll('[data-search-open]').forEach(btn => btn.addEventListener('click', () => { searchResults.classList.remove('open'); openProductModal(btn.dataset.searchOpen); }));
     searchResults.classList.add('open');
   });
@@ -3079,7 +3068,8 @@ document.addEventListener('DOMContentLoaded', () => {
     const team = getTeamList();
     const member = team.find(m => m.id === memberId) || team[0];
     if (member && val === member.pass) {
-      admCurrentUser = { id: member.id, name: member.name, role: member.role };
+      admCurrentUser = { id: member.id, name: member.name, role: member.role, profile: profileOf(member) };
+      admTab = PROFILES[profileOf(member)].tabs[0];
       admUnlocked = true;
       document.getElementById('admPassInput').value = '';
       updateAdmOperatorBadge();
@@ -3208,6 +3198,7 @@ function setActiveNav(route) {
   document.getElementById('mobNavHome')?.classList.toggle('active', route === 'home');
   document.getElementById('mobNavProds')?.classList.toggle('active', route === 'produtos' || route === 'produto');
   document.getElementById('mobNavCart')?.classList.toggle('active', route === 'carrinho');
+  document.getElementById('btnEncomenda')?.classList.toggle('active', route === 'encomenda');
   document.body.classList.toggle('on-pdp', route === 'produto');
 }
 
@@ -3246,6 +3237,8 @@ function navigateTo(route, opts = {}) {
     renderPoliciesPage();
   } else if (route === 'como-comprar') {
     renderHowToBuyPage();
+  } else if (route === 'encomenda') {
+    renderEncomendaPage(opts.prefill || '');
   }
   window.scrollTo({ top: 0, behavior: 'smooth' });
 }
@@ -3335,7 +3328,7 @@ function renderProductsPage() {
             </select>
           </div>
           ${chips.length ? `<div class="chips-row">${chips.join('')}</div>` : ''}
-          ${pageItems.length ? `<div class="product-grid" style="grid-template-columns:repeat(3,minmax(0,1fr));">${pageItems.map(renderCard).join('')}</div>` : `<div class="cart-page-card" style="text-align:center;padding:40px;"><strong>Nenhum produto encontrado.</strong><p style="font-size:13px;color:#6B7280;margin:6px 0 14px;">Tente limpar os filtros para ver todo o catálogo.</p><button type="button" class="btn-black-solid" id="emptyResetFilters">Ver todos</button></div>`}
+          ${pageItems.length ? `<div class="product-grid" style="grid-template-columns:repeat(3,minmax(0,1fr));">${pageItems.map(renderCard).join('')}</div>` : `<div class="cart-page-card" style="text-align:center;padding:40px;"><strong>Nenhum produto encontrado.</strong><p style="font-size:13px;color:#6B7280;margin:6px 0 14px;">Tente limpar os filtros para ver todo o catálogo.</p><button type="button" class="btn-black-solid" id="emptyResetFilters">Ver todos</button><div style="margin-top:12px;"><button type="button" class="search-enc-btn" data-enc-prefill="${String(prodFilters.q || '').replace(/"/g, '&quot;')}">Não achou? Faça uma encomenda →</button></div></div>`}
           ${totalPages > 1 ? `
             <div class="pagination-bar">
               <button type="button" class="page-btn" data-pg="${prodFilters.page - 1}" ${prodFilters.page <= 1 ? 'disabled' : ''}>Anterior</button>
@@ -3379,18 +3372,8 @@ function renderProductDetailPage(id) {
   const draw = () => {
     const sz = sizes[szIdx];
     const base = p.pixPrice * sz.mult;
-    const t5 = base * 0.95;
-    const t20 = base * 0.90;
-    const activeTier = getTierInfo(qty);
-    const unitFinal = base * (1 - activeTier.pct);
+    const unitFinal = base;
     const totalVal = unitFinal * qty;
-    const savings = (base - unitFinal) * qty;
-    const nudge = qty < 5
-      ? `Adicione mais <strong>${5 - qty} un.</strong> para garantir preço de <strong>Atacado (${fmtBRL(t5)} /un)</strong>!`
-      : qty < 20
-        ? `Adicione mais <strong>${20 - qty} un.</strong> para garantir preço de <strong>Atacado+ (${fmtBRL(t20)} /un)</strong>!`
-        : `Você desbloqueou o melhor preço: <strong>Atacado+ (-10% automático)</strong>!`;
-
     spa.innerHTML = `
       <div class="container">
         <button type="button" class="spa-back-link" data-route="produtos">← Voltar para Produtos</button>
@@ -3413,25 +3396,20 @@ function renderProductDetailPage(id) {
             <h1 class="pdm-title" style="font-size:26px;">${p.name}</h1>
             <p class="pdm-desc">${p.description || ''}</p>
             ${sizes.length > 1 ? `<div class="pdm-notes-label">Volume / Versão</div><div class="pdm-sizes">${sizes.map((s, i) => `<button type="button" class="size-btn ${i === szIdx ? 'active' : ''}" data-pdp-sz="${i}">${s.label}</button>`).join('')}</div>` : ''}
-            <div class="pdm-notes-label">Tabela de preços</div>
-            <div class="pdp-tier-grid">
-              <div class="pdp-tier-card ${qty < 5 ? 'active' : ''}">
-                <div class="pdp-tier-name">Varejo</div><div class="pdp-tier-range">1 a 4 un.</div>
-                <div class="pdp-tier-brl">${fmtBRL(base)}</div><div class="pdp-tier-usd">${fmtUSD(base)}</div>
+            <div class="pdm-notes-label">Preço</div>
+            <div class="pdp-tier-grid pdp-tier-grid--2">
+              <div class="pdp-tier-card active">
+                <div class="pdp-tier-name">Varejo</div><div class="pdp-tier-range">Preço por unidade</div>
+                <div class="pdp-tier-brl">${fmtUSD(base)}</div><div class="pdp-tier-usd">${fmtBRL(base)}</div>
               </div>
-              <div class="pdp-tier-card ${qty >= 5 && qty < 20 ? 'active' : ''}">
-                <div class="pdp-tier-name">Atacado (-5%)</div><div class="pdp-tier-range">5 a 19 un.</div>
-                <div class="pdp-tier-brl">${fmtBRL(t5)}</div><div class="pdp-tier-usd">${fmtUSD(t5)}</div>
-              </div>
-              <div class="pdp-tier-card ${qty >= 20 ? 'active' : ''}">
-                <div class="pdp-tier-name">Atacado+ (-10%)</div><div class="pdp-tier-range">20+ un.</div>
-                <div class="pdp-tier-brl">${fmtBRL(t20)}</div><div class="pdp-tier-usd">${fmtUSD(t20)}</div>
-              </div>
+              <a class="pdp-tier-card pdp-tier-card--wholesale" href="${waUrl(`Olá! Quero comprar no *atacado* (a partir de 12 peças): *${p.name}*. Pode me passar o preço?`)}" target="_blank" rel="noopener">
+                <div class="pdp-tier-name">Atacado</div><div class="pdp-tier-range">A partir de 12 peças</div>
+                <div class="pdp-tier-brl pdp-tier-consult">Preço a consultar</div><div class="pdp-tier-usd">Chamar no WhatsApp →</div>
+              </a>
             </div>
-            <div class="pdp-nudge">${nudge}</div>
             <div class="pdp-total-line">
-              <div><div style="font-size:11px;font-weight:700;color:#6B7280;text-transform:uppercase;">Total (${qty} un. • ${activeTier.label})</div>${savings > 0 ? `<div style="font-size:11.5px;font-weight:800;color:#166534;">Você economiza ${fmtBRL(savings)} vs varejo</div>` : ''}</div>
-              <div style="text-align:right;"><div style="font-size:23px;font-weight:800;">${fmtBRL(totalVal)}</div><div style="font-size:12px;color:#6B7280;font-weight:600;">${fmtUSD(totalVal)}</div></div>
+              <div><div style="font-size:11px;font-weight:700;color:#6B7280;text-transform:uppercase;">Total (${qty} un.)</div></div>
+              <div style="text-align:right;"><div style="font-size:23px;font-weight:800;">${fmtUSD(totalVal)}</div><div style="font-size:12px;color:#6B7280;font-weight:600;">${fmtBRL(totalVal)}</div></div>
             </div>
             <div class="pdm-qty-row" style="margin-bottom:10px;flex-wrap:wrap;">
               <div class="qty-control"><button type="button" class="qty-btn" id="pdpDec">−</button><span class="qty-val">${qty}</span><button type="button" class="qty-btn" id="pdpInc">+</button></div>
@@ -3452,8 +3430,8 @@ function renderProductDetailPage(id) {
       </div>
       <div class="pdp-sticky-bar" aria-label="Compra rápida">
         <div class="pdp-sticky-price">
-          <strong>${fmtBRL(totalVal)}</strong>
-          <span>${fmtUSD(totalVal)}</span>
+          <strong>${fmtUSD(totalVal)}</strong>
+          <span>${fmtBRL(totalVal)}</span>
         </div>
         <button type="button" class="btn-black-solid" id="pdpStickyAdd" ${getProductStock(p) <= 0 ? 'disabled' : ''}>${getProductStock(p) <= 0 ? 'Esgotado' : '+ Carrinho'}</button>
         <button type="button" class="btn-gold-solid" id="pdpStickyBuy" ${getProductStock(p) <= 0 ? 'disabled' : ''}>Comprar Agora</button>
@@ -3502,8 +3480,8 @@ function renderFullCartPage() {
                 <img src="${item.img}" alt="${item.name}" />
                 <div>
                   <div class="cart-item-title">${item.name}</div>
-                  <div class="cart-item-meta">${item.brand} • ${item.size} <span class="tier-pill-bar">${getTierInfo(item.qty).label}</span>${item.qty < 5 ? `<button type="button" class="levar5-btn" data-levar5="${item.key}">Levar 5 (-5%)</button>` : ''}</div>
-                  <div class="cart-item-price">${fmtBRL(item.price * item.qty)} <span style="font-size:11.5px;color:#6B7280;font-weight:600;">(${fmtUSD(item.price * item.qty)})</span></div>
+                  <div class="cart-item-meta">${item.brand} • ${item.size} </div>
+                  <div class="cart-item-price">${fmtUSD(item.price * item.qty)} <span style="font-size:11.5px;color:#6B7280;font-weight:600;">${fmtBRL(item.price * item.qty)}</span></div>
                   <div class="cart-item-qty">
                     <button type="button" data-cart-dec="${item.key}">−</button><span>${item.qty}</span><button type="button" data-cart-inc="${item.key}">+</button>
                   </div>
@@ -3518,10 +3496,11 @@ function renderFullCartPage() {
         <div class="cart-summary-card">
           <h2 style="font-size:18px;font-weight:800;margin-bottom:14px;">Resumo</h2>
           <div class="cart-summary-line"><span>Subtotal (${cart.reduce((a,i)=>a+i.qty,0)} itens)</span><span>${fmtBRL(subtotal)}</span></div>
-          ${tierDiscount > 0 ? `<div class="cart-summary-line" style="color:var(--gold-deep);font-weight:700;"><span>Desconto Atacado</span><span>-${fmtBRL(tierDiscount)}</span></div>` : ''}
+          ${tierDiscount > 0 ? `<div class="cart-summary-line" style="color:var(--gold-deep);font-weight:700;"><span>Desconto</span><span>-${fmtBRL(tierDiscount)}</span></div>` : ''}
           <div class="cart-summary-line"><span>Retirada CDE</span><span style="font-weight:700;">Grátis</span></div>
-          <div class="cart-summary-total"><span>TOTAL</span><span>${fmtBRL(total)}</span></div>
-          <div class="cart-summary-line" style="margin-top:-8px;margin-bottom:14px;"><span>Em Dólares</span><span>${fmtUSD(total)}</span></div>
+          <div class="cart-summary-total"><span>TOTAL</span><span>${fmtUSD(total)}</span></div>
+          <div class="cart-summary-line" style="margin-top:-8px;margin-bottom:14px;"><span>Em reais</span><span>${fmtBRL(total)}</span></div>
+          ${cart.reduce((a, i) => a + i.qty, 0) >= 12 ? `<div class="wholesale-note" style="margin-bottom:12px;">📦 Levando <strong>12 peças ou mais</strong>? Preço de <strong>atacado</strong> a consultar. <a href="${waUrl('Olá! Quero comprar no *atacado* (a partir de 12 peças). Pode me passar os preços?')}" target="_blank" rel="noopener">Consultar →</a></div>` : ''}
           <button type="button" class="btn-gold-solid" style="width:100%;" id="fullCartCheckoutBtn">Finalizar Pedido →</button>
         </div>
       </div>
@@ -3562,11 +3541,10 @@ function renderHowToBuyPage() {
         <div class="how-main-card">
           <div class="how-step-block">
             <div class="how-step-head"><span class="how-step-num">1</span><h3>Adicione ao carrinho</h3></div>
-            <p class="how-step-text">Quanto mais unidades do mesmo produto, menor o preço. O desconto entra sozinho:</p>
-            <div class="how-tiers">
-              <div class="how-tier-card"><strong>Varejo</strong><span>1 a 4 un.</span><em>Preço normal</em></div>
-              <div class="how-tier-card"><strong>Atacado</strong><span>5 a 19 un.</span><em>-5% automático</em></div>
-              <div class="how-tier-card"><strong>Atacado+</strong><span>20+ un.</span><em>-10% automático</em></div>
+            <p class="how-step-text">Escolha seus produtos e adicione ao carrinho. Vendemos no <strong>varejo</strong> pelo preço do site. Para <strong>atacado</strong> (a partir de 12 peças), o preço é a consultar no WhatsApp:</p>
+            <div class="how-tiers how-tiers--2">
+              <div class="how-tier-card"><strong>Varejo</strong><span>1 a 11 peças</span><em>Preço do site</em></div>
+              <div class="how-tier-card"><strong>Atacado</strong><span>12+ peças</span><em>Preço a consultar</em></div>
             </div>
           </div>
 
@@ -3676,3 +3654,952 @@ function renderHowToBuyPage() {
     </div>
   `;
 }
+
+/* ============================================
+   v31 — ENCOMENDAS (cliente) + CONTABILIDADE (contador)
+   ============================================ */
+const ENC_KEY = 'importuai_encomendas_v1';
+const EXP_KEY = 'importuai_despesas_v1';
+let ENCOMENDAS = loadJSON(ENC_KEY, []);
+let DESPESAS = loadJSON(EXP_KEY, []);
+let encStatusFilter = 'all';
+let encSearch = '';
+let accRange = null;
+
+function saveEncomendas() { try { saveJSON(ENC_KEY, ENCOMENDAS); } catch (_) { showToast('Memória cheia: exporte e limpe registros antigos.'); } }
+function saveDespesas() { try { saveJSON(EXP_KEY, DESPESAS); } catch (_) { showToast('Memória cheia: exporte e limpe registros antigos.'); } }
+function accEsc(s) { return String(s == null ? '' : s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c])); }
+function genEncCode() { return `#EN-${String(Date.now()).slice(-6)}${Math.floor(Math.random() * 10)}`; }
+const ENC_STATUS = {
+  nova: { lbl: 'Nova', cls: 'nova' },
+  buscando: { lbl: 'Procurando', cls: 'buscando' },
+  disponivel: { lbl: 'Chegou — avisar', cls: 'disponivel' },
+  concluida: { lbl: 'Concluída', cls: 'concluida' },
+  cancelada: { lbl: 'Cancelada', cls: 'cancelada' }
+};
+
+/* ---------- Cliente: página de encomenda ---------- */
+function renderEncomendaPage(prefill = '') {
+  const spa = document.getElementById('spaView');
+  spa.innerHTML = `
+    <div class="container enc-page">
+      <button type="button" class="spa-back-link" data-route="home">← Voltar para Início</button>
+      <div class="enc-card" id="encCard">
+        <span class="enc-eyebrow">✦ Encomendas</span>
+        <h1 class="enc-title">Não achou o que procura?</h1>
+        <p class="enc-sub">Faça sua encomenda. Nossa equipe procura o produto e te chama no WhatsApp com disponibilidade e preço.</p>
+        <form id="encForm" class="enc-form" novalidate>
+          <label class="field-label" for="encProduct">Nome do produto *</label>
+          <input class="field-input" id="encProduct" maxlength="140" placeholder="Ex: Lattafa Khamrah 100ml" value="${accEsc(prefill)}" autocomplete="off" />
+          <label class="field-label" for="encQty">Quantidade *</label>
+          <div class="enc-qty">
+            <button type="button" id="encQtyDec" aria-label="Diminuir">−</button>
+            <input class="field-input" id="encQty" type="number" inputmode="numeric" min="1" step="1" value="1" />
+            <button type="button" id="encQtyInc" aria-label="Aumentar">+</button>
+          </div>
+          <label class="field-label" for="encName">Seu nome *</label>
+          <input class="field-input" id="encName" maxlength="80" placeholder="Nome e sobrenome" autocomplete="name" />
+          <label class="field-label" for="encPhone">WhatsApp *</label>
+          <input class="field-input" id="encPhone" type="tel" inputmode="tel" maxlength="25" placeholder="+595 9xx xxx xxx ou +55 ..." autocomplete="tel" />
+          <div class="enc-err" id="encErr" role="alert"></div>
+          <button type="submit" class="btn-gold-solid enc-submit">Enviar encomenda →</button>
+          <p class="enc-note">Retirada em Ciudad del Este, PY • ${accEsc(STORE.settings.hours || 'Seg – Sáb: 05:00 às 15:00')}</p>
+        </form>
+      </div>
+    </div>`;
+  const qtyEl = document.getElementById('encQty');
+  document.getElementById('encQtyDec').addEventListener('click', () => { qtyEl.value = Math.max(1, (parseInt(qtyEl.value, 10) || 1) - 1); });
+  document.getElementById('encQtyInc').addEventListener('click', () => { qtyEl.value = Math.min(999, (parseInt(qtyEl.value, 10) || 0) + 1); });
+  document.getElementById('encForm').addEventListener('submit', (e) => {
+    e.preventDefault();
+    const product = document.getElementById('encProduct').value.trim();
+    const qty = Math.max(1, parseInt(qtyEl.value, 10) || 0);
+    const name = document.getElementById('encName').value.trim();
+    const phone = document.getElementById('encPhone').value.trim();
+    const errEl = document.getElementById('encErr');
+    const digits = phone.replace(/\D/g, '');
+    if (!product) { errEl.textContent = 'Informe o nome do produto.'; return; }
+    if (!(parseInt(qtyEl.value, 10) >= 1)) { errEl.textContent = 'Informe a quantidade.'; return; }
+    if (name.length < 2) { errEl.textContent = 'Informe seu nome.'; return; }
+    if (digits.length < 8) { errEl.textContent = 'Informe um WhatsApp válido.'; return; }
+    errEl.textContent = '';
+    const enc = {
+      code: genEncCode(),
+      createdAt: new Date().toISOString(),
+      date: new Date().toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' }),
+      product, qty, name, phone,
+      status: 'nova',
+      source: 'Site',
+      log: [{ at: nowStamp(), by: 'Site', msg: 'Encomenda criada pelo cliente' }]
+    };
+    ENCOMENDAS.unshift(enc);
+    saveEncomendas();
+    const waText = [
+      `Olá, *${STORE.settings.storeName}*! Quero fazer uma encomenda (*${enc.code}*):`,
+      `• Produto: ${product}`,
+      `• Quantidade: ${qty}`,
+      `• Nome: ${name}`,
+      `• WhatsApp: ${phone}`
+    ].join('\n');
+    document.getElementById('encCard').innerHTML = `
+      <div class="enc-success">
+        <div class="enc-success-icon">✓</div>
+        <h2 class="enc-title" style="font-size:22px;">Encomenda registrada!</h2>
+        <div class="enc-code">${enc.code}</div>
+        <div class="enc-summary">
+          <div><span>Produto</span><strong>${accEsc(product)}</strong></div>
+          <div><span>Quantidade</span><strong>${qty}</strong></div>
+          <div><span>Nome</span><strong>${accEsc(name)}</strong></div>
+          <div><span>WhatsApp</span><strong>${accEsc(phone)}</strong></div>
+        </div>
+        <p class="enc-sub" style="margin-bottom:14px;"><strong>Último passo:</strong> toque no botão abaixo para enviar a encomenda para nossa equipe no WhatsApp.</p>
+        <a class="btn-gold-solid enc-submit" href="${waUrl(waText)}" target="_blank" rel="noopener">Enviar no WhatsApp →</a>
+        <button type="button" class="btn-black-solid enc-again" id="encAgainBtn">Fazer outra encomenda</button>
+      </div>`;
+    document.getElementById('encAgainBtn').addEventListener('click', () => renderEncomendaPage());
+    showToast(`Encomenda ${enc.code} registrada!`);
+  });
+}
+
+/* ---------- ADM: Encomendas ---------- */
+function renderEncomendasAdm(container) {
+  updateAdmOperatorBadge();
+  const counts = { all: ENCOMENDAS.length };
+  Object.keys(ENC_STATUS).forEach(k => { counts[k] = ENCOMENDAS.filter(e => e.status === k).length; });
+  const q = encSearch.trim().toLowerCase();
+  const list = ENCOMENDAS.map((e, idx) => ({ e, idx })).filter(({ e }) => {
+    if (encStatusFilter !== 'all' && e.status !== encStatusFilter) return false;
+    if (!q) return true;
+    return [e.code, e.product, e.name, e.phone].some(v => String(v || '').toLowerCase().includes(q));
+  });
+  const waFor = (e) => {
+    const base = `Olá ${e.name}! Aqui é da *${STORE.settings.storeName}* sobre sua encomenda *${e.code}* (${e.qty}x ${e.product}).`;
+    if (e.status === 'disponivel') return `${base} Boa notícia: o produto *chegou* e está disponível para retirada em Ciudad del Este, PY (${STORE.settings.hours}).`;
+    if (e.status === 'buscando') return `${base} Já estamos procurando com nossos fornecedores e te avisamos assim que tivermos retorno.`;
+    if (e.status === 'cancelada') return `${base} Infelizmente não conseguimos esse produto no momento.`;
+    return `${base} Recebemos seu pedido!`;
+  };
+  container.innerHTML = `
+    <div class="adm-header">
+      <div>
+        <h2 class="adm-title">Encomendas (${ENCOMENDAS.length})</h2>
+        <p class="adm-sub">Pedidos de produtos que o cliente não encontrou no site. Operando como <strong>${accEsc(opName())}</strong>.</p>
+      </div>
+      <button type="button" class="acc-exp-btn" id="encExportBtn">📊 Baixar Excel / CSV</button>
+    </div>
+
+    <details class="adm-panel enc-add-panel">
+      <summary><strong>＋ Registrar encomenda recebida pelo WhatsApp / balcão</strong></summary>
+      <form id="encAdmForm" class="enc-adm-form">
+        <div><label class="field-label">Nome do produto *</label><input class="field-input" id="eaProduct" required /></div>
+        <div><label class="field-label">Quantidade *</label><input class="field-input" id="eaQty" type="number" min="1" value="1" required /></div>
+        <div><label class="field-label">Nome do cliente *</label><input class="field-input" id="eaName" required /></div>
+        <div><label class="field-label">WhatsApp *</label><input class="field-input" id="eaPhone" type="tel" required /></div>
+        <button type="submit" class="btn-gold-solid" style="grid-column:1/-1;">Salvar encomenda</button>
+      </form>
+    </details>
+
+    <div class="ord-stage-tabs">
+      <button type="button" class="ord-stage-tab ${encStatusFilter === 'all' ? 'active' : ''}" data-enc-filter="all">Todas <span class="ord-stage-count">${counts.all}</span></button>
+      ${Object.entries(ENC_STATUS).map(([k, v]) => `<button type="button" class="ord-stage-tab ${encStatusFilter === k ? 'active' : ''}" data-enc-filter="${k}">${v.lbl} <span class="ord-stage-count">${counts[k]}</span></button>`).join('')}
+    </div>
+    <div class="ord-toolbar">
+      <input class="field-input ord-search" id="encSearchInput" value="${accEsc(encSearch)}" placeholder="Buscar por #EN-..., produto, nome ou WhatsApp..." />
+    </div>
+
+    ${list.length ? list.map(({ e, idx }) => `
+      <div class="enc-adm-card enc-adm-card--${(ENC_STATUS[e.status] || ENC_STATUS.nova).cls}">
+        <div class="enc-adm-top">
+          <div>
+            <div class="enc-adm-code">${accEsc(e.code)} <span class="enc-badge enc-badge--${(ENC_STATUS[e.status] || ENC_STATUS.nova).cls}">${(ENC_STATUS[e.status] || ENC_STATUS.nova).lbl}</span></div>
+            <div class="enc-adm-date">${accEsc(e.date)} • via ${accEsc(e.source || 'Site')}</div>
+          </div>
+          <select class="field-select enc-status-sel" data-enc-status="${idx}" aria-label="Status da encomenda">
+            ${Object.entries(ENC_STATUS).map(([k, v]) => `<option value="${k}" ${e.status === k ? 'selected' : ''}>${v.lbl}</option>`).join('')}
+          </select>
+        </div>
+        <div class="enc-adm-grid">
+          <div><span>Produto</span><strong>${accEsc(e.product)}</strong></div>
+          <div><span>Qtd.</span><strong>${accEsc(e.qty)}</strong></div>
+          <div><span>Cliente</span><strong>${accEsc(e.name)}</strong></div>
+          <div><span>WhatsApp</span><strong>${accEsc(e.phone)}</strong></div>
+        </div>
+        <div class="enc-adm-actions">
+          <a class="adm-action-btn enc-wa-btn" href="https://wa.me/${String(e.phone || '').replace(/\D/g, '')}?text=${encodeURIComponent(waFor(e))}" target="_blank" rel="noopener">💬 Chamar cliente</a>
+          <button type="button" class="adm-action-btn adm-action-btn--danger" data-enc-del="${idx}">🗑️ Excluir</button>
+        </div>
+        ${(e.log && e.log.length) ? `<details class="enc-log"><summary>Histórico (${e.log.length})</summary>${e.log.map(l => `<div>${accEsc(l.at)} — <strong>${accEsc(l.by)}</strong>: ${accEsc(l.msg)}</div>`).join('')}</details>` : ''}
+      </div>`).join('') : `<div class="adm-panel" style="text-align:center;color:#6B7280;">Nenhuma encomenda nesta etapa/busca.</div>`}
+  `;
+  container.querySelectorAll('[data-enc-filter]').forEach(b => b.addEventListener('click', () => { encStatusFilter = b.dataset.encFilter; renderAdmView(); }));
+  const si = document.getElementById('encSearchInput');
+  si.addEventListener('input', () => { encSearch = si.value; clearTimeout(si._t); si._t = setTimeout(() => { renderAdmView(); const n = document.getElementById('encSearchInput'); if (n) { n.focus(); n.setSelectionRange(n.value.length, n.value.length); } }, 350); });
+  container.querySelectorAll('[data-enc-status]').forEach(sel => sel.addEventListener('change', () => {
+    const e = ENCOMENDAS[Number(sel.dataset.encStatus)];
+    if (!e) return;
+    const old = (ENC_STATUS[e.status] || {}).lbl || e.status;
+    e.status = sel.value;
+    if (!Array.isArray(e.log)) e.log = [];
+    e.log.unshift({ at: nowStamp(), by: opName(), msg: `Status: ${old} → ${ENC_STATUS[sel.value].lbl}` });
+    saveEncomendas();
+    renderAdmView();
+    showToast(`Encomenda ${e.code}: ${ENC_STATUS[sel.value].lbl}`);
+  }));
+  container.querySelectorAll('[data-enc-del]').forEach(b => b.addEventListener('click', () => {
+    const e = ENCOMENDAS[Number(b.dataset.encDel)];
+    if (!e || !confirm(`Excluir a encomenda ${e.code}?`)) return;
+    ENCOMENDAS.splice(Number(b.dataset.encDel), 1);
+    saveEncomendas();
+    renderAdmView();
+    showToast('Encomenda excluída.');
+  }));
+  document.getElementById('encAdmForm').addEventListener('submit', (ev) => {
+    ev.preventDefault();
+    const product = document.getElementById('eaProduct').value.trim();
+    const name = document.getElementById('eaName').value.trim();
+    const phone = document.getElementById('eaPhone').value.trim();
+    const qty = Math.max(1, parseInt(document.getElementById('eaQty').value, 10) || 1);
+    if (!product || !name || !phone) return showToast('Preencha todos os campos.');
+    ENCOMENDAS.unshift({
+      code: genEncCode(), createdAt: new Date().toISOString(),
+      date: new Date().toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' }),
+      product, qty, name, phone, status: 'nova', source: `ADM (${opName()})`,
+      log: [{ at: nowStamp(), by: opName(), msg: 'Encomenda registrada manualmente' }]
+    });
+    saveEncomendas();
+    renderAdmView();
+    showToast('Encomenda registrada!');
+  });
+  document.getElementById('encExportBtn').addEventListener('click', () => {
+    const header = ['Código', 'Data', 'Produto', 'Quantidade', 'Cliente', 'WhatsApp', 'Status', 'Origem'];
+    const rows = ENCOMENDAS.map(e => [e.code, e.date, e.product, e.qty, e.name, e.phone, (ENC_STATUS[e.status] || {}).lbl || e.status, e.source || 'Site']);
+    accDownloadCSV(`importuai-encomendas-${ymd(new Date())}.csv`, header, rows);
+  });
+}
+
+/* ---------- Contabilidade: helpers ---------- */
+function ymd(d) { const z = n => String(n).padStart(2, '0'); return `${d.getFullYear()}-${z(d.getMonth() + 1)}-${z(d.getDate())}`; }
+function brDate(s) { const [y, m, d] = String(s).split('-'); return d ? `${d}/${m}/${y}` : s; }
+function accPreset(p) {
+  const now = new Date();
+  let f = new Date(now.getFullYear(), now.getMonth(), 1), t = new Date(now);
+  if (p === 'lastmonth') { f = new Date(now.getFullYear(), now.getMonth() - 1, 1); t = new Date(now.getFullYear(), now.getMonth(), 0); }
+  else if (p === '30d') { f = new Date(now.getTime() - 29 * 86400000); }
+  else if (p === 'year') { f = new Date(now.getFullYear(), 0, 1); }
+  else if (p === 'all') { f = new Date(2020, 0, 1); }
+  return { preset: p, from: ymd(f), to: ymd(t) };
+}
+function accInRange(ts) {
+  const f = new Date(accRange.from + 'T00:00:00').getTime();
+  const t = new Date(accRange.to + 'T23:59:59').getTime();
+  return ts >= f && ts <= t;
+}
+function expTs(e) { const t = new Date((e.date || '') + 'T12:00:00').getTime(); return isNaN(t) ? Date.now() : t; }
+function orderRate(o) { return Number(o.usdRate || STORE.settings.usdRate || 5.70); }
+function isPaidStage(o) { return ['estoque', 'pronto', 'entregue'].includes(o.stage); }
+function itemCost(i) {
+  if (typeof i.cost === 'number' && i.cost > 0) return i.cost;
+  const p = STORE.products.find(x => x.id === i.id);
+  if (!p || !(Number(p.cost) > 0)) return null;
+  const sz = (p.sizes || []).find(s => s.label === i.size);
+  return Number(p.cost) * (sz ? Number(sz.mult) || 1 : 1);
+}
+function expBRL(e) { return e.currency === 'USD' ? Number(e.amount || 0) * Number(e.rate || STORE.settings.usdRate || 5.70) : Number(e.amount || 0); }
+function num2(v) { return Number(v || 0).toFixed(2).replace('.', ','); }
+function accDownloadCSV(filename, header, rows) {
+  const esc = (v) => `"${String(v == null ? '' : v).replace(/"/g, '""').replace(/\r?\n/g, ' ')}"`;
+  const csv = '\uFEFF' + [header.map(esc).join(';'), ...rows.map(r => r.map(esc).join(';'))].join('\r\n');
+  const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = filename;
+  a.click();
+  showToast('Planilha baixada (abre no Excel)!');
+}
+const EXP_CATS = ['Aluguel', 'Salários / Comissões', 'Fornecedor / Frete', 'Marketing / Anúncios', 'Taxas bancárias / Cripto', 'Impostos e taxas', 'Embalagens', 'Energia / Internet', 'Outros'];
+
+function computeAccounting() {
+  ORDERS.forEach(normalizeOrder);
+  const ivaRate = Number(STORE.settings.ivaRate == null ? 10 : STORE.settings.ivaRate);
+  const ords = ORDERS.filter(o => accInRange(getOrderTimestamp(o)));
+  const paid = ords.filter(isPaidStage).sort((a, b) => getOrderTimestamp(a) - getOrderTimestamp(b));
+  const waiting = ords.filter(o => o.stage === 'financeiro');
+  const refused = ords.filter(o => o.stage === 'pendencia');
+  const sum = (arr, f) => arr.reduce((a, x) => a + f(x), 0);
+  const gross = sum(paid, o => Number(o.total || 0));
+  const grossUsd = sum(paid, o => Number(o.total || 0) / orderRate(o));
+  const pixList = paid.filter(o => String(o.payment).includes('PIX'));
+  const usdtList = paid.filter(o => String(o.payment).includes('USDT'));
+  const pix = sum(pixList, o => Number(o.total || 0));
+  const usdtBrl = sum(usdtList, o => Number(o.total || 0));
+  const usdtUsd = sum(usdtList, o => Number(o.total || 0) / orderRate(o));
+  const iva = ivaRate > 0 ? gross * ivaRate / (100 + ivaRate) : 0;
+  const netRevenue = gross - iva;
+  let cmv = 0, missingCost = 0, units = 0;
+  const byProduct = {};
+  const saleLines = [];
+  paid.forEach(o => (o.items || []).forEach(i => {
+    const qty = Number(i.qty || 0);
+    const rev = Number(i.price || 0) * qty;
+    const c = itemCost(i);
+    units += qty;
+    if (c == null) missingCost++; else cmv += c * qty;
+    const k = `${i.name} (${i.size || '-'})`;
+    if (!byProduct[k]) byProduct[k] = { name: k, qty: 0, rev: 0, cost: 0, noCost: false };
+    byProduct[k].qty += qty; byProduct[k].rev += rev;
+    if (c == null) byProduct[k].noCost = true; else byProduct[k].cost += c * qty;
+    saleLines.push({ o, i, qty, rev, c });
+  }));
+  const grossProfit = netRevenue - cmv;
+  const exps = DESPESAS.filter(e => accInRange(expTs(e))).sort((a, b) => expTs(a) - expTs(b));
+  const expTotal = sum(exps, expBRL);
+  const expByCat = {};
+  exps.forEach(e => { expByCat[e.category || 'Outros'] = (expByCat[e.category || 'Outros'] || 0) + expBRL(e); });
+  const result = grossProfit - expTotal;
+  const byDay = {};
+  paid.forEach(o => {
+    const d = ymd(new Date(getOrderTimestamp(o)));
+    if (!byDay[d]) byDay[d] = { d, n: 0, pix: 0, usdt: 0, usdtUsd: 0, total: 0 };
+    byDay[d].n++; byDay[d].total += Number(o.total || 0);
+    if (String(o.payment).includes('USDT')) { byDay[d].usdt += Number(o.total || 0); byDay[d].usdtUsd += Number(o.total || 0) / orderRate(o); }
+    else byDay[d].pix += Number(o.total || 0);
+  });
+  const ledger = [
+    ...paid.map(o => ({ ts: getOrderTimestamp(o), type: 'Entrada', docRef: o.code, desc: `Venda — ${o.customer}`, cat: 'Venda de mercadorias', method: o.payment, inBRL: Number(o.total || 0), outBRL: 0, rate: orderRate(o) })),
+    ...exps.map(e => ({ ts: expTs(e), type: 'Saída', docRef: e.code, desc: e.desc, cat: e.category, method: e.method, inBRL: 0, outBRL: expBRL(e), rate: Number(e.rate || STORE.settings.usdRate || 5.70) }))
+  ].sort((a, b) => a.ts - b.ts);
+  let bal = 0; ledger.forEach(l => { bal += l.inBRL - l.outBRL; l.balance = bal; });
+  return {
+    ivaRate, ords, paid, waiting, refused, gross, grossUsd, pix, pixList, usdtBrl, usdtUsd, usdtList, iva, netRevenue,
+    cmv, missingCost, units, grossProfit, exps, expTotal, expByCat, result, byDay: Object.values(byDay).sort((a, b) => a.d.localeCompare(b.d)),
+    byProduct: Object.values(byProduct).sort((a, b) => b.rev - a.rev), ledger, saleLines,
+    waitingTotal: sum(waiting, o => Number(o.total || 0)), refusedTotal: sum(refused, o => Number(o.total || 0)),
+    ticket: paid.length ? gross / paid.length : 0
+  };
+}
+
+function monthlyClosing() {
+  const now = new Date();
+  const out = [];
+  const saved = accRange;
+  for (let k = 11; k >= 0; k--) {
+    const f = new Date(now.getFullYear(), now.getMonth() - k, 1);
+    const t = new Date(now.getFullYear(), now.getMonth() - k + 1, 0);
+    accRange = { preset: 'custom', from: ymd(f), to: ymd(t) };
+    const a = computeAccounting();
+    if (a.paid.length || a.exps.length) out.push({ lbl: f.toLocaleDateString('pt-BR', { month: 'long', year: 'numeric' }), a });
+  }
+  accRange = saved;
+  return out;
+}
+
+/* ---------- ADM: Contabilidade ---------- */
+function renderAccountingTab(container) {
+  updateAdmOperatorBadge();
+  if (!accRange) accRange = accPreset('month');
+  const A = computeAccounting();
+  const rate = Number(STORE.settings.usdRate || 5.70);
+  const usd = (brl) => `US$ ${num2(brl / rate)}`;
+  const pct = (v) => (A.netRevenue > 0 ? ((v / A.netRevenue) * 100).toFixed(1).replace('.', ',') + '%' : '—');
+  const months = monthlyClosing();
+  const row = (lbl, val, help, cls = '') => `
+    <tr class="${cls}"><td><strong>${lbl}</strong><div class="acc-help">${help}</div></td><td class="acc-num">${fmtBRL(val)}</td><td class="acc-num acc-muted">${usd(val)}</td><td class="acc-num acc-muted">${pct(val)}</td></tr>`;
+
+  container.innerHTML = `
+    <div class="adm-header">
+      <div>
+        <h2 class="adm-title">📒 Contabilidade</h2>
+        <p class="adm-sub">Tudo organizado para o contador: vendas, recebimentos, custos, despesas, livro caixa e fechamento mensal — com cada número explicado.</p>
+      </div>
+    </div>
+
+    <div class="adm-panel acc-range-panel">
+      <div class="acc-presets">
+        ${[['month', 'Este mês'], ['lastmonth', 'Mês passado'], ['30d', 'Últimos 30 dias'], ['year', 'Este ano'], ['all', 'Tudo']].map(([k, l]) => `<button type="button" class="ord-stage-tab ${accRange.preset === k ? 'active' : ''}" data-acc-preset="${k}">${l}</button>`).join('')}
+      </div>
+      <div class="acc-range-inputs">
+        <label>De <input type="date" class="field-input" id="accFrom" value="${accRange.from}" /></label>
+        <label>Até <input type="date" class="field-input" id="accTo" value="${accRange.to}" /></label>
+        <label title="Alíquota usada para estimar o IVA incluso no preço">IVA % <input type="number" min="0" max="30" step="0.5" class="field-input acc-iva" id="accIva" value="${A.ivaRate}" /></label>
+      </div>
+      <div class="acc-export-row acc-export-row--wrap">
+        <button type="button" class="acc-exp-btn acc-exp-btn--gold" id="accPdfBtn">🖨️ Relatório do Contador (PDF)</button>
+        <button type="button" class="acc-exp-btn" id="accLedgerCsv">📊 Livro Caixa (Excel)</button>
+        <button type="button" class="acc-exp-btn" id="accSalesCsv">📊 Vendas por item (Excel)</button>
+        <button type="button" class="acc-exp-btn" id="accExpCsv">📊 Despesas (Excel)</button>
+        <button type="button" class="acc-exp-btn" id="accJsonBtn">💾 Pacote completo (JSON)</button>
+      </div>
+    </div>
+
+    ${A.missingCost ? `<div class="acc-alert">⚠️ <strong>${A.missingCost} item(ns) vendido(s) sem custo cadastrado.</strong> O CMV e o lucro ficam incompletos. Cadastre o <strong>Custo unitário</strong> em Produtos → Editar.</div>` : ''}
+    ${A.waiting.length ? `<div class="acc-alert acc-alert--info">⏳ <strong>${A.waiting.length} pedido(s) aguardando o Financeiro</strong> (${fmtBRL(A.waitingTotal)}). Só entram na receita depois que o pagamento for confirmado.</div>` : ''}
+
+    <div class="acc-summary-grid">
+      <div class="acc-stat acc-stat--dark"><div class="acc-stat-lbl">Receita bruta</div><div class="acc-stat-val">${fmtBRL(A.gross)}</div><div class="acc-stat-sub">${A.paid.length} venda(s) • ${A.units} peça(s)</div></div>
+      <div class="acc-stat"><div class="acc-stat-lbl">Lucro bruto</div><div class="acc-stat-val">${fmtBRL(A.grossProfit)}</div><div class="acc-stat-sub">Margem ${pct(A.grossProfit)}</div></div>
+      <div class="acc-stat"><div class="acc-stat-lbl">Despesas</div><div class="acc-stat-val">${fmtBRL(A.expTotal)}</div><div class="acc-stat-sub">${A.exps.length} lançamento(s)</div></div>
+      <div class="acc-stat ${A.result >= 0 ? 'acc-stat--pos' : 'acc-stat--neg'}"><div class="acc-stat-lbl">Resultado do período</div><div class="acc-stat-val">${fmtBRL(A.result)}</div><div class="acc-stat-sub">${usd(A.result)}</div></div>
+    </div>
+
+    <div class="adm-panel">
+      <h3 class="acc-h3">1. DRE simplificada <span>(Demonstração do Resultado • ${brDate(accRange.from)} a ${brDate(accRange.to)})</span></h3>
+      <div class="adm-table-wrap"><table class="adm-table acc-table">
+        <thead><tr><th>Conta</th><th class="acc-num">R$</th><th class="acc-num">US$ (ref.)</th><th class="acc-num">% Rec. líq.</th></tr></thead>
+        <tbody>
+          ${row('Receita bruta de vendas', A.gross, 'Soma dos pedidos com pagamento <strong>confirmado pelo Financeiro</strong> (etapas Estoque, Balcão e Finalizados), pela data do pedido.')}
+          ${row(`(−) IVA incluso estimado (${String(A.ivaRate).replace('.', ',')}%)`, -A.iva, `Imposto embutido no preço: Receita × ${A.ivaRate} ÷ (100 + ${A.ivaRate}). Estimativa — confirme a alíquota/regime com o contador.`)}
+          ${row('(=) Receita líquida', A.netRevenue, 'Receita bruta menos o IVA incluso.', 'acc-subtotal')}
+          ${row('(−) CMV — Custo das mercadorias vendidas', -A.cmv, 'Custo unitário cadastrado de cada produto × quantidade vendida (valor fixado no momento da venda).')}
+          ${row('(=) Lucro bruto', A.grossProfit, 'Quanto sobra das vendas depois de pagar a mercadoria e o imposto.', 'acc-subtotal')}
+          ${row('(−) Despesas operacionais', -A.expTotal, 'Lançamentos da seção 5 (aluguel, salários, frete, taxas etc.). Compras de estoque não entram aqui — já estão no CMV.')}
+          ${row('(=) Resultado líquido do período', A.result, 'Lucro (ou prejuízo) final do período selecionado.', 'acc-total')}
+        </tbody>
+      </table></div>
+    </div>
+
+    <div class="adm-panel">
+      <h3 class="acc-h3">2. Recebimentos por forma de pagamento</h3>
+      <div class="adm-table-wrap"><table class="adm-table acc-table">
+        <thead><tr><th>Forma</th><th class="acc-num">Vendas</th><th class="acc-num">Valor R$</th><th class="acc-num">Valor US$</th><th class="acc-num">% do total</th></tr></thead>
+        <tbody>
+          <tr><td><strong>PIX (Reais)</strong><div class="acc-help">Recebido em conta brasileira, em R$.</div></td><td class="acc-num">${A.pixList.length}</td><td class="acc-num">${fmtBRL(A.pix)}</td><td class="acc-num acc-muted">${usd(A.pix)}</td><td class="acc-num">${A.gross ? ((A.pix / A.gross) * 100).toFixed(1).replace('.', ',') : '0,0'}%</td></tr>
+          <tr><td><strong>Dólar USDT (TRC-20)</strong><div class="acc-help">Recebido em carteira cripto. US$ calculado pela cotação do dia de cada pedido.</div></td><td class="acc-num">${A.usdtList.length}</td><td class="acc-num">${fmtBRL(A.usdtBrl)}</td><td class="acc-num"><strong>US$ ${num2(A.usdtUsd)}</strong></td><td class="acc-num">${A.gross ? ((A.usdtBrl / A.gross) * 100).toFixed(1).replace('.', ',') : '0,0'}%</td></tr>
+          <tr class="acc-total"><td><strong>Total recebido</strong></td><td class="acc-num">${A.paid.length}</td><td class="acc-num">${fmtBRL(A.gross)}</td><td class="acc-num">US$ ${num2(A.grossUsd)}</td><td class="acc-num">100%</td></tr>
+        </tbody>
+      </table></div>
+      <div class="acc-mini-grid">
+        <div><span>Ticket médio</span><strong>${fmtBRL(A.ticket)}</strong></div>
+        <div><span>A receber (aguard. Financeiro)</span><strong>${fmtBRL(A.waitingTotal)}</strong></div>
+        <div><span>Recusados / Pendências</span><strong>${A.refused.length} • ${fmtBRL(A.refusedTotal)}</strong></div>
+        <div><span>Cotação atual</span><strong>US$ 1 = ${fmtBRL(rate)}</strong></div>
+      </div>
+    </div>
+
+    <div class="adm-panel">
+      <h3 class="acc-h3">3. Vendas por dia</h3>
+      <div class="adm-table-wrap"><table class="adm-table acc-table">
+        <thead><tr><th>Data</th><th class="acc-num">Vendas</th><th class="acc-num">PIX R$</th><th class="acc-num">USDT R$</th><th class="acc-num">USDT US$</th><th class="acc-num">Total R$</th></tr></thead>
+        <tbody>${A.byDay.length ? A.byDay.map(d => `<tr><td>${brDate(d.d)}</td><td class="acc-num">${d.n}</td><td class="acc-num">${fmtBRL(d.pix)}</td><td class="acc-num">${fmtBRL(d.usdt)}</td><td class="acc-num">US$ ${num2(d.usdtUsd)}</td><td class="acc-num"><strong>${fmtBRL(d.total)}</strong></td></tr>`).join('') : '<tr><td colspan="6" class="acc-empty">Sem vendas confirmadas no período.</td></tr>'}</tbody>
+      </table></div>
+    </div>
+
+    <div class="adm-panel">
+      <h3 class="acc-h3">4. Vendas e margem por produto</h3>
+      <div class="adm-table-wrap"><table class="adm-table acc-table">
+        <thead><tr><th>Produto</th><th class="acc-num">Qtd.</th><th class="acc-num">Receita</th><th class="acc-num">Custo</th><th class="acc-num">Margem</th></tr></thead>
+        <tbody>${A.byProduct.length ? A.byProduct.map(p => `<tr><td>${accEsc(p.name)}</td><td class="acc-num">${p.qty}</td><td class="acc-num">${fmtBRL(p.rev)}</td><td class="acc-num">${p.noCost ? '<span class="acc-warn">sem custo</span>' : fmtBRL(p.cost)}</td><td class="acc-num">${p.noCost ? '—' : `${fmtBRL(p.rev - p.cost)} <span class="acc-muted">(${p.rev ? (((p.rev - p.cost) / p.rev) * 100).toFixed(0) : 0}%)</span>`}</td></tr>`).join('') : '<tr><td colspan="5" class="acc-empty">Sem vendas confirmadas no período.</td></tr>'}</tbody>
+      </table></div>
+    </div>
+
+    <div class="adm-panel">
+      <h3 class="acc-h3">5. Despesas do período <span>(saídas de caixa)</span></h3>
+      <form id="accExpForm" class="acc-exp-form">
+        <div><label class="field-label">Data *</label><input type="date" class="field-input" id="exDate" value="${ymd(new Date())}" required /></div>
+        <div class="acc-span2"><label class="field-label">Descrição *</label><input class="field-input" id="exDesc" placeholder="Ex: Aluguel da loja — dezembro" required maxlength="140" /></div>
+        <div><label class="field-label">Categoria</label><select class="field-select" id="exCat">${EXP_CATS.map(c => `<option>${c}</option>`).join('')}</select></div>
+        <div><label class="field-label">Valor *</label><input type="number" step="0.01" min="0" class="field-input" id="exAmount" required /></div>
+        <div><label class="field-label">Moeda</label><select class="field-select" id="exCur"><option value="BRL">R$ (Reais)</option><option value="USD">US$ (Dólar / USDT)</option></select></div>
+        <div><label class="field-label">Pago via</label><select class="field-select" id="exMethod"><option>PIX</option><option>USDT</option><option>Dinheiro</option><option>Transferência</option><option>Cartão</option></select></div>
+        <div class="acc-span2"><label class="field-label">Nº nota / observação</label><input class="field-input" id="exNote" maxlength="140" placeholder="Opcional" /></div>
+        <button type="submit" class="btn-gold-solid acc-exp-submit">＋ Lançar despesa</button>
+      </form>
+      <div class="adm-table-wrap"><table class="adm-table acc-table">
+        <thead><tr><th>Data</th><th>Descrição</th><th>Categoria</th><th>Via</th><th class="acc-num">Valor</th><th class="acc-num">Em R$</th><th>Lançado por</th><th></th></tr></thead>
+        <tbody>${A.exps.length ? A.exps.map(e => `<tr><td>${brDate(e.date)}</td><td>${accEsc(e.desc)}${e.note ? `<div class="acc-help">${accEsc(e.note)}</div>` : ''}</td><td>${accEsc(e.category)}</td><td>${accEsc(e.method)}</td><td class="acc-num">${e.currency === 'USD' ? `US$ ${num2(e.amount)}` : fmtBRL(e.amount)}</td><td class="acc-num"><strong>${fmtBRL(expBRL(e))}</strong></td><td class="acc-muted">${accEsc(e.by || '-')}</td><td><button type="button" class="adm-action-btn adm-action-btn--danger" data-exp-del="${accEsc(e.code)}">Excluir</button></td></tr>`).join('') : '<tr><td colspan="8" class="acc-empty">Nenhuma despesa lançada no período.</td></tr>'}</tbody>
+      </table></div>
+      ${Object.keys(A.expByCat).length ? `<div class="acc-mini-grid">${Object.entries(A.expByCat).map(([c, v]) => `<div><span>${accEsc(c)}</span><strong>${fmtBRL(v)}</strong></div>`).join('')}</div>` : ''}
+    </div>
+
+    <div class="adm-panel">
+      <h3 class="acc-h3">6. Livro caixa <span>(entradas e saídas em ordem cronológica)</span></h3>
+      <div class="adm-table-wrap acc-scroll"><table class="adm-table acc-table">
+        <thead><tr><th>Data</th><th>Doc.</th><th>Histórico</th><th>Forma</th><th class="acc-num">Entrada</th><th class="acc-num">Saída</th><th class="acc-num">Saldo</th></tr></thead>
+        <tbody>${A.ledger.length ? A.ledger.map(l => `<tr><td>${new Date(l.ts).toLocaleDateString('pt-BR')}</td><td>${accEsc(l.docRef)}</td><td>${accEsc(l.desc)}<div class="acc-help">${accEsc(l.cat)}</div></td><td>${accEsc(l.method)}</td><td class="acc-num acc-in">${l.inBRL ? fmtBRL(l.inBRL) : ''}</td><td class="acc-num acc-out">${l.outBRL ? fmtBRL(l.outBRL) : ''}</td><td class="acc-num"><strong>${fmtBRL(l.balance)}</strong></td></tr>`).join('') : '<tr><td colspan="7" class="acc-empty">Sem movimentações no período.</td></tr>'}</tbody>
+      </table></div>
+    </div>
+
+    <div class="adm-panel">
+      <h3 class="acc-h3">7. Fechamento mensal <span>(últimos 12 meses com movimento)</span></h3>
+      <div class="adm-table-wrap"><table class="adm-table acc-table">
+        <thead><tr><th>Mês</th><th class="acc-num">Vendas</th><th class="acc-num">Receita bruta</th><th class="acc-num">IVA est.</th><th class="acc-num">CMV</th><th class="acc-num">Despesas</th><th class="acc-num">Resultado</th></tr></thead>
+        <tbody>${months.length ? months.map(m => `<tr><td style="text-transform:capitalize;">${m.lbl}</td><td class="acc-num">${m.a.paid.length}</td><td class="acc-num">${fmtBRL(m.a.gross)}</td><td class="acc-num">${fmtBRL(m.a.iva)}</td><td class="acc-num">${fmtBRL(m.a.cmv)}</td><td class="acc-num">${fmtBRL(m.a.expTotal)}</td><td class="acc-num"><strong class="${m.a.result >= 0 ? 'acc-in' : 'acc-out'}">${fmtBRL(m.a.result)}</strong></td></tr>`).join('') : '<tr><td colspan="7" class="acc-empty">Ainda sem movimento.</td></tr>'}</tbody>
+      </table></div>
+    </div>
+
+    <div class="adm-panel acc-notes">
+      <h3 class="acc-h3">8. Notas para o contador <span>(critérios usados)</span></h3>
+      <ol>
+        <li><strong>Regime de caixa:</strong> a venda só entra quando o Financeiro confirma o pagamento. Pedidos "Aguardando Financeiro" aparecem como <em>a receber</em>; recusados/pendências não entram.</li>
+        <li><strong>Data:</strong> usa a data/hora em que o cliente fez o pedido no site.</li>
+        <li><strong>Moeda:</strong> valores base em R$. O equivalente em US$ usa a cotação gravada no dia de cada pedido (fonte: precosnoparaguai.com.br/cambio). USDT é tratado como US$ 1:1.</li>
+        <li><strong>IVA:</strong> estimado como imposto já incluso no preço, com a alíquota informada acima (padrão 10%). Ajuste ou zere conforme o regime da empresa.</li>
+        <li><strong>CMV:</strong> custo unitário cadastrado em cada produto, gravado no momento da venda (mudar o custo depois não altera vendas antigas).</li>
+        <li><strong>Despesas:</strong> lançadas manualmente pela equipe, com responsável e data. Despesas em US$ são convertidas pela cotação do dia do lançamento.</li>
+        <li><strong>Rastreabilidade:</strong> cada pedido tem código único (#IU-...), comprovante anexado e histórico de quem confirmou, separou e entregou (aba Pedidos &amp; Fluxo).</li>
+      </ol>
+    </div>
+  `;
+
+  container.querySelectorAll('[data-acc-preset]').forEach(b => b.addEventListener('click', () => { accRange = accPreset(b.dataset.accPreset); renderAdmView(); }));
+  const onRange = () => {
+    const f = document.getElementById('accFrom').value, t = document.getElementById('accTo').value;
+    if (f && t && f <= t) { accRange = { preset: 'custom', from: f, to: t }; renderAdmView(); }
+  };
+  document.getElementById('accFrom').addEventListener('change', onRange);
+  document.getElementById('accTo').addEventListener('change', onRange);
+  document.getElementById('accIva').addEventListener('change', (e) => {
+    const v = Math.max(0, Math.min(30, parseFloat(e.target.value) || 0));
+    STORE.settings.ivaRate = v; saveStore(); renderAdmView(); showToast(`Alíquota de IVA: ${v}%`);
+  });
+  document.getElementById('accExpForm').addEventListener('submit', (ev) => {
+    ev.preventDefault();
+    const amount = parseFloat(document.getElementById('exAmount').value);
+    const desc = document.getElementById('exDesc').value.trim();
+    const date = document.getElementById('exDate').value;
+    if (!desc || !date || !(amount > 0)) return showToast('Preencha data, descrição e valor.');
+    DESPESAS.push({
+      code: `#DP-${String(Date.now()).slice(-6)}`, date, desc,
+      category: document.getElementById('exCat').value,
+      amount, currency: document.getElementById('exCur').value,
+      rate: Number(STORE.settings.usdRate || 5.70),
+      method: document.getElementById('exMethod').value,
+      note: document.getElementById('exNote').value.trim(),
+      by: opName(), at: nowStamp()
+    });
+    saveDespesas(); renderAdmView(); showToast('Despesa lançada!');
+  });
+  container.querySelectorAll('[data-exp-del]').forEach(b => b.addEventListener('click', () => {
+    const i = DESPESAS.findIndex(e => e.code === b.dataset.expDel);
+    if (i < 0 || !confirm(`Excluir a despesa "${DESPESAS[i].desc}"?`)) return;
+    DESPESAS.splice(i, 1); saveDespesas(); renderAdmView(); showToast('Despesa excluída.');
+  }));
+  const stamp = `${accRange.from}_a_${accRange.to}`;
+  document.getElementById('accLedgerCsv').addEventListener('click', () => {
+    accDownloadCSV(`importuai-livro-caixa-${stamp}.csv`,
+      ['Data', 'Tipo', 'Documento', 'Histórico', 'Categoria', 'Forma', 'Entrada (R$)', 'Saída (R$)', 'Saldo (R$)', 'Cotação US$', 'Valor (US$)'],
+      A.ledger.map(l => [new Date(l.ts).toLocaleDateString('pt-BR'), l.type, l.docRef, l.desc, l.cat, l.method, l.inBRL ? num2(l.inBRL) : '', l.outBRL ? num2(l.outBRL) : '', num2(l.balance), num2(l.rate), num2((l.inBRL || l.outBRL) / l.rate)]));
+  });
+  document.getElementById('accSalesCsv').addEventListener('click', () => {
+    accDownloadCSV(`importuai-vendas-por-item-${stamp}.csv`,
+      ['Data', 'Pedido', 'Cliente', 'Documento', 'Produto', 'Volume', 'Qtd', 'Preço unit. (R$)', 'Total (R$)', 'Custo unit. (R$)', 'Custo total (R$)', 'Margem (R$)', 'Pagamento', 'Cotação US$', 'Total (US$)', 'Confirmado por'],
+      A.saleLines.map(s => [new Date(getOrderTimestamp(s.o)).toLocaleDateString('pt-BR'), s.o.code, s.o.customer, s.o.doc || '', s.i.name, s.i.size || '', s.qty, num2(s.i.price), num2(s.rev), s.c == null ? 'sem custo' : num2(s.c), s.c == null ? '' : num2(s.c * s.qty), s.c == null ? '' : num2(s.rev - s.c * s.qty), s.o.payment, num2(orderRate(s.o)), num2(s.rev / orderRate(s.o)), s.o.paymentConfirmedBy || '']));
+  });
+  document.getElementById('accExpCsv').addEventListener('click', () => {
+    accDownloadCSV(`importuai-despesas-${stamp}.csv`,
+      ['Código', 'Data', 'Descrição', 'Categoria', 'Valor', 'Moeda', 'Cotação', 'Valor (R$)', 'Pago via', 'Nota / Obs.', 'Lançado por', 'Lançado em'],
+      A.exps.map(e => [e.code, brDate(e.date), e.desc, e.category, num2(e.amount), e.currency, num2(e.rate), num2(expBRL(e)), e.method, e.note || '', e.by || '', e.at || '']));
+  });
+  document.getElementById('accJsonBtn').addEventListener('click', () => {
+    const blob = new Blob([JSON.stringify({ periodo: accRange, geradoEm: new Date().toISOString(), pedidos: A.ords.map(o => ({ ...o, receiptData: undefined })), despesas: A.exps, encomendas: ENCOMENDAS }, null, 2)], { type: 'application/json' });
+    const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = `importuai-contabil-${stamp}.json`; a.click();
+    showToast('Pacote contábil (JSON) baixado!');
+  });
+  document.getElementById('accPdfBtn').addEventListener('click', () => accPrintReport(A, months));
+}
+
+function accPrintReport(A, months) {
+  const win = window.open('', '_blank', 'width=960,height=720');
+  if (!win) return showToast('Permita pop-ups para gerar o PDF.');
+  const rate = Number(STORE.settings.usdRate || 5.70);
+  const pct = (v) => (A.netRevenue > 0 ? ((v / A.netRevenue) * 100).toFixed(1).replace('.', ',') + '%' : '—');
+  const tr = (cells, cls = '') => `<tr class="${cls}">${cells.map((c, i) => `<td${i ? ' class="n"' : ''}>${c}</td>`).join('')}</tr>`;
+  win.document.write(`<!DOCTYPE html><html><head><meta charset="utf-8"><title>Relatório do Contador — Import Uai — ${brDate(accRange.from)} a ${brDate(accRange.to)}</title>
+  <style>body{font-family:Arial,sans-serif;color:#111;padding:24px;font-size:11.5px}h1{font-size:19px;margin:0}h2{font-size:13.5px;margin:22px 0 6px;border-bottom:2px solid #C89B3C;padding-bottom:4px}p{margin:2px 0 10px;color:#555}table{width:100%;border-collapse:collapse;margin-bottom:6px}th,td{border:1px solid #ddd;padding:5px 6px;text-align:left;vertical-align:top}th{background:#f3f4f6;font-size:10.5px;text-transform:uppercase}.n{text-align:right;white-space:nowrap}.sub td{background:#fafafa;font-weight:bold}.tot td{background:#111;color:#fff;font-weight:bold}.help{color:#666;font-size:10px}ol li{margin-bottom:4px}.sign{display:flex;gap:40px;margin-top:40px}.sign div{flex:1;border-top:1px solid #111;padding-top:4px;text-align:center}</style></head><body>
+  <h1>IMPORT UAI — Relatório do Contador</h1>
+  <p>Período: <strong>${brDate(accRange.from)} a ${brDate(accRange.to)}</strong> • Gerado em ${new Date().toLocaleString('pt-BR')} • Cotação atual: US$ 1 = ${fmtBRL(rate)} • Ciudad del Este, PY</p>
+  <h2>1. DRE simplificada</h2>
+  <table><thead><tr><th>Conta</th><th class="n">R$</th><th class="n">US$ (ref.)</th><th class="n">% Rec. líq.</th></tr></thead><tbody>
+  ${tr(['Receita bruta de vendas<div class="help">Pedidos com pagamento confirmado</div>', fmtBRL(A.gross), 'US$ ' + num2(A.grossUsd), pct(A.gross)])}
+  ${tr([`(−) IVA incluso estimado (${A.ivaRate}%)`, fmtBRL(-A.iva), 'US$ ' + num2(-A.iva / rate), pct(-A.iva)])}
+  ${tr(['(=) Receita líquida', fmtBRL(A.netRevenue), 'US$ ' + num2(A.netRevenue / rate), '100%'], 'sub')}
+  ${tr(['(−) CMV — custo das mercadorias vendidas' + (A.missingCost ? `<div class="help">Atenção: ${A.missingCost} item(ns) sem custo cadastrado</div>` : ''), fmtBRL(-A.cmv), 'US$ ' + num2(-A.cmv / rate), pct(-A.cmv)])}
+  ${tr(['(=) Lucro bruto', fmtBRL(A.grossProfit), 'US$ ' + num2(A.grossProfit / rate), pct(A.grossProfit)], 'sub')}
+  ${tr(['(−) Despesas operacionais', fmtBRL(-A.expTotal), 'US$ ' + num2(-A.expTotal / rate), pct(-A.expTotal)])}
+  ${tr(['(=) Resultado líquido do período', fmtBRL(A.result), 'US$ ' + num2(A.result / rate), pct(A.result)], 'tot')}
+  </tbody></table>
+  <h2>2. Recebimentos por forma de pagamento</h2>
+  <table><thead><tr><th>Forma</th><th class="n">Vendas</th><th class="n">R$</th><th class="n">US$</th></tr></thead><tbody>
+  ${tr(['PIX (Reais)', A.pixList.length, fmtBRL(A.pix), 'US$ ' + num2(A.pix / rate)])}
+  ${tr(['Dólar USDT (TRC-20)', A.usdtList.length, fmtBRL(A.usdtBrl), 'US$ ' + num2(A.usdtUsd)])}
+  ${tr(['Total', A.paid.length, fmtBRL(A.gross), 'US$ ' + num2(A.grossUsd)], 'sub')}
+  </tbody></table>
+  <p>Ticket médio: <strong>${fmtBRL(A.ticket)}</strong> • A receber (aguardando Financeiro): <strong>${fmtBRL(A.waitingTotal)}</strong> (${A.waiting.length}) • Recusados/pendências: <strong>${A.refused.length}</strong></p>
+  <h2>3. Vendas por dia</h2>
+  <table><thead><tr><th>Data</th><th class="n">Vendas</th><th class="n">PIX R$</th><th class="n">USDT R$</th><th class="n">USDT US$</th><th class="n">Total R$</th></tr></thead><tbody>
+  ${A.byDay.map(d => tr([brDate(d.d), d.n, fmtBRL(d.pix), fmtBRL(d.usdt), 'US$ ' + num2(d.usdtUsd), fmtBRL(d.total)])).join('') || '<tr><td colspan="6">Sem vendas.</td></tr>'}
+  </tbody></table>
+  <h2>4. Vendas e margem por produto</h2>
+  <table><thead><tr><th>Produto</th><th class="n">Qtd.</th><th class="n">Receita</th><th class="n">Custo</th><th class="n">Margem</th></tr></thead><tbody>
+  ${A.byProduct.map(p => tr([accEsc(p.name), p.qty, fmtBRL(p.rev), p.noCost ? 'sem custo' : fmtBRL(p.cost), p.noCost ? '—' : fmtBRL(p.rev - p.cost)])).join('') || '<tr><td colspan="5">Sem vendas.</td></tr>'}
+  </tbody></table>
+  <h2>5. Despesas</h2>
+  <table><thead><tr><th>Data</th><th>Descrição</th><th>Categoria</th><th>Via</th><th class="n">Valor</th><th class="n">R$</th><th>Lançado por</th></tr></thead><tbody>
+  ${A.exps.map(e => `<tr><td>${brDate(e.date)}</td><td>${accEsc(e.desc)}${e.note ? `<div class="help">${accEsc(e.note)}</div>` : ''}</td><td>${accEsc(e.category)}</td><td>${accEsc(e.method)}</td><td class="n">${e.currency === 'USD' ? 'US$ ' + num2(e.amount) : fmtBRL(e.amount)}</td><td class="n">${fmtBRL(expBRL(e))}</td><td>${accEsc(e.by || '')}</td></tr>`).join('') || '<tr><td colspan="7">Sem despesas.</td></tr>'}
+  </tbody></table>
+  <h2>6. Livro caixa</h2>
+  <table><thead><tr><th>Data</th><th>Doc.</th><th>Histórico</th><th>Forma</th><th class="n">Entrada</th><th class="n">Saída</th><th class="n">Saldo</th></tr></thead><tbody>
+  ${A.ledger.map(l => `<tr><td>${new Date(l.ts).toLocaleDateString('pt-BR')}</td><td>${accEsc(l.docRef)}</td><td>${accEsc(l.desc)}</td><td>${accEsc(l.method)}</td><td class="n">${l.inBRL ? fmtBRL(l.inBRL) : ''}</td><td class="n">${l.outBRL ? fmtBRL(l.outBRL) : ''}</td><td class="n">${fmtBRL(l.balance)}</td></tr>`).join('') || '<tr><td colspan="7">Sem movimentações.</td></tr>'}
+  </tbody></table>
+  <h2>7. Fechamento mensal (12 meses)</h2>
+  <table><thead><tr><th>Mês</th><th class="n">Vendas</th><th class="n">Receita</th><th class="n">IVA est.</th><th class="n">CMV</th><th class="n">Despesas</th><th class="n">Resultado</th></tr></thead><tbody>
+  ${months.map(m => tr([m.lbl, m.a.paid.length, fmtBRL(m.a.gross), fmtBRL(m.a.iva), fmtBRL(m.a.cmv), fmtBRL(m.a.expTotal), fmtBRL(m.a.result)])).join('') || '<tr><td colspan="7">Sem movimento.</td></tr>'}
+  </tbody></table>
+  <h2>8. Notas e critérios</h2>
+  <ol>
+    <li>Regime de caixa: só entram vendas com pagamento confirmado pelo Financeiro; aguardando = a receber; recusados não entram.</li>
+    <li>Data de referência: data/hora do pedido no site.</li>
+    <li>Base em R$; US$ pela cotação gravada no dia de cada pedido (precosnoparaguai.com.br/cambio). USDT = US$ 1:1.</li>
+    <li>IVA estimado como incluso no preço (alíquota ${A.ivaRate}%). Confirmar regime/alíquota.</li>
+    <li>CMV: custo unitário cadastrado, fixado no momento da venda.</li>
+    <li>Despesas lançadas manualmente com responsável; em US$ convertidas pela cotação do lançamento.</li>
+    <li>Cada pedido possui código único (#IU-...), comprovante e histórico de responsáveis no sistema.</li>
+  </ol>
+  <div class="sign"><div>Responsável — Import Uai</div><div>Contador(a)</div></div>
+  <script>window.onload=function(){window.print();}<\/script>
+  </body></html>`);
+  win.document.close();
+}
+
+/* ============================================
+   v31 — PERFIS DE ACESSO, REPOSIÇÃO, EDITOR DO SITE, PUBLICAR
+   ============================================ */
+const PROFILES = {
+  admin: { lbl: 'ADM (acesso total)', tabs: ['dashboard', 'orders', 'accounting', 'encomendas', 'stock', 'products', 'banners', 'siteeditor', 'team', 'settings', 'backup'] },
+  financeiro: { lbl: 'Financeiro (só visualiza)', tabs: ['orders', 'accounting'] },
+  estoque: { lbl: 'Estoque (separar pedidos)', tabs: ['orders'] },
+  balcao: { lbl: 'Balcão (entregar pedidos)', tabs: ['orders', 'encomendas'] },
+  repositor: { lbl: 'Repositor (entrada / baixa)', tabs: ['stock'] },
+  marketing: { lbl: 'Marketing (banners, fotos e textos)', tabs: ['banners', 'siteeditor'] }
+};
+function profileOf(m) {
+  if (!m) return 'admin';
+  if (m.profile && PROFILES[m.profile]) return m.profile;
+  const r = String(m.role || '').toLowerCase();
+  if (m.id === 'admin' || r.includes('geral') || r.includes('adm')) return 'admin';
+  if (r.includes('financ')) return 'financeiro';
+  if (r.includes('repos')) return 'repositor';
+  if (r.includes('estoq')) return 'estoque';
+  if (r.includes('balc') || r.includes('entreg')) return 'balcao';
+  if (r.includes('market')) return 'marketing';
+  return 'balcao';
+}
+function curProfile() { return admCurrentUser ? (admCurrentUser.profile || 'admin') : 'admin'; }
+function canTab(t) { return PROFILES[curProfile()].tabs.includes(t); }
+function isAdmProfile() { return curProfile() === 'admin'; }
+
+function applyAdmNavPermissions() {
+  document.querySelectorAll('.adm-nav-btn[data-adm-tab]').forEach(b => { b.style.display = canTab(b.dataset.admTab) ? '' : 'none'; });
+}
+
+function restrictOrdersUI(container) {
+  const p = curProfile();
+  if (p === 'admin') return;
+  const keep = {
+    financeiro: ['data-ord-view-rec'],
+    estoque: ['data-ord-pack-ok', 'data-ord-label', 'data-ord-chk', 'data-ord-stock-note', 'data-ord-view-rec'],
+    balcao: ['data-ord-deliver', 'data-ord-label', 'data-ord-recv-name', 'data-ord-recv-doc', 'data-ord-recv-note']
+  }[p] || [];
+  const all = ['data-ord-pay-ok', 'data-ord-pay-rej', 'data-ord-pack-ok', 'data-ord-back-fin', 'data-ord-deliver', 'data-ord-restock', 'data-ord-del', 'data-ord-label', 'data-ord-view-rec'];
+  all.filter(a => !keep.includes(a)).forEach(a => container.querySelectorAll(`[${a}]`).forEach(el => el.remove()));
+  ['data-ord-chk', 'data-ord-stock-note', 'data-ord-recv-name', 'data-ord-recv-doc', 'data-ord-recv-note'].filter(a => !keep.includes(a))
+    .forEach(a => container.querySelectorAll(`[${a}]`).forEach(el => { el.disabled = true; el.readOnly = true; }));
+  container.querySelectorAll('[data-wa-status], a[href*="wa.me"]').forEach(el => { if (p === 'financeiro') el.remove(); });
+  const note = document.createElement('div');
+  note.className = 'acc-alert acc-alert--info';
+  note.innerHTML = { financeiro: '🔒 <strong>Perfil Financeiro:</strong> você só visualiza pedidos, valores e comprovantes. Aprovações e edições são feitas pelo ADM.', estoque: '🔒 <strong>Perfil Estoque:</strong> você só marca os itens e confirma <strong>"Separado"</strong>.', balcao: '🔒 <strong>Perfil Balcão:</strong> você só confirma a <strong>entrega</strong> ao cliente.' }[p] || '';
+  const hdr = container.querySelector('.adm-header');
+  if (hdr && note.innerHTML) hdr.after(note);
+}
+function restrictAccountingUI(container) {
+  if (isAdmProfile()) return;
+  container.querySelector('#accExpForm')?.remove();
+  container.querySelectorAll('[data-exp-del]').forEach(el => el.remove());
+  const iva = container.querySelector('#accIva'); if (iva) iva.disabled = true;
+}
+
+function renderAdmView() {
+  if (!canTab(admTab)) admTab = PROFILES[curProfile()].tabs[0];
+  applyAdmNavPermissions();
+  const container = document.getElementById('admMainContent');
+  if (admTab === 'stock') { document.querySelectorAll('.adm-nav-btn[data-adm-tab]').forEach(b => b.classList.toggle('active', b.dataset.admTab === admTab)); renderStockTab(container); return; }
+  if (admTab === 'siteeditor') { document.querySelectorAll('.adm-nav-btn[data-adm-tab]').forEach(b => b.classList.toggle('active', b.dataset.admTab === admTab)); renderSiteEditorTab(container); return; }
+  renderAdmViewCore();
+  if (admTab === 'orders') restrictOrdersUI(container);
+  if (admTab === 'accounting') restrictAccountingUI(container);
+  if (admTab === 'team') enhanceTeamTab(container);
+  if (canPublish()) injectPublishBar(container);
+}
+
+function enhanceTeamTab(container) {
+  const team = getTeamList();
+  const sub = container.querySelector('.adm-sub');
+  if (sub) sub.innerHTML = 'Cada pessoa entra com o próprio nome e senha. O <strong>perfil</strong> define o que ela pode ver e fazer. Só o ADM acessa esta aba.';
+  container.querySelectorAll('.adm-team-row').forEach((row, i) => {
+    const m = team[i]; if (!m) return;
+    const sel = document.createElement('select');
+    sel.className = 'field-select team-prof-sel';
+    sel.innerHTML = Object.entries(PROFILES).map(([k, v]) => `<option value="${k}" ${profileOf(m) === k ? 'selected' : ''}>${v.lbl}</option>`).join('');
+    if (m.id === 'admin') sel.disabled = true;
+    sel.addEventListener('change', () => { m.profile = sel.value; m.role = PROFILES[sel.value].lbl.split(' (')[0]; saveStore(); showToast(`${m.name}: ${PROFILES[sel.value].lbl}`); renderAdmView(); });
+    row.querySelector('div[style*="display:flex"]')?.prepend(sel);
+  });
+  const roleInput = container.querySelector('#tmRole');
+  if (roleInput) {
+    const sel = document.createElement('select');
+    sel.className = 'field-select'; sel.id = 'tmRole';
+    sel.innerHTML = Object.entries(PROFILES).filter(([k]) => k !== 'admin').map(([k, v]) => `<option value="${v.lbl.split(' (')[0]}" data-prof="${k}">${v.lbl}</option>`).join('');
+    roleInput.replaceWith(sel);
+    const lbl = sel.previousElementSibling; if (lbl) lbl.textContent = 'Perfil de acesso *';
+    const form = container.querySelector('#addTeamForm');
+    form?.addEventListener('submit', () => {
+      setTimeout(() => {
+        const last = team[team.length - 1];
+        if (last && !last.profile) { last.profile = sel.selectedOptions[0]?.dataset.prof || 'balcao'; saveStore(); renderAdmView(); }
+      }, 0);
+    }, true);
+  }
+  const legend = document.createElement('div');
+  legend.className = 'adm-panel perm-legend';
+  legend.innerHTML = `<h3 class="acc-h3">O que cada perfil pode fazer</h3>
+    <ul>
+      <li><strong>ADM:</strong> tudo — pedidos, aprovações, contabilidade, estoque, produtos, banners, textos, equipe, configurações e publicar.</li>
+      <li><strong>Financeiro:</strong> só <em>visualiza</em> pedidos, comprovantes e a contabilidade. Não aprova nem edita nada.</li>
+      <li><strong>Estoque:</strong> só marca os itens e confirma que a mercadoria está <em>separada</em>.</li>
+      <li><strong>Balcão:</strong> só confirma a <em>entrega</em> ao cliente (nome + documento de quem retirou) e atende encomendas.</li>
+      <li><strong>Repositor:</strong> só dá <em>entrada</em> de mercadoria ou <em>baixa</em> no estoque — toda baixa exige motivo e explicação.</li>
+      <li><strong>Marketing:</strong> só banners, fotos e textos da tela principal. Não mexe em estoque, preços ou pedidos.</li>
+    </ul>`;
+  container.appendChild(legend);
+}
+
+/* ---------- Repositor: Entrada / Baixa ---------- */
+const STOCK_LOG_KEY = 'importuai_stock_log_v1';
+let STOCK_LOG = loadJSON(STOCK_LOG_KEY, []);
+let stockSearch = '';
+const BAIXA_MOTIVOS = ['Avaria / quebrado', 'Vencido', 'Amostra / uso interno', 'Venda no balcão (fora do site)', 'Ajuste de inventário (contagem)', 'Devolução ao fornecedor', 'Extravio / furto', 'Outro'];
+function renderStockTab(container) {
+  updateAdmOperatorBadge();
+  const q = stockSearch.trim().toLowerCase();
+  const prods = STORE.products.filter(p => !q || p.name.toLowerCase().includes(q) || p.brand.toLowerCase().includes(q));
+  container.innerHTML = `
+    <div class="adm-header"><div>
+      <h2 class="adm-title">📥 Estoque — Entrada &amp; Baixa</h2>
+      <p class="adm-sub">Dê entrada quando chegar mercadoria. Para tirar do estoque (baixa), é obrigatório informar o <strong>motivo</strong> e <strong>explicar</strong>. Tudo fica registrado com seu nome.</p>
+    </div></div>
+    <div class="ord-toolbar"><input class="field-input ord-search" id="stkSearch" value="${accEsc(stockSearch)}" placeholder="Buscar produto ou marca..." /></div>
+    <div class="adm-panel"><div class="adm-table-wrap"><table class="adm-table acc-table">
+      <thead><tr><th>Produto</th><th class="acc-num">Atual</th><th>Qtd.</th><th>Ação</th></tr></thead>
+      <tbody>${prods.map(p => {
+        const st = getProductStock(p);
+        return `<tr>
+          <td><div style="display:flex;gap:10px;align-items:center;"><img src="${p.img}" alt="" style="width:38px;height:38px;object-fit:cover;border-radius:8px;" /><div><strong>${accEsc(p.name)}</strong><div class="acc-help">${accEsc(p.brand)}</div></div></div></td>
+          <td class="acc-num"><span class="stk-badge ${st <= 0 ? 'stk-zero' : st <= 4 ? 'stk-low' : 'stk-ok'}">${st}</span></td>
+          <td><input type="number" min="1" step="1" value="1" class="field-input stk-qty" data-stk-qty="${p.id}" inputmode="numeric" /></td>
+          <td><div style="display:flex;gap:6px;flex-wrap:wrap;"><button type="button" class="adm-action-btn stk-in" data-stk-in="${p.id}">＋ Entrada</button><button type="button" class="adm-action-btn adm-action-btn--danger" data-stk-out="${p.id}">− Baixa</button></div></td>
+        </tr>`; }).join('') || '<tr><td colspan="4" class="acc-empty">Nenhum produto.</td></tr>'}</tbody>
+    </table></div></div>
+    <div class="adm-panel">
+      <h3 class="acc-h3">Histórico de movimentações <span>(${STOCK_LOG.length})</span></h3>
+      <div class="adm-table-wrap acc-scroll"><table class="adm-table acc-table">
+        <thead><tr><th>Quando</th><th>Quem</th><th>Produto</th><th>Tipo</th><th class="acc-num">Qtd.</th><th class="acc-num">Saldo</th><th>Motivo / explicação</th></tr></thead>
+        <tbody>${STOCK_LOG.slice(0, 300).map(l => `<tr><td>${accEsc(l.at)}</td><td>${accEsc(l.by)}</td><td>${accEsc(l.product)}</td><td><strong class="${l.type === 'Entrada' ? 'acc-in' : 'acc-out'}">${l.type}</strong></td><td class="acc-num">${l.qty}</td><td class="acc-num">${l.after}</td><td>${accEsc(l.reason || '')}${l.note ? `<div class="acc-help">${accEsc(l.note)}</div>` : ''}</td></tr>`).join('') || '<tr><td colspan="7" class="acc-empty">Sem movimentações ainda.</td></tr>'}</tbody>
+      </table></div>
+      ${isAdmProfile() ? '<button type="button" class="acc-exp-btn" id="stkCsv" style="margin-top:10px;">📊 Baixar histórico (Excel)</button>' : ''}
+    </div>
+    <div class="stk-modal" id="stkModal" hidden>
+      <form class="stk-modal-card" id="stkOutForm">
+        <h3 class="acc-h3" id="stkOutTitle">Baixa no estoque</h3>
+        <label class="field-label">Motivo *</label>
+        <select class="field-select" id="stkReason">${BAIXA_MOTIVOS.map(m => `<option>${m}</option>`).join('')}</select>
+        <label class="field-label">Explique o que aconteceu * <span style="font-weight:600;color:#6B7280;text-transform:none;">(mín. 10 letras)</span></label>
+        <textarea class="field-input" id="stkNote" rows="3" style="height:auto;padding-top:10px;" placeholder="Ex: frasco caiu da prateleira e quebrou durante a reposição"></textarea>
+        <div class="enc-err" id="stkErr"></div>
+        <div style="display:flex;gap:8px;"><button type="button" class="btn-black-solid" id="stkCancel" style="flex:1;">Cancelar</button><button type="submit" class="btn-gold-solid" style="flex:1;">Confirmar baixa</button></div>
+      </form>
+    </div>`;
+  const si = document.getElementById('stkSearch');
+  si.addEventListener('input', () => { stockSearch = si.value; clearTimeout(si._t); si._t = setTimeout(() => { renderAdmView(); const n = document.getElementById('stkSearch'); n?.focus(); n?.setSelectionRange(n.value.length, n.value.length); }, 350); });
+  const qtyOf = (id) => Math.max(1, parseInt(container.querySelector(`[data-stk-qty="${id}"]`)?.value, 10) || 0);
+  const log = (p, type, qty, reason, note) => {
+    STOCK_LOG.unshift({ at: new Date().toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' }), by: opName(), product: p.name, id: p.id, type, qty, after: getProductStock(p), reason, note });
+    if (STOCK_LOG.length > 3000) STOCK_LOG.length = 3000;
+    try { saveJSON(STOCK_LOG_KEY, STOCK_LOG); } catch (_) {}
+  };
+  container.querySelectorAll('[data-stk-in]').forEach(b => b.addEventListener('click', () => {
+    const p = STORE.products.find(x => x.id === b.dataset.stkIn); if (!p) return;
+    const q2 = qtyOf(p.id);
+    if (!confirm(`Dar ENTRADA de ${q2} un. em "${p.name}"?`)) return;
+    p.stock = getProductStock(p) + q2; saveStore(); log(p, 'Entrada', q2, 'Entrada de mercadoria', '');
+    refreshAllViews(); renderAdmView(); showToast(`+${q2} un. — ${p.name}`);
+  }));
+  let outId = null;
+  const modal = document.getElementById('stkModal');
+  container.querySelectorAll('[data-stk-out]').forEach(b => b.addEventListener('click', () => {
+    const p = STORE.products.find(x => x.id === b.dataset.stkOut); if (!p) return;
+    outId = p.id;
+    document.getElementById('stkOutTitle').textContent = `Baixa de ${qtyOf(p.id)} un. — ${p.name}`;
+    document.getElementById('stkNote').value = ''; document.getElementById('stkErr').textContent = '';
+    modal.hidden = false;
+  }));
+  document.getElementById('stkCancel').addEventListener('click', () => { modal.hidden = true; });
+  document.getElementById('stkOutForm').addEventListener('submit', (e) => {
+    e.preventDefault();
+    const p = STORE.products.find(x => x.id === outId); if (!p) return;
+    const q2 = qtyOf(p.id), st = getProductStock(p);
+    const note = document.getElementById('stkNote').value.trim();
+    const err = document.getElementById('stkErr');
+    if (q2 > st) { err.textContent = `Estoque atual é ${st} un. Não dá para baixar ${q2}.`; return; }
+    if (note.length < 10) { err.textContent = 'Explique o motivo da baixa (mínimo 10 letras).'; return; }
+    p.stock = st - q2; saveStore(); log(p, 'Baixa', q2, document.getElementById('stkReason').value, note);
+    modal.hidden = true; refreshAllViews(); renderAdmView(); showToast(`−${q2} un. — ${p.name}`);
+  });
+  document.getElementById('stkCsv')?.addEventListener('click', () => accDownloadCSV(`importuai-movimentacao-estoque-${ymd(new Date())}.csv`,
+    ['Quando', 'Quem', 'Produto', 'Tipo', 'Qtd', 'Saldo após', 'Motivo', 'Explicação'], STOCK_LOG.map(l => [l.at, l.by, l.product, l.type, l.qty, l.after, l.reason, l.note || ''])));
+}
+
+/* ---------- Editor do Site (textos + ordem das seções) ---------- */
+const HOME_SECTIONS = [
+  ['hero', 'Banners (carrossel)'], ['catalogo', 'Catálogo com abas'], ['destaques', 'Faixa de destaques'], ['mais-vendidos', 'Mais vendidos'],
+  ['novidades', 'Novidades'], ['linha-arabes', 'Linha Árabes'], ['categorias', 'Categorias'], ['statement', 'Frase institucional'],
+  ['trust', 'Garantias da loja'], ['brands', 'Marcas + Comunidade VIP'], ['como-funciona', 'Como funciona'], ['final-cta', 'Chamada final']
+];
+function getLayout() {
+  const saved = Array.isArray(STORE.settings.homeLayout) ? STORE.settings.homeLayout : [];
+  const keys = HOME_SECTIONS.map(s => s[0]);
+  const out = saved.filter(s => keys.includes(s.key));
+  keys.forEach(k => { if (!out.some(s => s.key === k)) out.push({ key: k, visible: true }); });
+  return out;
+}
+const SITE_TEXT_FIELDS = [
+  ['announcement', 'Faixa do topo (aviso)', 'Pode usar <strong>negrito</strong>.'],
+  ['motto', 'Frase ao lado do topo', ''],
+  ['statementText', 'Frase institucional (faixa escura)', ''],
+  ['communityDesc', 'Texto da Comunidade VIP', ''],
+  ['tagline', 'Frase do rodapé', ''],
+  ['hours', 'Horário de retirada', '']
+];
+const SITE_TEXT_DEFAULTS = {
+  motto: 'Confiança que atravessa fronteiras.',
+  statementText: 'Uma nova referência em perfumaria, skincare e cuidados capilares no Paraguay.',
+  communityDesc: 'Receba em primeira mão reposições e ofertas exclusivas.'
+};
+function siteText(k) { const v = STORE.settings[k]; return (v == null || v === '') ? (SITE_TEXT_DEFAULTS[k] ?? DEFAULT_SETTINGS[k] ?? '') : v; }
+function applySiteCustomizations() {
+  const s = STORE.settings;
+  const motto = document.querySelector('.utility-left--motto'); if (motto && s.motto) motto.textContent = s.motto;
+  const st = document.querySelector('.statement-headline'); if (st && s.statementText) st.textContent = s.statementText;
+  const cd = document.querySelector('.community-desc'); if (cd && s.communityDesc) cd.textContent = s.communityDesc;
+  const home = document.getElementById('homeView'); if (!home) return;
+  const layout = getLayout();
+  layout.forEach(item => {
+    const el = home.querySelector(`[data-sec="${item.key}"]`);
+    if (!el) return;
+    el.style.display = item.visible === false ? 'none' : '';
+    home.appendChild(el);
+  });
+}
+function renderSiteEditorTab(container) {
+  updateAdmOperatorBadge();
+  const layout = getLayout();
+  const lblOf = (k) => (HOME_SECTIONS.find(s => s[0] === k) || [k, k])[1];
+  container.innerHTML = `
+    <div class="adm-header"><div>
+      <h2 class="adm-title">🎨 Editor do Site</h2>
+      <p class="adm-sub">Mude os textos da tela principal e a <strong>ordem das seções</strong> (▲▼) — sem precisar de programação. Fotos dos banners ficam na aba <strong>Banners Hero</strong>.</p>
+    </div></div>
+    <form class="adm-panel" id="siteTextForm">
+      <h3 class="acc-h3">Textos da tela principal</h3>
+      ${SITE_TEXT_FIELDS.map(([k, l, h]) => `<label class="field-label">${l}${h ? ` <span style="font-weight:600;color:#6B7280;text-transform:none;">${h}</span>` : ''}</label><input class="field-input" data-site-text="${k}" value="${accEsc(siteText(k))}" maxlength="220" />`).join('')}
+      <button type="submit" class="btn-gold-solid" style="margin-top:12px;">Salvar textos</button>
+    </form>
+    <div class="adm-panel">
+      <h3 class="acc-h3">Ordem e visibilidade das seções <span>(de cima para baixo)</span></h3>
+      <div class="sec-list">${layout.map((it, i) => `
+        <div class="sec-row ${it.visible === false ? 'sec-off' : ''}">
+          <span class="sec-num">${i + 1}</span>
+          <strong class="sec-name">${lblOf(it.key)}</strong>
+          <button type="button" class="adm-action-btn" data-sec-up="${i}" ${i === 0 ? 'disabled' : ''} aria-label="Subir">▲</button>
+          <button type="button" class="adm-action-btn" data-sec-down="${i}" ${i === layout.length - 1 ? 'disabled' : ''} aria-label="Descer">▼</button>
+          <button type="button" class="adm-action-btn ${it.visible === false ? '' : 'sec-vis-on'}" data-sec-vis="${i}">${it.visible === false ? '🙈 Oculta' : '👁️ Visível'}</button>
+        </div>`).join('')}</div>
+      <button type="button" class="adm-action-btn" id="secReset" style="margin-top:10px;">↺ Voltar à ordem original</button>
+    </div>`;
+  const saveLayout = (l) => { STORE.settings.homeLayout = l; saveStore(); applySiteCustomizations(); renderAdmView(); };
+  container.querySelectorAll('[data-sec-up]').forEach(b => b.addEventListener('click', () => { const i = +b.dataset.secUp; const l = getLayout(); [l[i - 1], l[i]] = [l[i], l[i - 1]]; saveLayout(l); }));
+  container.querySelectorAll('[data-sec-down]').forEach(b => b.addEventListener('click', () => { const i = +b.dataset.secDown; const l = getLayout(); [l[i + 1], l[i]] = [l[i], l[i + 1]]; saveLayout(l); }));
+  container.querySelectorAll('[data-sec-vis]').forEach(b => b.addEventListener('click', () => { const i = +b.dataset.secVis; const l = getLayout(); l[i].visible = l[i].visible === false; saveLayout(l); }));
+  document.getElementById('secReset').addEventListener('click', () => { if (confirm('Voltar à ordem original?')) saveLayout(HOME_SECTIONS.map(s => ({ key: s[0], visible: true }))); });
+  document.getElementById('siteTextForm').addEventListener('submit', (e) => {
+    e.preventDefault();
+    container.querySelectorAll('[data-site-text]').forEach(inp => { STORE.settings[inp.dataset.siteText] = inp.value.trim(); });
+    saveStore(); applySettingsToDOM(); applySiteCustomizations(); showToast('Textos salvos!');
+  });
+}
+
+/* ---------- Publicar no site (GitHub) ---------- */
+const GH_TOKEN_KEY = 'importuai_gh_token';
+const GH_REPO = 'IMPORTUAI/importuai.github.io';
+function canPublish() { return ['admin', 'marketing', 'repositor'].includes(curProfile()); }
+function injectPublishBar(container) {
+  if (container.querySelector('.publish-bar')) return;
+  const has = !!localStorage.getItem(GH_TOKEN_KEY);
+  const bar = document.createElement('div');
+  bar.className = 'publish-bar';
+  bar.innerHTML = `
+    <div><strong>🚀 Publicar alterações para os clientes</strong><div class="acc-help">Produtos, preços, estoque, banners e textos que você mudou ficam só neste aparelho até clicar em Publicar.${STORE.settings.publishedAt ? ` Última publicação: ${new Date(STORE.settings.publishedAt).toLocaleString('pt-BR')}.` : ''}</div></div>
+    <div style="display:flex;gap:6px;flex-wrap:wrap;">
+      <button type="button" class="btn-gold-solid" id="pubBtn" style="height:40px;padding:0 16px;">Publicar no site</button>
+      ${isAdmProfile() ? `<button type="button" class="adm-action-btn" id="pubKeyBtn">${has ? '🔑 Chave OK' : '🔑 Configurar chave'}</button>` : ''}
+    </div>`;
+  container.prepend(bar);
+  document.getElementById('pubKeyBtn')?.addEventListener('click', () => {
+    const t = prompt('Cole a chave de publicação do GitHub (token fine-grained com permissão "Contents: Read and write" só no repositório importuai.github.io). Ela fica salva somente neste aparelho:', '');
+    if (t === null) return;
+    if (t.trim()) localStorage.setItem(GH_TOKEN_KEY, t.trim()); else localStorage.removeItem(GH_TOKEN_KEY);
+    showToast(t.trim() ? 'Chave salva neste aparelho.' : 'Chave removida.'); renderAdmView();
+  });
+  document.getElementById('pubBtn').addEventListener('click', publishStore);
+}
+async function publishStore() {
+  const token = localStorage.getItem(GH_TOKEN_KEY);
+  if (!token) return showToast(isAdmProfile() ? 'Configure a chave de publicação primeiro (🔑).' : 'Peça ao ADM para configurar a chave de publicação neste aparelho.');
+  if (!confirm('Publicar agora? Em 1–2 minutos todos os clientes verão a versão atual da loja.')) return;
+  const btn = document.getElementById('pubBtn'); if (btn) { btn.disabled = true; btn.textContent = 'Publicando...'; }
+  try {
+    const { team, adminPass, ...pubSettings } = STORE.settings;
+    const publishedAt = new Date().toISOString();
+    const payload = { publishedAt, publishedBy: opName(), settings: { ...pubSettings, publishedAt }, banners: STORE.banners, products: STORE.products };
+    const api = `https://api.github.com/repos/${GH_REPO}/contents/store.json`;
+    const headers = { Authorization: `Bearer ${token}`, Accept: 'application/vnd.github+json' };
+    let sha;
+    const cur = await fetch(api, { headers });
+    if (cur.ok) sha = (await cur.json()).sha;
+    const json = JSON.stringify(payload, null, 1);
+    const b64 = btoa(unescape(encodeURIComponent(json)));
+    const res = await fetch(api, { method: 'PUT', headers, body: JSON.stringify({ message: `Publicação pelo ADM (${opName()})`, content: b64, sha }) });
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    STORE.settings.publishedAt = publishedAt; saveStore();
+    showToast('Publicado! Os clientes verão em 1–2 minutos.');
+  } catch (e) {
+    showToast(`Não foi possível publicar (${e.message}). Verifique a chave.`);
+  }
+  renderAdmView();
+}
+async function loadPublishedStore() {
+  try {
+    const r = await fetch(`store.json?t=${Date.now()}`, { cache: 'no-store' });
+    if (!r.ok) return;
+    const pub = await r.json();
+    if (!pub || !pub.publishedAt) return;
+    const localAt = STORE.settings.publishedAt ? Date.parse(STORE.settings.publishedAt) : 0;
+    if (Date.parse(pub.publishedAt) <= localAt) return;
+    const keep = { team: STORE.settings.team, adminPass: STORE.settings.adminPass, usdRate: STORE.settings.usdRate };
+    STORE.settings = { ...DEFAULT_SETTINGS, ...pub.settings, ...Object.fromEntries(Object.entries(keep).filter(([, v]) => v != null)), publishedAt: pub.publishedAt };
+    if (Array.isArray(pub.banners) && pub.banners.length) STORE.banners = pub.banners;
+    if (Array.isArray(pub.products) && pub.products.length) STORE.products = pub.products;
+    saveStore();
+    refreshAllViews();
+    applySiteCustomizations();
+  } catch (_) {}
+}
+document.addEventListener('DOMContentLoaded', () => { applySiteCustomizations(); loadPublishedStore(); });

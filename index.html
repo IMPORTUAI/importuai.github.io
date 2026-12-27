@@ -25,12 +25,12 @@
   <meta name="twitter:description" content="Confiança que atravessa fronteiras. Retirada em Ciudad del Este, PY." />
   <meta name="twitter:image" content="https://importuai.github.io/assets/og_importuai.jpg" />
   <link rel="manifest" href="manifest.json" />
-  <link rel="icon" type="image/png" href="assets/favicon_importuai_dark.png" />
-  <link rel="apple-touch-icon" href="assets/icon_192.png" />
+  <link rel="icon" type="image/png" href="assets/favicon_emblem.png" />
+  <link rel="apple-touch-icon" href="assets/icon_emblem_192.png" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="styles.css?v=30" />
+  <link rel="stylesheet" href="styles.css?v=32" />
   <script src="https://cdn.jsdelivr.net/npm/hls.js@1/dist/hls.min.js"></script>
 </head>
 <body>
@@ -107,6 +107,10 @@
             <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
             <span id="accountBtnLabel">Conta</span>
           </button>
+          <button type="button" class="btn-cart btn-enc" id="btnEncomenda" data-route="encomenda" aria-label="Fazer encomenda">
+            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="12" y1="18" x2="12" y2="12"/><line x1="9" y1="15" x2="15" y2="15"/></svg>
+            <span>Encomendas</span>
+          </button>
           <button type="button" class="btn-cart" id="btnOpenCart" aria-label="Abrir carrinho">
             <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 2L3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z"/><line x1="3" y1="6" x2="21" y2="6"/><path d="M16 10a4 4 0 0 1-8 0"/></svg>
             <span>Carrinho</span>
@@ -174,7 +178,7 @@
     <!-- ===========================
          1. HERO CAROUSEL (DYNAMIC)
          =========================== -->
-    <section class="hero-section" aria-label="Banners em destaque">
+    <section data-sec="hero" class="hero-section" aria-label="Banners em destaque">
       <div class="container">
         <div class="hero-carousel" id="heroCarousel">
           <div class="hero-track" id="heroTrack"></div>
@@ -199,6 +203,10 @@
             <span class="mob-quick-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1"><path d="M12 2a7 7 0 0 1 7 7c0 3.5-2.5 6.5-7 13C7.5 15.5 5 12.5 5 9a7 7 0 0 1 7-7z"/><circle cx="12" cy="9" r="2.2"/></svg></span>
             Guia Olfativo
           </button>
+          <button type="button" class="mob-quick-btn" id="mobQuickEnc" data-route="encomenda">
+            <span class="mob-quick-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="12" y1="18" x2="12" y2="12"/><line x1="9" y1="15" x2="15" y2="15"/></svg></span>
+            Encomendas
+          </button>
           <button type="button" class="mob-quick-btn" id="mobQuickCommunity">
             <span class="mob-quick-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/></svg></span>
             Comunidade VIP
@@ -219,7 +227,7 @@
     <!-- ===========================
          2. TABBED PRODUCT CATALOG
          =========================== -->
-    <section class="section" id="catalogo">
+    <section data-sec="catalogo" class="section" id="catalogo">
       <div class="container">
         <div class="section-header section-header--center" style="margin-bottom: 18px;">
           <span class="eyebrow">Curadoria Exclusiva</span>
@@ -273,7 +281,7 @@
     <!-- ===========================
          3. WHATSAPP COMMUNITY BANNER
          =========================== -->
-    <section class="section section--tight">
+    <section data-sec="destaques" class="section section--tight">
       <div class="container">
         <div class="community-card">
           <div class="community-glow"></div>
@@ -317,7 +325,7 @@
     <!-- ===========================
          4. BEST SELLERS
          =========================== -->
-    <section class="section" id="mais-vendidos">
+    <section data-sec="mais-vendidos" class="section" id="mais-vendidos">
       <div class="container">
         <div class="section-header">
           <div>
@@ -333,7 +341,7 @@
     <!-- ===========================
          5. NEW ARRIVALS
          =========================== -->
-    <section class="section section--tight" id="novidades">
+    <section data-sec="novidades" class="section section--tight" id="novidades">
       <div class="container">
         <div class="section-header">
           <div>
@@ -349,7 +357,7 @@
     <!-- ===========================
          6. FEATURED LINE: PERFUMES ÁRABES
          =========================== -->
-    <section class="section" id="linha-arabes">
+    <section data-sec="linha-arabes" class="section" id="linha-arabes">
       <div class="container">
         <div class="section-header">
           <div>
@@ -365,7 +373,7 @@
     <!-- ===========================
          7. EXPLORE CATEGORIES
          =========================== -->
-    <section class="section section--tight" id="categorias">
+    <section data-sec="categorias" class="section section--tight" id="categorias">
       <div class="container">
         <div class="section-header">
           <div>
@@ -380,7 +388,7 @@
     <!-- ===========================
          8. DARK EDITORIAL STATEMENT
          =========================== -->
-    <section class="statement-band">
+    <section data-sec="statement" class="statement-band">
       <div class="statement-glow"></div>
       <div class="statement-inner">
         <h2 class="statement-headline">Uma nova <span>referência</span> em perfumaria, skincare e cuidados capilares no Paraguay.</h2>
@@ -392,7 +400,7 @@
     <!-- ===========================
          9. TRUST BADGES
          =========================== -->
-    <section class="trust-bar" aria-label="Garantias da loja">
+    <section data-sec="trust" class="trust-bar" aria-label="Garantias da loja">
       <div class="container">
         <div class="trust-grid">
           <div class="trust-item">
@@ -438,7 +446,7 @@
     <!-- ===========================
          10. BRANDS MARQUEE
          =========================== -->
-    <section class="brands-section" aria-label="Marcas que trabalhamos">
+    <section data-sec="brands" class="brands-section" aria-label="Marcas que trabalhamos">
       <div class="container" style="text-align: center;">
         <span class="eyebrow eyebrow--pill">Marcas que trabalhamos</span>
       </div>
@@ -475,7 +483,7 @@
     <!-- ===========================
          11. HOW IT WORKS (BYPHARMACON PICKUP FLOW)
          =========================== -->
-    <section class="section" id="como-funciona">
+    <section data-sec="como-funciona" class="section" id="como-funciona">
       <div class="container">
         <div class="section-header section-header--center">
           <span class="eyebrow eyebrow--pill">Como funciona</span>
@@ -523,7 +531,7 @@
     <!-- ===========================
          12. FINAL CTA
          =========================== -->
-    <section class="final-cta">
+    <section data-sec="final-cta" class="final-cta">
       <div class="container">
         <h2 class="final-cta-title">Pronto para fazer seu pedido?</h2>
         <p class="final-cta-sub">Navegue pelo catálogo, escolha seus produtos e finalize com PIX. Simples e rápido.</p>
@@ -560,6 +568,7 @@
               <li><button type="button" data-route="home">Início</button></li>
               <li><button type="button" data-route="produtos">Produtos</button></li>
               <li><button type="button" id="footHowBtn" data-route="como-comprar">Como comprar</button></li>
+              <li><button type="button" data-route="encomenda">Encomendas</button></li>
               <li><button type="button" data-scroll-filter="promocoes">Promoções</button></li>
               <li><button type="button" id="footGuideBtn">Guia Olfativo</button></li>
               <li><button type="button" id="footCamsBtn"><span class="live-dot"></span> Câmeras Ponte</button></li>
@@ -648,11 +657,11 @@
       <div class="drawer-foot" id="cartFooter" style="display: none;">
         <div class="cart-summary-line"><span>Subtotal</span><span id="cartSubtotal">R$ 0,00</span></div>
         <div class="cart-summary-line" id="couponDiscountRow" style="display: none; color: var(--gold-deep); font-weight: 700;">
-          <span>Desconto Atacado</span><span id="cartDiscount">- R$ 0,00</span>
+          <span>Desconto</span><span id="cartDiscount">- R$ 0,00</span>
         </div>
         <div class="cart-summary-line"><span>Modalidade</span><span style="font-weight:700;color:var(--black);">Retirada em CDE (Grátis)</span></div>
-        <div class="cart-summary-total"><span>Total no PIX</span><span id="cartTotal">R$ 0,00</span></div>
-        <div class="cart-summary-line" style="margin-top:-8px;margin-bottom:12px;"><span>Equivalente aprox.</span><span id="cartTotalUsd">US$ 0,00</span></div>
+        <div class="cart-summary-total"><span>Total</span><span id="cartTotal">US$ 0,00</span></div>
+        <div class="cart-summary-line" style="margin-top:-8px;margin-bottom:12px;"><span>Em reais</span><span id="cartTotalUsd">R$ 0,00</span></div>
         <button type="button" class="btn-gold-solid" style="width: 100%;margin-bottom:8px;" id="checkoutBtn">Finalizar Pedido →</button>
         <button type="button" class="btn-black-solid" style="width: 100%;" id="openFullCartBtn">Ver Carrinho Completo</button>
       </div>
@@ -722,11 +731,10 @@
               <span class="how-step-num">1</span>
               <h3>Adicione ao carrinho</h3>
             </div>
-            <p class="how-step-text">Quanto mais unidades do mesmo produto, menor o preço. O desconto entra sozinho:</p>
-            <div class="how-tiers">
-              <div class="how-tier-card"><strong>Varejo</strong><span>1 a 4 un.</span><em>Preço normal</em></div>
-              <div class="how-tier-card"><strong>Atacado</strong><span>5 a 19 un.</span><em>-5% automático</em></div>
-              <div class="how-tier-card"><strong>Atacado+</strong><span>20+ un.</span><em>-10% automático</em></div>
+            <p class="how-step-text">Escolha seus produtos e adicione ao carrinho. Vendemos no <strong>varejo</strong> pelo preço do site. Para <strong>atacado</strong> (a partir de 12 peças), o preço é a consultar no WhatsApp:</p>
+            <div class="how-tiers how-tiers--2">
+              <div class="how-tier-card"><strong>Varejo</strong><span>1 a 11 peças</span><em>Preço do site</em></div>
+              <div class="how-tier-card"><strong>Atacado</strong><span>12+ peças</span><em>Preço a consultar</em></div>
             </div>
           </div>
 
@@ -973,8 +981,12 @@
           <div class="adm-operator-pill" id="admOperatorBadge">Operando como: <strong>Admin</strong></div>
           <button type="button" class="adm-nav-btn active" data-adm-tab="dashboard">📊 Visão Geral</button>
           <button type="button" class="adm-nav-btn" data-adm-tab="orders">📦 Pedidos &amp; Fluxo</button>
+          <button type="button" class="adm-nav-btn" data-adm-tab="accounting">📒 Contabilidade</button>
+          <button type="button" class="adm-nav-btn" data-adm-tab="encomendas">📝 Encomendas</button>
+          <button type="button" class="adm-nav-btn" data-adm-tab="stock">📥 Entrada / Baixa</button>
           <button type="button" class="adm-nav-btn" data-adm-tab="products">🧴 Produtos</button>
           <button type="button" class="adm-nav-btn" data-adm-tab="banners">🖼️ Banners Hero</button>
+          <button type="button" class="adm-nav-btn" data-adm-tab="siteeditor">🎨 Editor do Site</button>
           <button type="button" class="adm-nav-btn" data-adm-tab="team">👥 Equipe &amp; Senhas</button>
           <button type="button" class="adm-nav-btn" data-adm-tab="settings">⚙️ Loja &amp; Pagamentos</button>
           <button type="button" class="adm-nav-btn" data-adm-tab="backup">💾 Backup JSON</button>
@@ -1004,6 +1016,7 @@
         <button type="button" class="mob-nav-btn" data-mob-route="home">🏠 Início</button>
         <button type="button" class="mob-nav-btn" data-mob-route="produtos">🛍️ Todos os Produtos</button>
         <button type="button" class="mob-nav-btn mob-nav-btn--gold" data-mob-route="como-comprar">❓ Como comprar</button>
+        <button type="button" class="mob-nav-btn" data-mob-route="encomenda">📝 Fazer Encomenda</button>
         <button type="button" class="mob-nav-btn" id="mobGuideBtn">✨ Guia Olfativo</button>
         <button type="button" class="mob-nav-btn" id="mobCamsBtn"><span class="cam-live-dot" style="display:inline-block;"></span> Câmera Ponte da Amizade</button>
         <button type="button" class="mob-nav-btn" data-mob-route="carrinho">🛒 Meu Carrinho</button>
@@ -1065,7 +1078,7 @@
   <!-- Toast Stack -->
   <div class="toast-container" id="toastContainer" aria-live="polite"></div>
 
-  <script src="app.js?v=30"></script>
-  <script src="i18n.js?v=30"></script>
+  <script src="app.js?v=32"></script>
+  <script src="i18n.js?v=32"></script>
 </body>
 </html>
