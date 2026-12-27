@@ -1314,7 +1314,7 @@ function exportOrdersPrintReport(list, periodLbl) {
 function getTeamList() {
   if (!Array.isArray(STORE.settings.team) || !STORE.settings.team.length) {
     STORE.settings.team = [
-      { id: 'admin', name: 'Admin', role: 'Geral', pass: STORE.settings.adminPass || 'uai2026' },
+      { id: 'admin', name: 'Admin', role: 'ADM Criador', profile: 'admin', pass: STORE.settings.adminPass || 'uai2026' },
       { id: 'fin', name: 'Financeiro', role: 'Financeiro', pass: 'fin2026' },
       { id: 'est', name: 'Estoque', role: 'Estoque', pass: 'est2026' },
       { id: 'bal', name: 'Balcão', role: 'Entrega', pass: 'bal2026' }
@@ -4351,7 +4351,8 @@ function accPrintReport(A, months) {
    v31 — PERFIS DE ACESSO, REPOSIÇÃO, EDITOR DO SITE, PUBLICAR
    ============================================ */
 const PROFILES = {
-  admin: { lbl: 'ADM (acesso total)', tabs: ['dashboard', 'analytics', 'orders', 'accounting', 'encomendas', 'stock', 'products', 'siteeditor', 'team', 'settings', 'backup'] },
+  admin: { lbl: 'ADM Criador (acesso total)', tabs: ['dashboard', 'analytics', 'orders', 'accounting', 'encomendas', 'stock', 'products', 'siteeditor', 'team', 'settings', 'backup'] },
+  adm_geral: { lbl: 'ADM Geral (opera tudo, sem layout/backup)', tabs: ['dashboard', 'analytics', 'orders', 'accounting', 'encomendas', 'stock', 'products', 'team'] },
   financeiro: { lbl: 'Financeiro (só visualiza)', tabs: ['orders', 'accounting'] },
   estoque: { lbl: 'Estoque (separar pedidos)', tabs: ['orders'] },
   balcao: { lbl: 'Balcão (entregar pedidos)', tabs: ['orders', 'encomendas'] },
@@ -4362,7 +4363,8 @@ function profileOf(m) {
   if (!m) return 'admin';
   if (m.profile && PROFILES[m.profile]) return m.profile;
   const r = String(m.role || '').toLowerCase();
-  if (m.id === 'admin' || r.includes('geral') || r.includes('adm')) return 'admin';
+  if (m.id === 'admin' || r.includes('criador')) return 'admin';
+  if (r.includes('geral') || r.includes('adm')) return 'adm_geral';
   if (r.includes('financ')) return 'financeiro';
   if (r.includes('repos')) return 'repositor';
   if (r.includes('estoq')) return 'estoque';
@@ -4372,7 +4374,8 @@ function profileOf(m) {
 }
 function curProfile() { return admCurrentUser ? (admCurrentUser.profile || 'admin') : 'admin'; }
 function canTab(t) { if (admCurrentUser && Array.isArray(admCurrentUser.customTabs) && admCurrentUser.customTabs.length) return admCurrentUser.customTabs.includes(t); return PROFILES[curProfile()].tabs.includes(t); }
-function isAdmProfile() { return curProfile() === 'admin'; }
+function isCreatorProfile() { return curProfile() === 'admin'; }
+function isAdmProfile() { return curProfile() === 'admin' || curProfile() === 'adm_geral'; }
 
 function getAdmMenuOrder() {
   const all = ADM_TABS_META.map(x => x[0]);
@@ -4402,7 +4405,7 @@ function applyAdmNavPermissions() {
 
 function restrictOrdersUI(container) {
   const p = curProfile();
-  if (p === 'admin') return;
+  if (p === 'admin' || p === 'adm_geral') return;
   const keep = {
     financeiro: ['data-ord-view-rec'],
     estoque: ['data-ord-pack-ok', 'data-ord-label', 'data-ord-chk', 'data-ord-stock-note', 'data-ord-view-rec'],
@@ -4475,7 +4478,8 @@ function enhanceTeamTab(container) {
   legend.className = 'adm-panel perm-legend';
   legend.innerHTML = `<h3 class="acc-h3">O que cada perfil pode fazer</h3>
     <ul>
-      <li><strong>ADM:</strong> tudo — pedidos, aprovações, contabilidade, estoque, produtos, banners, textos, equipe, configurações e publicar.</li>
+      <li><strong>ADM Criador (você):</strong> acesso 100% total — inclui layout/Editor do Site, configurações PIX/USDT, Backup JSON e controle total.</li>
+      <li><strong>ADM Geral:</strong> opera e vê tudo (pedidos, aprovações, contabilidade, estoque, produtos, equipe), <em>sem</em> mexer no layout/padrão do site, configurações ou backup.</li>
       <li><strong>Financeiro:</strong> só <em>visualiza</em> pedidos, comprovantes e a contabilidade. Não aprova nem edita nada.</li>
       <li><strong>Estoque:</strong> só marca os itens e confirma que a mercadoria está <em>separada</em>.</li>
       <li><strong>Balcão:</strong> só confirma a <em>entrega</em> ao cliente (nome + documento de quem retirou) e atende encomendas.</li>
@@ -4652,7 +4656,7 @@ function renderSiteEditorTab(container) {
 /* ---------- Publicar no site (GitHub) ---------- */
 const GH_TOKEN_KEY = 'importuai_gh_token';
 const GH_REPO = 'IMPORTUAI/importuai.github.io';
-function canPublish() { return ['admin', 'marketing', 'repositor'].includes(curProfile()); }
+function canPublish() { return ['admin', 'adm_geral', 'marketing', 'repositor'].includes(curProfile()); }
 function injectPublishBar(container) {
   if (container.querySelector('.publish-bar')) return;
   const has = !!localStorage.getItem(GH_TOKEN_KEY);
@@ -4662,7 +4666,7 @@ function injectPublishBar(container) {
     <div><strong>🚀 Publicar alterações para os clientes</strong><div class="acc-help">Produtos, preços, estoque, banners e textos que você mudou ficam só neste aparelho até clicar em Publicar.${STORE.settings.publishedAt ? ` Última publicação: ${new Date(STORE.settings.publishedAt).toLocaleString('pt-BR')}.` : ''}</div></div>
     <div style="display:flex;gap:6px;flex-wrap:wrap;">
       <button type="button" class="btn-gold-solid" id="pubBtn" style="height:40px;padding:0 16px;">Publicar no site</button>
-      ${isAdmProfile() ? `<button type="button" class="adm-action-btn" id="pubKeyBtn">${has ? '🔑 Chave OK' : '🔑 Configurar chave'}</button>` : ''}
+      ${isCreatorProfile() ? `<button type="button" class="adm-action-btn" id="pubKeyBtn">${has ? '🔑 Chave OK' : '🔑 Configurar chave'}</button>` : ''}
     </div>`;
   container.prepend(bar);
   document.getElementById('pubKeyBtn')?.addEventListener('click', () => {
@@ -4895,6 +4899,18 @@ function tabsOfMember(m) {
 
 function enhanceTeamGranular(container) {
   const team = getTeamList();
+  // Protect ADM Criador from being edited/removed by ADM Geral
+  if (!isCreatorProfile()) {
+    const adminRow = container.querySelectorAll('.adm-team-row')[team.findIndex(x => x.id === 'admin')];
+    if (adminRow) {
+      adminRow.querySelectorAll('button, select').forEach(el => el.remove());
+      const lock = document.createElement('span');
+      lock.style.cssText = 'font-size:11.5px;font-weight:800;color:#7a5512;background:rgba(200,155,60,0.16);padding:4px 10px;border-radius:999px;';
+      lock.textContent = '🔒 Protegido (ADM Criador)';
+      adminRow.appendChild(lock);
+    }
+  }
+  const CREATOR_ONLY_TABS = ['siteeditor', 'settings', 'backup'];
   // 1. Per-member expandable tab checkboxes
   container.querySelectorAll('.adm-team-row').forEach((row, i) => {
     const m = team[i];
@@ -4905,7 +4921,7 @@ function enhanceTeamGranular(container) {
     wrap.innerHTML = `
       <summary>⚙️ Liberar / travar abas (<strong>${allowed.length}/${ADM_TABS_META.length}</strong> liberadas)</summary>
       <div class="perm-tabs-grid">
-        ${ADM_TABS_META.map(([k, lbl]) => `
+        ${ADM_TABS_META.filter(([k]) => isCreatorProfile() || !CREATOR_ONLY_TABS.includes(k)).map(([k, lbl]) => `
           <label class="perm-tab-chk ${allowed.includes(k) ? 'on' : ''}">
             <input type="checkbox" data-m-idx="${i}" data-m-tab="${k}" ${allowed.includes(k) ? 'checked' : ''} />
             <span>${lbl}</span>
@@ -4946,7 +4962,7 @@ function enhanceTeamGranular(container) {
     box.innerHTML = `
       <label class="field-label" style="margin-top:8px;">Quais abas esta pessoa pode acessar? <span style="font-weight:600;color:#6B7280;text-transform:none;">(marque para liberar, desmarque para travar)</span></label>
       <div class="perm-tabs-grid" id="newMemberTabs">
-        ${ADM_TABS_META.map(([k, lbl]) => `
+        ${ADM_TABS_META.filter(([k]) => isCreatorProfile() || !CREATOR_ONLY_TABS.includes(k)).map(([k, lbl]) => `
           <label class="perm-tab-chk">
             <input type="checkbox" name="newTab" value="${k}" />
             <span>${lbl}</span>
