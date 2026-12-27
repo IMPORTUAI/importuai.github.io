@@ -1320,6 +1320,11 @@ function getTeamList() {
       { id: 'bal', name: 'Balcão', role: 'Entrega', pass: 'bal2026' }
     ];
   }
+  const adm = STORE.settings.team.find(m => m.id === 'admin');
+  if (adm && (adm.role === 'Geral' || !adm.profile)) { adm.role = 'ADM Criador'; adm.profile = 'admin'; }
+  if (!STORE.settings.team.some(m => m.id === 'adm_geral' || m.profile === 'adm_geral')) {
+    STORE.settings.team.splice(1, 0, { id: 'adm_geral', name: 'ADM Geral', role: 'ADM Geral', profile: 'adm_geral', pass: 'adm2026' });
+  }
   return STORE.settings.team;
 }
 
