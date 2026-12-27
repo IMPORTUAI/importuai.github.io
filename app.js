@@ -881,6 +881,18 @@ function openCamerasModal() {
   switchCamera(activeCamId || 'cam1');
 }
 
+// Storefront & ADM Runtime State
+let activeTab = 'promocoes';
+let activeFilter = null;
+let cart = [];
+let appliedCoupon = null;
+let heroIndex = 0;
+let heroTimer = null;
+let quizState = { occasion: 'dia', family: 'floral' };
+let admUnlocked = false;
+let admTab = 'dashboard';
+let editingProductId = null;
+
 // Formatters & Toast
 const fmtBRL = (val) => Number(val || 0).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
 const fmtUSD = (brl) => `US$ ${(Number(brl || 0) / Number(STORE.settings.usdRate || 5.65)).toFixed(2).replace('.', ',')}`;
