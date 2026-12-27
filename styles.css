@@ -3013,3 +3013,240 @@ body {
   .ck-item-list { max-height: none; }
 }
 
+/* ====================================================
+   v18 — MOBILE EXPERIENCE POLISH (390px / iPhone / Android)
+   ==================================================== */
+.ck-sum-head { padding-right: 30px; }
+
+.btn-mobile-menu {
+  display: none;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 10px;
+  border: 1px solid rgba(255,255,255,0.18);
+  background: rgba(255,255,255,0.08);
+  color: #FFFFFF;
+  flex-shrink: 0;
+  transition: all 0.15s;
+}
+.btn-mobile-menu:hover { background: rgba(255,255,255,0.16); }
+
+/* Mobile slide-over navigation drawer */
+.mob-drawer-overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(5,5,7,0.68);
+  backdrop-filter: blur(4px);
+  z-index: 95;
+  display: none;
+  justify-content: flex-end;
+}
+.mob-drawer-overlay.open { display: flex; animation: fadeIn 0.18s var(--ease); }
+.mob-drawer {
+  width: min(300px, 84vw);
+  height: 100%;
+  background: #0D0D11;
+  color: #FFFFFF;
+  border-left: 1px solid rgba(255,255,255,0.1);
+  display: flex;
+  flex-direction: column;
+  animation: slideInRight 0.24s var(--ease);
+}
+.mob-drawer-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 16px 18px;
+  border-bottom: 1px solid rgba(255,255,255,0.1);
+}
+.mob-drawer-head img { height: 28px; width: auto; }
+.mob-drawer-close {
+  width: 34px; height: 34px; border-radius: 50%;
+  background: rgba(255,255,255,0.1); color: #FFFFFF;
+  font-size: 20px; display: flex; align-items: center; justify-content: center;
+}
+.mob-drawer-body {
+  padding: 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  overflow-y: auto;
+  flex: 1;
+}
+.mob-nav-btn {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  padding: 12px 14px;
+  border-radius: 12px;
+  background: rgba(255,255,255,0.04);
+  border: 1px solid rgba(255,255,255,0.07);
+  color: #FFFFFF;
+  font-size: 13.5px;
+  font-weight: 700;
+  text-align: left;
+  transition: all 0.14s;
+}
+.mob-nav-btn:hover { background: rgba(255,255,255,0.1); border-color: rgba(200,155,60,0.45); }
+.mob-nav-btn--gold {
+  background: var(--gold-grad);
+  border-color: transparent;
+  color: #0B0B0D;
+  font-weight: 800;
+}
+.mob-drawer-foot {
+  padding: 14px 18px 20px;
+  border-top: 1px solid rgba(255,255,255,0.1);
+  font-size: 11.5px;
+  color: rgba(255,255,255,0.65);
+  line-height: 1.45;
+}
+
+/* Mobile-only clean 2x2 step grid inside Hero COMO COMPRAR slide */
+.hero-mob-steps { display: none; }
+
+@media (max-width: 960px) {
+  .tabs-bar {
+    justify-content: flex-start;
+    padding-left: 2px;
+    padding-right: 12px;
+    scroll-padding-left: 2px;
+  }
+}
+
+@media (max-width: 720px) {
+  /* Compact Header (~148px at top, ~102px when scrolled) */
+  .announcement-bar {
+    padding: 5px 10px;
+    font-size: 10px;
+    line-height: 1.25;
+  }
+  .announcement-inner {
+    gap: 5px;
+    flex-wrap: nowrap;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .announcement-inner svg { width: 12px; height: 12px; flex-shrink: 0; }
+  .main-bar { padding: 8px 0; }
+  .main-bar-inner { gap: 8px; }
+  .brand-logo-img { height: 32px; max-width: 148px; }
+  .header-actions { gap: 6px; }
+  .btn-account, .btn-cart { height: 34px; padding: 0 10px; }
+  .btn-mobile-menu { display: inline-flex; width: 34px; height: 34px; }
+  .search-input { height: 34px; font-size: 12.5px; padding: 0 12px 0 36px; }
+  .search-icon { left: 11px; width: 14px; height: 14px; }
+  .search-kbd { display: none; }
+
+  .category-strip { padding: 7px 0; max-height: 52px; }
+  .category-strip-inner { gap: 8px; }
+  .cat-trigger { padding: 6.5px 12px; font-size: 11.5px; }
+  .cat-scroll-list { gap: 7px; }
+  .cat-pill { padding: 6px 12px; font-size: 11.5px; }
+  .cat-divider { height: 18px; }
+
+  /* Hero Carousel: remove overlapping arrows, add crisp readability scrim */
+  .hero-section { padding-top: 12px; }
+  .hero-carousel { height: 392px; border-radius: 18px; touch-action: pan-y; }
+  .hero-arrow { display: none; }
+  .hero-content { padding: 18px 20px 46px; }
+  .hero-slide-bg { object-position: 78% center; }
+  .hero-slide--light .hero-slide-scrim {
+    background: linear-gradient(180deg, rgba(255,255,255,0.92) 0%, rgba(255,255,255,0.88) 62%, rgba(255,255,255,0.52) 100%);
+  }
+  .hero-slide--dark .hero-slide-scrim {
+    background: linear-gradient(180deg, rgba(10,10,13,0.92) 0%, rgba(10,10,13,0.85) 62%, rgba(10,10,13,0.52) 100%);
+  }
+  .hero-eyebrow { font-size: 9.5px; padding: 4px 10px; margin-bottom: 10px; letter-spacing: 0.08em; }
+  .hero-title { font-size: 26px; line-height: 1.08; margin-bottom: 10px; }
+  .hero-subtitle { font-size: 13px; line-height: 1.45; margin-bottom: 16px; max-width: 100%; }
+  .hero-ctas { gap: 8px; }
+  .btn-hero-primary, .btn-hero-secondary { padding: 10px 16px; font-size: 12.5px; }
+  .hero-dots { bottom: 12px; padding: 4px 8px; }
+
+  /* Slide 2 (COMO COMPRAR) mobile 2x2 clean grid — ALL 4 steps visible, zero clipping! */
+  .hero-info-grid {
+    grid-template-columns: 1fr;
+    padding: 18px 16px 46px;
+    gap: 12px;
+    align-content: center;
+  }
+  .hero-info-left { text-align: center; align-items: center; }
+  .hero-info-big { font-size: 23px; margin-bottom: 2px; line-height: 1.04; }
+  .hero-info-big br { display: none; }
+  .hero-info-sub { font-size: 12px; margin-bottom: 6px; }
+  .hero-info-perks { flex-direction: row; flex-wrap: wrap; justify-content: center; gap: 6px 12px; margin-bottom: 0; }
+  .hero-info-perk { font-size: 10.5px; gap: 5px; }
+  .hero-info-perk svg { width: 14px; height: 14px; }
+  .hero-phones-row { display: none; }
+  .hero-mob-steps {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+    width: 100%;
+  }
+  .hms-card {
+    background: #FFFFFF;
+    border: 1px solid #E5E7EB;
+    border-radius: 13px;
+    padding: 10px;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    box-shadow: 0 4px 12px rgba(11,11,13,0.06);
+  }
+  .hms-top { display: flex; align-items: center; gap: 7px; }
+  .hms-num {
+    width: 21px; height: 21px; border-radius: 50%;
+    background: var(--gold-grad); color: #0B0B0D;
+    font-size: 11px; font-weight: 900;
+    display: flex; align-items: center; justify-content: center; flex-shrink: 0;
+  }
+  .hms-title { font-size: 11.5px; font-weight: 800; color: #0B0B0D; line-height: 1.15; }
+  .hms-desc { font-size: 10px; color: #6B7280; line-height: 1.3; }
+  .hms-tag {
+    margin-top: auto;
+    align-self: flex-start;
+    font-size: 9px;
+    font-weight: 800;
+    color: var(--gold-deep);
+    background: var(--gold-tint);
+    border: 1px solid var(--gold-border);
+    padding: 2px 6px;
+    border-radius: 99px;
+  }
+
+  /* Compact spacing for Catalog & Cards */
+  .section { padding: 34px 0; }
+  section[id] { scroll-margin-top: 135px; }
+  .catalog-tab { padding: 8px 14px; font-size: 12px; }
+  .hide-xs { display: none; }
+  .price-usd { font-size: 11px; white-space: nowrap; }
+
+  /* Mobile Modal / Checkout / Toast / WA FAB */
+  .overlay { padding: 10px; }
+  .ck-shell { padding: 12px; gap: 12px; }
+  .ck-card { padding: 16px; border-radius: 14px; }
+  .ck-sum-head { padding-right: 26px; font-size: 16.5px; }
+  .wa-fab { width: 48px; height: 48px; right: 12px; bottom: 14px; }
+  .wa-fab svg { width: 24px; height: 24px; }
+  .toast-container { bottom: 14px; width: calc(100% - 24px); align-items: center; }
+  .toast { font-size: 12px; max-width: 100%; }
+  .adm-main { padding: 14px; }
+}
+
+@media (max-width: 480px) {
+  .product-actions { grid-template-columns: 1fr auto; gap: 6px; }
+  .btn-card-add { height: 35px; font-size: 11.5px; padding: 0 8px; gap: 4px; }
+  .btn-card-add svg { width: 13px; height: 13px; }
+  .btn-card-view { height: 35px; font-size: 11.5px; padding: 0 11px; }
+  .ck-pay-btn { padding: 9px 4px; font-size: 11px; }
+  .ck-nudge { flex-direction: column; align-items: stretch; gap: 7px; }
+  .ck-nudge-btn { align-self: flex-start; }
+}
+
+

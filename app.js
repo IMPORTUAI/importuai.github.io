@@ -1264,6 +1264,28 @@ function renderHero() {
               </div>
             </div>
           </div>
+          <div class="hero-mob-steps">
+            <div class="hms-card">
+              <div class="hms-top"><span class="hms-num">1</span><div class="hms-title">Escolha produtos</div></div>
+              <div class="hms-desc">Adicione perfumes e cosméticos ao carrinho.</div>
+              <span class="hms-tag">Catálogo completo</span>
+            </div>
+            <div class="hms-card">
+              <div class="hms-top"><span class="hms-num">2</span><div class="hms-title">Seus dados</div></div>
+              <div class="hms-desc">Nome, WhatsApp e documento (RUC/CI/CPF).</div>
+              <span class="hms-tag">Rápido e fácil</span>
+            </div>
+            <div class="hms-card">
+              <div class="hms-top"><span class="hms-num">3</span><div class="hms-title">Pagamento</div></div>
+              <div class="hms-desc">Escolha PIX (Reais), Dólar (CDE) ou USDT.</div>
+              <span class="hms-tag">PIX • Dólar • USDT</span>
+            </div>
+            <div class="hms-card">
+              <div class="hms-top"><span class="hms-num">4</span><div class="hms-title">Comprovante</div></div>
+              <div class="hms-desc">Envie o comprovante e retire com seu nº único.</div>
+              <span class="hms-tag">#IU-XXXX</span>
+            </div>
+          </div>
         </div>
       </div>`;
     }
@@ -1355,14 +1377,14 @@ function renderCard(p) {
           <span class="price-pix">${fmtBRL(p.pixPrice)}</span>
           <span class="pix-badge">PIX</span>
         </div>
-        <div class="price-usd">${fmtUSD(p.pixPrice)} • Retirada CDE</div>
+        <div class="price-usd">${fmtUSD(p.pixPrice)}<span class="hide-xs"> • Retirada CDE</span></div>
       </div>
       <div class="product-actions">
         <button type="button" class="btn-card-add" data-add-cart="${p.id}">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M6 2L3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z"/><line x1="3" y1="6" x2="21" y2="6"/><path d="M16 10a4 4 0 0 1-8 0"/></svg>
           Adicionar
         </button>
-        <button type="button" class="btn-card-view" data-open-product="${p.id}">Ver →</button>
+        <button type="button" class="btn-card-view" data-open-product="${p.id}">Ver<span class="hide-xs"> →</span></button>
       </div>
     </article>
   `;
@@ -2193,15 +2215,64 @@ document.addEventListener('DOMContentLoaded', () => {
   document.getElementById('closeSupportBtn').addEventListener('click', () => document.getElementById('supportPopover').classList.remove('open'));
   document.getElementById('quickGuideBtn').addEventListener('click', () => { document.getElementById('supportPopover').classList.remove('open'); openModal('guideModal'); });
 
-  // Community & Newsletter
+  // Community (Canal Oficial no WhatsApp) & Newsletter
+  const COMMUNITY_URL = 'https://whatsapp.com/channel/0029VbEY4NE6BIEZEcBORF1j';
   document.getElementById('btnJoinCommunity').addEventListener('click', () => {
-    window.open(waUrl(`Olá! Quero entrar no Clube VIP da ${STORE.settings.storeName} (Ciudad del Este, PY)!`), '_blank', 'noopener');
-    showToast('Abrindo WhatsApp da Import Uai...');
+    window.open(STORE.settings.communityUrl || COMMUNITY_URL, '_blank', 'noopener');
+    showToast('Abrindo a Comunidade VIP da Import Uai!');
   });
   document.getElementById('btnCopyLink').addEventListener('click', async () => {
-    try { await navigator.clipboard.writeText('https://importuai.github.io/'); } catch (_) {}
-    showToast('Link da loja copiado para compartilhar!');
+    const link = STORE.settings.communityUrl || COMMUNITY_URL;
+    try { await navigator.clipboard.writeText(link); } catch (_) {}
+    showToast('Link da Comunidade VIP copiado!');
   });
+  const mobCommBtn = document.getElementById('mobCommunityBtn');
+  if (mobCommBtn) {
+    mobCommBtn.addEventListener('click', () => {
+      window.open(STORE.settings.communityUrl || COMMUNITY_URL, '_blank', 'noopener');
+      document.getElementById('mobileMenuOverlay')?.classList.remove('open');
+      showToast('Abrindo a Comunidade VIP da Import Uai!');
+    });
+  }
+
+  // Mobile Menu Drawer
+  const mobOverlay = document.getElementById('mobileMenuOverlay');
+  const openMobMenu = () => { if (mobOverlay) { mobOverlay.classList.add('open'); mobOverlay.setAttribute('aria-hidden', 'false'); } };
+  const closeMobMenu = () => { if (mobOverlay) { mobOverlay.classList.remove('open'); mobOverlay.setAttribute('aria-hidden', 'true'); } };
+  document.getElementById('btnMobileMenu')?.addEventListener('click', openMobMenu);
+  document.getElementById('mobMenuClose')?.addEventListener('click', closeMobMenu);
+  mobOverlay?.addEventListener('click', (e) => { if (e.target === mobOverlay) closeMobMenu(); });
+  mobOverlay?.querySelectorAll('[data-mob-route]').forEach(b => b.addEventListener('click', () => {
+    closeMobMenu();
+    navigateTo(b.dataset.mobRoute);
+  }));
+  document.getElementById('mobGuideBtn')?.addEventListener('click', () => { closeMobMenu(); renderQuiz(); openModal('guideModal'); });
+  document.getElementById('mobCamsBtn')?.addEventListener('click', () => { closeMobMenu(); openCamerasModal(); });
+  document.getElementById('mobWaBtn')?.addEventListener('click', () => {
+    closeMobMenu();
+    window.open(waUrl(`Olá, ${STORE.settings.storeName}! Vim pelo celular e gostaria de atendimento.`), '_blank', 'noopener');
+  });
+
+  // Hero touch swipe on mobile
+  const heroBox = document.getElementById('heroCarousel');
+  if (heroBox) {
+    let sx = 0, sy = 0;
+    heroBox.addEventListener('touchstart', (e) => {
+      if (!e.touches.length) return;
+      sx = e.touches[0].clientX;
+      sy = e.touches[0].clientY;
+    }, { passive: true });
+    heroBox.addEventListener('touchend', (e) => {
+      if (!e.changedTouches.length) return;
+      const dx = e.changedTouches[0].clientX - sx;
+      const dy = e.changedTouches[0].clientY - sy;
+      if (Math.abs(dx) > 42 && Math.abs(dx) > Math.abs(dy)) {
+        goToSlide(heroIndex + (dx < 0 ? 1 : -1));
+        startHeroAuto();
+      }
+    }, { passive: true });
+  }
+
   document.getElementById('newsletterForm').addEventListener('submit', (e) => {
     e.preventDefault(); document.getElementById('newsletterEmail').value = '';
     showToast('E-mail cadastrado para receber reposições de CDE!');

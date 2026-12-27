@@ -9,7 +9,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="styles.css?v=17" />
+  <link rel="stylesheet" href="styles.css?v=18" />
   <script src="https://cdn.jsdelivr.net/npm/hls.js@1/dist/hls.min.js"></script>
 </head>
 <body>
@@ -81,6 +81,9 @@
             <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 2L3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z"/><line x1="3" y1="6" x2="21" y2="6"/><path d="M16 10a4 4 0 0 1-8 0"/></svg>
             <span>Carrinho</span>
             <span class="cart-badge empty" id="cartBadge">0</span>
+          </button>
+          <button type="button" class="btn-mobile-menu" id="btnMobileMenu" aria-label="Abrir menu">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
           </button>
         </div>
       </div>
@@ -222,7 +225,7 @@
           <div class="community-left">
             <div class="wa-pill">
               <span class="live-dot live-dot--wa"></span>
-              WhatsApp • Grupo VIP Ciudad del Este
+              WhatsApp • Comunidade VIP Ciudad del Este
             </div>
             <h2 class="community-title">Faça parte da nossa <span>comunidade</span> VIP</h2>
             <p class="community-desc">Receba reposições de perfumes raros e cosméticos em primeira mão, tabela atualizada em dólar e PIX, e ofertas exclusivas para retirada em Ciudad del Este.</p>
@@ -243,13 +246,13 @@
           </div>
           <div class="community-invite-card">
             <div class="invite-eyebrow">Convite Aberto</div>
-            <h3 class="invite-title">Clube VIP Import Uai</h3>
-            <p class="invite-sub">Atendimento direto com nossa equipe em Ciudad del Este pelo WhatsApp.</p>
+            <h3 class="invite-title">Comunidade VIP Import Uai</h3>
+            <p class="invite-sub">Acompanhe novidades, reposições e ofertas direto na nossa comunidade oficial no WhatsApp.</p>
             <button type="button" class="btn-wa-primary" id="btnJoinCommunity">
               Entrar na nossa comunidade
             </button>
             <button type="button" class="btn-wa-secondary" id="btnCopyLink">
-              Copiar link para compartilhar
+              Copiar link da comunidade
             </button>
           </div>
         </div>
@@ -926,9 +929,35 @@
     </div>
   </div>
 
+  <!-- Mobile Navigation Drawer (<= 720px) -->
+  <div class="mob-drawer-overlay" id="mobileMenuOverlay" aria-hidden="true">
+    <nav class="mob-drawer" role="dialog" aria-modal="true" aria-label="Menu de navegação">
+      <div class="mob-drawer-head">
+        <img src="assets/logo_importuai_white.png" alt="Import Uai" />
+        <button type="button" class="mob-drawer-close" id="mobMenuClose" aria-label="Fechar menu">&times;</button>
+      </div>
+      <div class="mob-drawer-body">
+        <button type="button" class="mob-nav-btn" data-mob-route="home">🏠 Início</button>
+        <button type="button" class="mob-nav-btn" data-mob-route="produtos">🛍️ Todos os Produtos</button>
+        <button type="button" class="mob-nav-btn mob-nav-btn--gold" data-mob-route="como-comprar">❓ Como comprar</button>
+        <button type="button" class="mob-nav-btn" id="mobGuideBtn">✨ Guia Olfativo</button>
+        <button type="button" class="mob-nav-btn" id="mobCamsBtn"><span class="cam-live-dot" style="display:inline-block;"></span> Câmera Ponte da Amizade</button>
+        <button type="button" class="mob-nav-btn" data-mob-route="carrinho">🛒 Meu Carrinho</button>
+        <button type="button" class="mob-nav-btn" data-mob-route="politicas">📋 Políticas da Loja</button>
+        <button type="button" class="mob-nav-btn" id="mobCommunityBtn">💚 Comunidade VIP WhatsApp</button>
+        <button type="button" class="mob-nav-btn" id="mobWaBtn">💬 Atendimento WhatsApp</button>
+      </div>
+      <div class="mob-drawer-foot">
+        <strong style="color:#E5C168;">Ciudad del Este, PY</strong><br>
+        Seg – Sáb: 05:00 às 15:00<br>
+        Confiança que atravessa fronteiras.
+      </div>
+    </nav>
+  </div>
+
   <!-- Toast Stack -->
   <div class="toast-container" id="toastContainer" aria-live="polite"></div>
 
-  <script src="app.js?v=17"></script>
+  <script src="app.js?v=18"></script>
 </body>
 </html>
