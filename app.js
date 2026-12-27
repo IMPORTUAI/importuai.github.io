@@ -766,6 +766,7 @@ function openCheckoutModal() {
     const fullName = `${buyerData.firstName} ${buyerData.lastName}`.trim();
     const order = {
       code,
+      createdAt: new Date().toISOString(),
       date: new Date().toLocaleString('pt-BR', { day:'2-digit', month:'2-digit', year:'numeric', hour:'2-digit', minute:'2-digit' }),
       customer: fullName,
       phone: buyerData.phone,
@@ -791,13 +792,15 @@ function openCheckoutModal() {
       if (prod) prod.stock = Math.max(0, getProductStock(prod) - item.qty);
     });
     saveStore();
+    if (receiptDataVal) {
+      saveReceiptToIDB(order.code, receiptDataVal);
+    }
     ORDERS.unshift(order);
     try {
       saveJSON(ORDERS_KEY, ORDERS);
     } catch (_) {
       order.receiptData = null;
       try { saveJSON(ORDERS_KEY, ORDERS); } catch (__) {}
-      showToast('Espaço local cheio — comprovante salvo apenas por nome.');
     }
     refreshAllViews();
     cart = []; appliedCoupon = null;
@@ -1142,6 +1145,153 @@ let admTab = 'dashboard';
 let admCurrentUser = null;
 let ordStageFilter = 'all';
 let ordSearchQuery = '';
+let ordPeriodFilter = '30d';
+
+/* IndexedDB Receipt Storage (keeps 30+ days of receipt photos without 5MB localStorage limit) */
+const REC_DB_NAME = 'importuai_receipts_db';
+const REC_STORE = 'receipts';
+function openRecDB() {
+  return new Promise((resolve) => {
+    try {
+      if (typeof indexedDB === 'undefined') return resolve(null);
+      const req = indexedDB.open(REC_DB_NAME, 1);
+      req.onupgradeneeded = () => {
+        const db = req.result;
+        if (!db.objectStoreNames.contains(REC_STORE)) db.createObjectStore(REC_STORE);
+      };
+      req.onsuccess = () => resolve(req.result);
+      req.onerror = () => resolve(null);
+    } catch (_) { resolve(null); }
+  });
+}
+async function saveReceiptToIDB(code, dataUrl) {
+  if (!code || !dataUrl) return;
+  const db = await openRecDB();
+  if (!db) return;
+  try {
+    const tx = db.transaction(REC_STORE, 'readwrite');
+    tx.objectStore(REC_STORE).put(dataUrl, code);
+  } catch (_) {}
+}
+async function getReceiptFromIDB(code) {
+  if (!code) return null;
+  const db = await openRecDB();
+  if (!db) return null;
+  return new Promise((resolve) => {
+    try {
+      const tx = db.transaction(REC_STORE, 'readonly');
+      const r = tx.objectStore(REC_STORE).get(code);
+      r.onsuccess = () => resolve(r.result || null);
+      r.onerror = () => resolve(null);
+    } catch (_) { resolve(null); }
+  });
+}
+async function deleteReceiptFromIDB(code) {
+  const db = await openRecDB();
+  if (!db) return;
+  try {
+    const tx = db.transaction(REC_STORE, 'readwrite');
+    tx.objectStore(REC_STORE).delete(code);
+  } catch (_) {}
+}
+
+function getOrderTimestamp(o) {
+  if (o.createdAt) {
+    const t = Date.parse(o.createdAt);
+    if (!isNaN(t)) return t;
+  }
+  const m = String(o.date || '').match(/(\d{2})\/(\d{2})\/(\d{4})(?:[,\s]+(\d{2}):(\d{2}))?/);
+  if (m) {
+    return new Date(Number(m[3]), Number(m[2]) - 1, Number(m[1]), Number(m[4] || 12), Number(m[5] || 0)).getTime();
+  }
+  return Date.now();
+}
+
+function isOrderInPeriod(o, period) {
+  if (period === 'all') return true;
+  const ts = getOrderTimestamp(o);
+  const now = new Date();
+  if (period === 'today') {
+    const d = new Date(ts);
+    return d.getDate() === now.getDate() && d.getMonth() === now.getMonth() && d.getFullYear() === now.getFullYear();
+  }
+  if (period === 'month') {
+    const d = new Date(ts);
+    return d.getMonth() === now.getMonth() && d.getFullYear() === now.getFullYear();
+  }
+  const days = period === '7d' ? 7 : 30;
+  return (Date.now() - ts) <= days * 86400000;
+}
+
+function getPeriodLabel(p) {
+  return { today: 'Hoje', '7d': 'Últimos 7 dias', '30d': 'Últimos 30 dias', month: 'Mês atual', all: 'Todo o histórico' }[p] || 'Últimos 30 dias';
+}
+
+function exportOrdersCSV(list, periodLbl) {
+  const esc = (v) => `"${String(v == null ? '' : v).replace(/"/g, '""').replace(/\r?\n/g, ' ')}"`;
+  const header = ['Código','Data','Cliente','Documento','WhatsApp','E-mail','Pagamento','Itens','Subtotal (R$)','Desconto (R$)','Total (R$)','Total (US$)','Etapa','Comprovante','Pago por','Pago em','Separado por','Separado em','Entregue por','Entregue em','Retirado por','Doc. Retirada','Obs. Entrega'];
+  const stageLbl = { financeiro:'Aguardando Financeiro', estoque:'Pago - Separar', pronto:'Pronto p/ Retirada', entregue:'Entregue', pendencia:'Pendência' };
+  const rows = list.map(o => [
+    o.code, o.date, o.customer, o.doc || '', o.phone || '', o.email || '', o.payment || '',
+    (o.items || []).map(i => `${i.qty}x ${i.name} (${i.size})`).join(' | '),
+    Number(o.subtotal || o.total || 0).toFixed(2).replace('.', ','),
+    Number(o.discount || 0).toFixed(2).replace('.', ','),
+    Number(o.total || 0).toFixed(2).replace('.', ','),
+    (Number(o.total || 0) / Number(STORE.settings.usdRate || 5.70)).toFixed(2).replace('.', ','),
+    stageLbl[o.stage] || o.status || '',
+    o.receiptName || '',
+    o.paymentConfirmedBy || '', o.paymentConfirmedAt || '',
+    o.packedBy || '', o.packedAt || '',
+    o.deliveredBy || '', o.deliveredAt || '',
+    o.pickedUpByName || '', o.pickedUpDoc || '', o.deliveryNotes || ''
+  ].map(esc).join(';'));
+  const csv = '\uFEFF' + [header.map(esc).join(';'), ...rows].join('\r\n');
+  const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  const stamp = new Date().toISOString().slice(0, 10);
+  a.download = `importuai-contabilidade-${stamp}.csv`;
+  a.click();
+  showToast(`Planilha (${periodLbl}) baixada para Excel!`);
+}
+
+function exportOrdersPrintReport(list, periodLbl) {
+  const win = window.open('', '_blank', 'width=900,height=680');
+  if (!win) return showToast('Permita pop-ups para gerar o relatório PDF.');
+  const paid = list.filter(o => ['estoque','pronto','entregue'].includes(o.stage));
+  const pend = list.filter(o => o.stage === 'financeiro');
+  const sumPaid = paid.reduce((a, o) => a + Number(o.total || 0), 0);
+  const sumPend = pend.reduce((a, o) => a + Number(o.total || 0), 0);
+  const sumPix = paid.filter(o => String(o.payment).includes('PIX')).reduce((a, o) => a + Number(o.total || 0), 0);
+  const sumUsdt = paid.filter(o => String(o.payment).includes('USDT')).reduce((a, o) => a + Number(o.total || 0), 0);
+  const stageLbl = { financeiro:'Aguardando', estoque:'Pago/Separar', pronto:'Pronto', entregue:'Entregue', pendencia:'Pendência' };
+  const rows = list.map(o => `
+    <tr>
+      <td><strong>${o.code}</strong><br><span style="color:#666;font-size:10px;">${o.date}</span></td>
+      <td>${o.customer}<br><span style="color:#666;font-size:10px;">${o.doc || '-'}</span></td>
+      <td>${(o.items || []).map(i => `${i.qty}× ${i.name}`).join('<br>')}</td>
+      <td>${o.payment}</td>
+      <td><strong>${fmtBRL(o.total)}</strong><br><span style="color:#666;font-size:10px;">${fmtUSD(o.total)}</span></td>
+      <td>${stageLbl[o.stage] || o.status}</td>
+      <td style="font-size:10px;">Fin: ${o.paymentConfirmedBy || '-'}<br>Est: ${o.packedBy || '-'}<br>Ent: ${o.deliveredBy || '-'} ${o.pickedUpByName ? `→ ${o.pickedUpByName}` : ''}</td>
+    </tr>`).join('');
+  win.document.write(`<!DOCTYPE html><html><head><title>Relatório Contábil Import Uai — ${periodLbl}</title>
+    <style>body{font-family:Arial,sans-serif;padding:24px;color:#111}h1{margin:0 0 4px;font-size:20px}p{margin:0 0 16px;color:#555;font-size:12px}.grid{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-bottom:18px}.card{border:1px solid #ddd;border-radius:8px;padding:10px}.card small{display:block;font-size:10px;color:#666;text-transform:uppercase}.card strong{font-size:16px}table{width:100%;border-collapse:collapse;font-size:11px}th,td{border:1px solid #ddd;padding:6px;text-align:left;vertical-align:top}th{background:#f3f4f6}</style></head>
+    <body>
+      <h1>IMPORT UAI — Relatório de Contabilidade</h1>
+      <p>Período: <strong>${periodLbl}</strong> • Gerado em ${new Date().toLocaleString('pt-BR')} • Cotação: US$ 1 = ${fmtBRL(Number(STORE.settings.usdRate || 5.70))}</p>
+      <div class="grid">
+        <div class="card"><small>Pedidos</small><strong>${list.length}</strong></div>
+        <div class="card"><small>Pago / Confirmado</small><strong>${fmtBRL(sumPaid)}</strong><div style="font-size:11px;color:#555;">${fmtUSD(sumPaid)}</div></div>
+        <div class="card"><small>PIX Confirmado</small><strong>${fmtBRL(sumPix)}</strong></div>
+        <div class="card"><small>USDT Confirmado</small><strong>${fmtUSD(sumUsdt)}</strong></div>
+      </div>
+      <p style="margin-bottom:10px;">Aguardando confirmação financeira: <strong>${fmtBRL(sumPend)} (${fmtUSD(sumPend)})</strong></p>
+      <table><thead><tr><th>Pedido</th><th>Cliente / Doc</th><th>Itens</th><th>Pagamento</th><th>Total</th><th>Etapa</th><th>Responsáveis</th></tr></thead><tbody>${rows || '<tr><td colspan="7" style="text-align:center;">Sem pedidos no período.</td></tr>'}</tbody></table>
+      <script>window.onload=function(){window.print();}</script>
+    </body></html>`);
+  win.document.close();
+}
 
 function getTeamList() {
   if (!Array.isArray(STORE.settings.team) || !STORE.settings.team.length) {
@@ -1199,9 +1349,13 @@ function normalizeOrder(o) {
   return o;
 }
 
-function openReceiptPreview(order) {
+async function openReceiptPreview(order) {
   const body = document.getElementById('receiptPreviewBody');
   if (!body) return;
+  if (!order.receiptData && order.code) {
+    const fromIdb = await getReceiptFromIDB(order.code);
+    if (fromIdb) order.receiptData = fromIdb;
+  }
   let content = '';
   let actions = '';
   if (order.receiptData && order.receiptData.startsWith('data:image/')) {
@@ -1867,14 +2021,21 @@ function renderAdmView() {
   if (admTab === 'orders') {
     updateAdmOperatorBadge();
     ORDERS.forEach(normalizeOrder);
+    const periodOrders = ORDERS.filter(o => isOrderInPeriod(o, ordPeriodFilter));
     const counts = {
-      all: ORDERS.length,
-      financeiro: ORDERS.filter(o => o.stage === 'financeiro').length,
-      estoque: ORDERS.filter(o => o.stage === 'estoque').length,
-      pronto: ORDERS.filter(o => o.stage === 'pronto').length,
-      entregue: ORDERS.filter(o => o.stage === 'entregue').length,
-      pendencia: ORDERS.filter(o => o.stage === 'pendencia').length
+      all: periodOrders.length,
+      financeiro: periodOrders.filter(o => o.stage === 'financeiro').length,
+      estoque: periodOrders.filter(o => o.stage === 'estoque').length,
+      pronto: periodOrders.filter(o => o.stage === 'pronto').length,
+      entregue: periodOrders.filter(o => o.stage === 'entregue').length,
+      pendencia: periodOrders.filter(o => o.stage === 'pendencia').length
     };
+    const paidList = periodOrders.filter(o => ['estoque', 'pronto', 'entregue'].includes(o.stage));
+    const sumPaid = paidList.reduce((a, o) => a + Number(o.total || 0), 0);
+    const sumWait = periodOrders.filter(o => o.stage === 'financeiro').reduce((a, o) => a + Number(o.total || 0), 0);
+    const sumPix = paidList.filter(o => String(o.payment).includes('PIX')).reduce((a, o) => a + Number(o.total || 0), 0);
+    const sumUsdt = paidList.filter(o => String(o.payment).includes('USDT')).reduce((a, o) => a + Number(o.total || 0), 0);
+    const periodLbl = getPeriodLabel(ordPeriodFilter);
     const stageMeta = {
       financeiro: { label: 'Aguardando Financeiro', cls: 'financeiro', step: 1 },
       estoque: { label: 'Pago ✓ — Separar', cls: 'estoque', step: 2 },
@@ -1885,6 +2046,7 @@ function renderAdmView() {
 
     const q = ordSearchQuery.trim().toLowerCase();
     const filtered = ORDERS.map((o, idx) => ({ o, idx })).filter(({ o }) => {
+      if (!isOrderInPeriod(o, ordPeriodFilter)) return false;
       if (ordStageFilter !== 'all' && o.stage !== ordStageFilter) return false;
       if (!q) return true;
       return [o.code, o.customer, o.phone, o.doc, o.pickedUpByName, o.pickedUpDoc].some(v => String(v || '').toLowerCase().includes(q));
@@ -1902,8 +2064,46 @@ function renderAdmView() {
     container.innerHTML = `
       <div class="adm-header">
         <div>
-          <h2 class="adm-title">Pedidos &amp; Fluxo (${ORDERS.length})</h2>
-          <p class="adm-sub">Acesso unificado — toda ação fica gravada com <strong>${opName()}</strong> + data/hora.</p>
+          <h2 class="adm-title">Pedidos &amp; Contabilidade (${periodOrders.length})</h2>
+          <p class="adm-sub">Histórico salvo por <strong>30+ dias</strong> (com comprovantes em alta capacidade). Operando como <strong>${opName()}</strong>.</p>
+        </div>
+      </div>
+
+      <div class="acc-period-bar">
+        <select class="field-select ord-period-sel" id="ordPeriodSelect" aria-label="Período contábil">
+          <option value="30d" ${ordPeriodFilter === '30d' ? 'selected' : ''}>Últimos 30 dias</option>
+          <option value="7d" ${ordPeriodFilter === '7d' ? 'selected' : ''}>Últimos 7 dias</option>
+          <option value="today" ${ordPeriodFilter === 'today' ? 'selected' : ''}>Hoje</option>
+          <option value="month" ${ordPeriodFilter === 'month' ? 'selected' : ''}>Mês atual</option>
+          <option value="all" ${ordPeriodFilter === 'all' ? 'selected' : ''}>Todo o histórico</option>
+        </select>
+        <div class="acc-export-row">
+          <button type="button" class="acc-exp-btn acc-exp-btn--gold" id="ordExportCsvBtn">📊 Baixar Excel / CSV</button>
+          <button type="button" class="acc-exp-btn" id="ordExportPdfBtn">🖨️ Relatório PDF</button>
+          <button type="button" class="acc-exp-btn" id="ordExportJsonBtn">💾 Backup JSON</button>
+        </div>
+      </div>
+
+      <div class="acc-summary-grid">
+        <div class="acc-stat acc-stat--dark">
+          <div class="acc-stat-lbl">Pago / Confirmado</div>
+          <div class="acc-stat-val">${fmtBRL(sumPaid)}</div>
+          <div class="acc-stat-sub">${fmtUSD(sumPaid)} • ${paidList.length} pedido(s)</div>
+        </div>
+        <div class="acc-stat">
+          <div class="acc-stat-lbl">Aguard. Financeiro</div>
+          <div class="acc-stat-val">${fmtBRL(sumWait)}</div>
+          <div class="acc-stat-sub">${fmtUSD(sumWait)} • ${counts.financeiro} pedido(s)</div>
+        </div>
+        <div class="acc-stat">
+          <div class="acc-stat-lbl">PIX / USDT (Pago)</div>
+          <div class="acc-stat-val" style="font-size:14.5px;">${fmtBRL(sumPix)}</div>
+          <div class="acc-stat-sub">USDT: ${fmtUSD(sumUsdt)}</div>
+        </div>
+        <div class="acc-stat">
+          <div class="acc-stat-lbl">Período (${periodLbl})</div>
+          <div class="acc-stat-val">${periodOrders.length}</div>
+          <div class="acc-stat-sub">${counts.entregue} entregue(s) • ${counts.pendencia} pend.</div>
         </div>
       </div>
 
@@ -2030,6 +2230,7 @@ function renderAdmView() {
             <a href="${waUrl(waMsg)}" target="_blank" rel="noopener" class="ord-btn-util" style="color:#166534;border-color:#86EFAC;">💬 Avisar no WhatsApp</a>
             ${o.stage !== 'financeiro' && o.receiptName ? `<button type="button" class="ord-btn-util" data-ord-view-rec="${idx}">📎 Comprovante</button>` : ''}
             ${o.stage === 'entregue' ? `<button type="button" class="ord-btn-util" data-ord-label="${idx}">🖨️ Reimprimir Etiqueta</button>` : ''}
+            <button type="button" class="ord-btn-util" data-ord-del="${idx}" style="margin-left:auto;color:#991B1B;border-color:#FECACA;">🗑️ Excluir</button>
           </div>
 
           <details class="ord-timeline">
@@ -2041,6 +2242,40 @@ function renderAdmView() {
         </div>`;
       }).join('') : '<div class="adm-panel" style="text-align:center;color:var(--text-muted);padding:30px;">Nenhum pedido nesta etapa/busca.</div>'}
     `;
+
+    // Period filter & accounting exports
+    const pSel = document.getElementById('ordPeriodSelect');
+    if (pSel) pSel.addEventListener('change', () => { ordPeriodFilter = pSel.value; renderAdmView(); });
+    document.getElementById('ordExportCsvBtn')?.addEventListener('click', () => exportOrdersCSV(periodOrders, periodLbl));
+    document.getElementById('ordExportPdfBtn')?.addEventListener('click', () => exportOrdersPrintReport(periodOrders, periodLbl));
+    document.getElementById('ordExportJsonBtn')?.addEventListener('click', () => {
+      const blob = new Blob([JSON.stringify({ exportedAt: new Date().toISOString(), settings: STORE.settings, orders: ORDERS, products: STORE.products }, null, 2)], { type: 'application/json' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = `importuai-contabilidade-backup-${new Date().toISOString().slice(0,10)}.json`;
+      a.click();
+      showToast('Backup JSON salvo!');
+    });
+
+    container.querySelectorAll('[data-ord-del]').forEach(b => b.addEventListener('click', () => {
+      const idx = Number(b.dataset.ordDel);
+      const ord = ORDERS[idx];
+      if (!ord) return;
+      if (!confirm(`Excluir permanentemente o pedido ${ord.code} (${ord.customer})?`)) return;
+      if (ord.stockDeducted && confirm('Devolver os itens deste pedido ao estoque antes de excluir?')) {
+        ord.items.forEach(item => {
+          const prod = STORE.products.find(x => x.id === item.id);
+          if (prod) prod.stock = getProductStock(prod) + item.qty;
+        });
+        saveStore();
+        refreshAllViews();
+      }
+      deleteReceiptFromIDB(ord.code);
+      ORDERS.splice(idx, 1);
+      saveJSON(ORDERS_KEY, ORDERS);
+      showToast(`Pedido ${ord.code} excluído.`);
+      renderAdmView();
+    }));
 
     // Bind stage filter tabs
     container.querySelectorAll('[data-ord-stage]').forEach(b => b.addEventListener('click', () => {
