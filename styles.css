@@ -3407,9 +3407,17 @@ body {
   }
 
   /* Float WhatsApp & Toast cleanly above bottom nav bar */
-  .wa-fab {
-    bottom: calc(74px + env(safe-area-inset-bottom, 0px));
+  .wa-floating {
+    bottom: calc(70px + env(safe-area-inset-bottom, 0px));
     right: 12px;
+    z-index: 70;
+  }
+  .support-popover {
+    right: 12px;
+    bottom: calc(126px + env(safe-area-inset-bottom, 0px));
+    width: min(320px, calc(100vw - 24px));
+  }
+  .wa-fab {
     width: 46px;
     height: 46px;
   }
