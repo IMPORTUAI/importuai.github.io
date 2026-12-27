@@ -1826,3 +1826,28 @@ body {
 .cat-dropdown-panel {
   color: #0F0F12;
 }
+
+
+/* Horizontal serif wordmark proportions (Logo_Elegante_IMPORT_UAI) */
+.brand-logo-img {
+  height: 38px;
+  width: auto;
+  max-width: 155px;
+  object-fit: contain;
+  filter: drop-shadow(0 2px 14px rgba(255, 255, 255, 0.14));
+}
+
+.footer-logo-badge img {
+  height: 44px;
+  width: auto;
+  max-width: 200px;
+  object-fit: contain;
+  filter: drop-shadow(0 2px 14px rgba(255, 255, 255, 0.14));
+}
+
+@media (max-width: 720px) {
+  .brand-logo-img {
+    height: 27px;
+    max-width: 120px;
+  }
+}
