@@ -2448,3 +2448,42 @@ body {
 @media (max-width: 720px) {
   .utility-left--motto { display: none; }
 }
+
+
+/* v14: Generously spaced, balanced 7-pill category bar */
+.category-strip {
+  padding: 12px 0;
+}
+.category-strip-inner {
+  gap: 14px;
+}
+.cat-trigger {
+  padding: 9px 20px;
+  font-size: 13px;
+}
+.cat-scroll-list {
+  justify-content: space-between;
+  gap: 12px;
+}
+.cat-pill {
+  flex: 1 1 auto;
+  justify-content: center;
+  padding: 8.5px 18px;
+  font-size: 13px;
+  letter-spacing: 0.01em;
+}
+.cat-divider {
+  height: 24px;
+  margin: 0 4px;
+  flex-shrink: 0;
+}
+@media (max-width: 900px) {
+  .cat-scroll-list {
+    justify-content: flex-start;
+    gap: 10px;
+  }
+  .cat-pill {
+    flex: 0 0 auto;
+    padding: 8px 16px;
+  }
+}
