@@ -83,7 +83,7 @@ const DEFAULT_PRODUCTS = [
     img: 'assets/prod_arab_emerald.jpg',
     oldPrice: 389.0,
     pixPrice: 279.0,
-    categories: ['promocoes', 'arabes', 'nicho', 'destaques'],
+    categories: ['promocoes', 'arabes', 'nicho', 'destaques', 'feminino', 'masculino'],
     badgeType: '',
     family: 'oriental',
     occasion: ['noite', 'encontro'],
@@ -134,7 +134,7 @@ const DEFAULT_PRODUCTS = [
     img: 'assets/prod_rose.jpg',
     oldPrice: 629.0,
     pixPrice: 489.0,
-    categories: ['promocoes', 'perfumes', 'destaques'],
+    categories: ['promocoes', 'perfumes', 'destaques', 'feminino'],
     badgeType: '',
     family: 'floral',
     occasion: ['dia', 'encontro'],
@@ -151,7 +151,7 @@ const DEFAULT_PRODUCTS = [
     img: 'assets/prod_noir.jpg',
     oldPrice: 749.0,
     pixPrice: 589.0,
-    categories: ['promocoes', 'perfumes', 'masculinos', 'destaques'],
+    categories: ['promocoes', 'perfumes', 'masculino', 'destaques'],
     badgeType: '',
     family: 'amadeirado',
     occasion: ['noite', 'encontro'],
@@ -168,7 +168,7 @@ const DEFAULT_PRODUCTS = [
     img: 'assets/prod_sapphire.jpg',
     oldPrice: 829.0,
     pixPrice: 679.0,
-    categories: ['promocoes', 'perfumes', 'masculinos', 'destaques'],
+    categories: ['promocoes', 'perfumes', 'masculino', 'destaques'],
     badgeType: '',
     family: 'fresco',
     occasion: ['dia', 'encontro'],
@@ -237,7 +237,7 @@ const DEFAULT_PRODUCTS = [
     oldPrice: 659.0,
     pixPrice: 519.0,
     badgeType: 'new',
-    categories: ['novidades', 'perfumes', 'maquiagem'],
+    categories: ['novidades', 'perfumes', 'feminino'],
     family: 'floral',
     occasion: ['noite', 'encontro'],
     rating: 4.9,
@@ -254,7 +254,7 @@ const DEFAULT_PRODUCTS = [
     oldPrice: 369.0,
     pixPrice: 289.0,
     badgeType: '',
-    categories: ['promocoes', 'arabes', 'perfumes', 'maquiagem'],
+    categories: ['promocoes', 'arabes', 'perfumes', 'feminino'],
     family: 'floral',
     occasion: ['noite', 'encontro'],
     rating: 4.8,
@@ -288,7 +288,7 @@ const DEFAULT_PRODUCTS = [
     oldPrice: 789.0,
     pixPrice: 639.0,
     badgeType: '',
-    categories: ['perfumes', 'masculinos', 'nicho', 'destaques'],
+    categories: ['perfumes', 'masculino', 'nicho', 'destaques'],
     family: 'amadeirado',
     occasion: ['dia', 'noite'],
     rating: 4.9,
@@ -339,7 +339,7 @@ const DEFAULT_PRODUCTS = [
     oldPrice: 520.0,
     pixPrice: 369.0,
     badgeType: 'kit',
-    categories: ['kits', 'arabes', 'promocoes', 'novidades'],
+    categories: ['kits', 'miniaturas', 'arabes', 'promocoes', 'novidades'],
     family: 'oriental',
     occasion: ['noite', 'encontro'],
     rating: 5.0,
@@ -356,7 +356,7 @@ const DEFAULT_PRODUCTS = [
     oldPrice: 1120.0,
     pixPrice: 849.0,
     badgeType: 'kit',
-    categories: ['kits', 'marca-propria', 'perfumes', 'nicho', 'masculinos'],
+    categories: ['kits', 'miniaturas', 'perfumes', 'nicho', 'masculino'],
     family: 'amadeirado',
     occasion: ['dia', 'noite', 'encontro'],
     rating: 5.0,
@@ -646,8 +646,9 @@ function openCheckoutModal() {
         <label class="field-label">Documento (RUC / CI / CPF) *</label>
         <input class="field-input" id="ckDoc" value="${buyerData.doc}" placeholder="Ex: 1234567 ou 000.000.000-00" required />
         <label class="field-label">Forma de pagamento</label>
-        <div class="pay-methods" style="grid-template-columns:1fr 1fr;">
-          <button type="button" class="pay-opt ${payMethod === 'PIX' ? 'active' : ''}" data-pay="PIX">PIX (em Reais)</button>
+        <div class="pay-methods" style="grid-template-columns:repeat(3,minmax(0,1fr));">
+          <button type="button" class="pay-opt ${payMethod === 'PIX' ? 'active' : ''}" data-pay="PIX">PIX (Reais)</button>
+          <button type="button" class="pay-opt ${payMethod === 'Dólar (espécie)' ? 'active' : ''}" data-pay="Dólar (espécie)">Dólar (CDE)</button>
           <button type="button" class="pay-opt ${payMethod === 'USDT (TRC-20)' ? 'active' : ''}" data-pay="USDT (TRC-20)">USDT (TRC-20)</button>
         </div>
         <div class="receipt-summary">
@@ -678,9 +679,101 @@ function openCheckoutModal() {
     });
   }
 
+  function finishOrder(receiptLabel, receiptDataVal) {
+    const code = generateOrderCode();
+    const fullName = `${buyerData.firstName} ${buyerData.lastName}`.trim();
+    const order = {
+      code,
+      date: new Date().toLocaleString('pt-BR', { day:'2-digit', month:'2-digit', year:'numeric', hour:'2-digit', minute:'2-digit' }),
+      customer: fullName,
+      phone: buyerData.phone,
+      email: buyerData.email,
+      doc: buyerData.doc,
+      userId: u ? u.email : null,
+      payment: payMethod,
+      receiptName: receiptLabel,
+      receiptData: receiptDataVal && receiptDataVal.length < 400000 ? receiptDataVal : null,
+      discount: tierDiscount,
+      subtotal,
+      total,
+      status: 'Aguardando',
+      items: structuredClone(cart)
+    };
+    ORDERS.unshift(order);
+    saveJSON(ORDERS_KEY, ORDERS);
+    cart = []; appliedCoupon = null;
+    updateCartUI();
+
+    const waText = [
+      `Olá, *${STORE.settings.storeName}*! Fiz o pedido *${order.code}* pelo site:`,
+      `• Cliente: ${order.customer} | Doc: ${order.doc}`,
+      `• WhatsApp: ${order.phone} | Pagamento: ${order.payment}`,
+      ...order.items.map(i => `• ${i.qty}x ${i.name} (${i.size}) — ${fmtBRL(i.price * i.qty)}`),
+      `*Total: ${fmtBRL(order.total)} (${fmtUSD(order.total)})*`,
+      ...(order.receiptName ? [`Comprovante anexado: ${order.receiptName}`] : ['Pagamento: em dólar na retirada']),
+      `Retirada: Ciudad del Este, PY (${STORE.settings.hours})`
+    ].join('\n');
+
+    box.innerHTML = `
+      <div class="receipt-box">
+        <div class="receipt-official-head"><span>IMPORT UAI</span><span>COMPROVANTE DE COMPRA</span></div>
+        <div style="border:1px solid var(--border);border-top:none;border-radius:0 0 14px 14px;padding:18px;margin-bottom:14px;">
+          <div class="receipt-code-card" style="margin:0 0 12px;">
+            <span class="receipt-code">${order.code}</span>
+            <button type="button" class="receipt-copy" id="copyOrderCodeBtn">Copiar</button>
+          </div>
+          <p style="font-size:12.5px;color:var(--text-secondary);margin-bottom:12px;"><strong>Tire um print desta tela</strong> para retirar seu pedido em Ciudad del Este, PY.</p>
+          <div class="receipt-summary" style="margin-bottom:10px;">
+            <div><strong>Cliente:</strong> ${order.customer} (${order.doc})</div>
+            <div><strong>Pagamento:</strong> ${order.payment}</div>
+            <div><strong>Itens:</strong> ${order.items.map(i => `${i.qty}× ${i.name} (${i.size})`).join(', ')}</div>
+            <div><strong>Total (USD):</strong> ${fmtUSD(order.total)} | <strong>Total (BRL):</strong> ${fmtBRL(order.total)}</div>
+            <div><strong>Retirada:</strong> Ciudad del Este, PY • ${STORE.settings.hours}</div>
+            <div><strong>Status:</strong> <span class="order-status-badge order-status-badge--pronto">${order.receiptName ? 'Comprovante enviado' : 'Aguardando retirada'}</span></div>
+          </div>
+          <div class="how-callout" style="text-align:left;margin-top:8px;">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>
+            <div><strong>Não precisa pedir nota no WhatsApp.</strong> O print com o número do pedido já basta para retirar.</div>
+          </div>
+        </div>
+        <a href="${waUrl(waText)}" target="_blank" rel="noopener" class="btn-gold-solid" style="width:100%;margin-bottom:8px;">Enviar aviso no WhatsApp (opcional) →</a>
+        <button type="button" class="btn-black-solid" style="width:100%;" id="viewMyOrdersBtn">Ver em Meus Pedidos</button>
+      </div>
+    `;
+    document.getElementById('copyOrderCodeBtn').addEventListener('click', async () => {
+      try { await navigator.clipboard.writeText(order.code); } catch {}
+      showToast(`Número ${order.code} copiado!`);
+    });
+    document.getElementById('viewMyOrdersBtn').addEventListener('click', () => {
+      closeModal('checkoutModal'); renderAccountModal(); openModal('accountModal');
+    });
+    showToast(`Pedido ${order.code} registrado com sucesso!`);
+  }
+
   function renderStep2() {
+    if (payMethod === 'Dólar (espécie)') {
+      box.innerHTML = `
+        <span class="eyebrow eyebrow--pill">Passo 2 de 2 • Pagamento</span>
+        <h2 class="simple-modal-title">Dólar na retirada (CDE)</h2>
+        <div class="pix-copy-box">
+          <div style="font-size:13px;font-weight:800;margin-bottom:6px;">Valor total a pagar no balcão: <span style="color:var(--gold-bright);">${fmtUSD(total)}</span></div>
+          <div style="font-size:12px;color:rgba(255,255,255,0.78);line-height:1.5;">
+            Pagamento em dólar americano em espécie diretamente em nossa loja em <strong>Ciudad del Este, PY</strong> (${STORE.settings.hours}). Não precisa anexar comprovante agora.
+          </div>
+        </div>
+        <div style="display:flex;gap:8px;">
+          <button type="button" class="btn-black-solid" id="ckBack1">← Voltar</button>
+          <button type="button" class="btn-gold-solid" id="ckConfirmDollar">Confirmar Pedido →</button>
+        </div>
+      `;
+      document.getElementById('ckBack1').addEventListener('click', renderStep1);
+      document.getElementById('ckConfirmDollar').addEventListener('click', () => finishOrder('', null));
+      return;
+    }
+
     const isPix = payMethod === 'PIX';
     const copyCode = isPix ? (STORE.settings.pixKey || DEFAULT_SETTINGS.pixKey) : (STORE.settings.usdtWallet || DEFAULT_SETTINGS.usdtWallet);
+    const qrUrl = `https://api.qrserver.com/v1/create-qr-code/?size=160x160&data=${encodeURIComponent(copyCode)}`;
     box.innerHTML = `
       <span class="eyebrow eyebrow--pill">Passo 2 de 2 • Pagamento</span>
       <h2 class="simple-modal-title">Pague e envie o comprovante</h2>
@@ -689,8 +782,13 @@ function openCheckoutModal() {
           <span>1. Pagar com ${isPix ? 'PIX (Copia e Cola)' : 'USDT (Rede TRC-20)'}</span>
           <span style="color:var(--gold-bright);">${isPix ? fmtBRL(total) : fmtUSD(total)}</span>
         </div>
-        <div class="pix-copy-key">${copyCode}</div>
-        <button type="button" class="btn-gold-solid" style="width:100%;height:38px;font-size:12.5px;" id="copyPayKeyBtn">Copiar ${isPix ? 'Código PIX (Copia e Cola)' : 'Endereço USDT TRC-20'}</button>
+        <div class="qr-preview-row">
+          <div class="qr-img-frame"><img src="${qrUrl}" alt="QR Code ${payMethod}" /></div>
+          <div style="flex:1;min-width:160px;">
+            <div class="pix-copy-key" style="margin-top:0;">${copyCode}</div>
+            <button type="button" class="btn-gold-solid" style="width:100%;height:38px;font-size:12px;" id="copyPayKeyBtn">Copiar ${isPix ? 'Código PIX' : 'Endereço USDT'}</button>
+          </div>
+        </div>
       </div>
       <div class="field-label">2. Anexar Comprovante <span class="required-pill">OBRIGATÓRIO</span></div>
       <label class="upload-dropzone" for="ckReceiptInput">
@@ -700,7 +798,7 @@ function openCheckoutModal() {
       </label>
       <div class="how-callout" style="margin:0 0 14px;">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
-        <div><strong>Sem comprovante enviado, o pedido não é criado.</strong> Conferimos em até 1 hora (Seg – Sáb, 05:00 às 15:00).</div>
+        <div><strong>Sem comprovante enviado, o pedido não é criado.</strong> Conferimos em até 1 hora (${STORE.settings.hours}).</div>
       </div>
       <div style="display:flex;gap:8px;">
         <button type="button" class="btn-black-solid" id="ckBack1">← Voltar</button>
@@ -721,74 +819,7 @@ function openCheckoutModal() {
     });
     document.getElementById('ckConfirmFinal').addEventListener('click', () => {
       if (!receiptFileName) { showToast('Anexe o comprovante para criar seu pedido!'); return; }
-      const code = generateOrderCode();
-      const fullName = `${buyerData.firstName} ${buyerData.lastName}`.trim();
-      const order = {
-        code,
-        date: new Date().toLocaleString('pt-BR', { day:'2-digit', month:'2-digit', year:'numeric', hour:'2-digit', minute:'2-digit' }),
-        customer: fullName,
-        phone: buyerData.phone,
-        email: buyerData.email,
-        doc: buyerData.doc,
-        userId: u ? u.email : null,
-        payment: payMethod,
-        receiptName: receiptFileName,
-        receiptData: receiptDataUrl && receiptDataUrl.length < 400000 ? receiptDataUrl : null,
-        coupon: couponDiscount > 0 ? appliedCoupon : null,
-        discount: tierDiscount + couponDiscount,
-        subtotal,
-        total,
-        status: 'Aguardando',
-        items: structuredClone(cart)
-      };
-      ORDERS.unshift(order);
-      saveJSON(ORDERS_KEY, ORDERS);
-      cart = []; appliedCoupon = null;
-      updateCartUI();
-
-      const waText = [
-        `Olá, *${STORE.settings.storeName}*! Fiz o pedido *${order.code}* pelo site:`,
-        `• Cliente: ${order.customer} | Doc: ${order.doc}`,
-        `• WhatsApp: ${order.phone} | Pagamento: ${order.payment}`,
-        ...order.items.map(i => `• ${i.qty}x ${i.name} (${i.size}) — ${fmtBRL(i.price * i.qty)}`),
-        `*Total: ${fmtBRL(order.total)} (${fmtUSD(order.total)})*`,
-        `Comprovante anexado: ${order.receiptName}`,
-        'Retirada: Ciudad del Este, PY (Seg – Sáb: 05:00 às 15:00)'
-      ].join('\n');
-
-      box.innerHTML = `
-        <div class="receipt-box">
-          <div class="receipt-official-head"><span>IMPORT UAI</span><span>COMPROVANTE DE COMPRA</span></div>
-          <div style="border:1px solid var(--border);border-top:none;border-radius:0 0 14px 14px;padding:18px;margin-bottom:14px;">
-            <div class="receipt-code-card" style="margin:0 0 12px;">
-              <span class="receipt-code">${order.code}</span>
-              <button type="button" class="receipt-copy" id="copyOrderCodeBtn">Copiar</button>
-            </div>
-            <p style="font-size:12.5px;color:var(--text-secondary);margin-bottom:12px;"><strong>Tire um print desta tela</strong> para retirar seu pedido quando o pagamento for confirmado.</p>
-            <div class="receipt-summary" style="margin-bottom:10px;">
-              <div><strong>Cliente:</strong> ${order.customer} (${order.doc})</div>
-              <div><strong>Itens:</strong> ${order.items.map(i => `${i.qty}× ${i.name} (${i.size})`).join(', ')}</div>
-              <div><strong>Total (USD):</strong> ${fmtUSD(order.total)} | <strong>Valor pago (BRL):</strong> ${fmtBRL(order.total)}</div>
-              <div><strong>Retirada:</strong> Ciudad del Este, PY • ${STORE.settings.hours}</div>
-              <div><strong>Comprovante:</strong> ${order.receiptName} <span class="order-status-badge order-status-badge--pronto">Enviado</span></div>
-            </div>
-            <div class="how-callout" style="text-align:left;margin-top:8px;">
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>
-              <div><strong>Não precisa pedir nota no WhatsApp.</strong> O print com o número do pedido já basta para retirar.</div>
-            </div>
-          </div>
-          <a href="${waUrl(waText)}" target="_blank" rel="noopener" class="btn-gold-solid" style="width:100%;margin-bottom:8px;">Enviar aviso no WhatsApp (opcional) →</a>
-          <button type="button" class="btn-black-solid" style="width:100%;" id="viewMyOrdersBtn">Ver em Meus Pedidos</button>
-        </div>
-      `;
-      document.getElementById('copyOrderCodeBtn').addEventListener('click', async () => {
-        try { await navigator.clipboard.writeText(order.code); } catch {}
-        showToast(`Número ${order.code} copiado!`);
-      });
-      document.getElementById('viewMyOrdersBtn').addEventListener('click', () => {
-        closeModal('checkoutModal'); renderAccountModal(); openModal('accountModal');
-      });
-      showToast(`Pedido ${order.code} enviado com comprovante!`);
+      finishOrder(receiptFileName, receiptDataUrl);
     });
   }
 
@@ -1074,7 +1105,7 @@ function renderCatalog() {
   if (items.length === 0) items = STORE.products.slice(0, 8);
 
   const labelMap = {
-    all: 'Todos os produtos', promocoes: 'Promoções', kits: 'Kits & Combos', 'marca-propria': 'Marca Própria Import Uai',
+    all: 'Todos os produtos', promocoes: 'Promoções', kits: 'Kits & Combos', 'miniaturas': 'Miniaturas', 'feminino': 'Feminino', 'masculino': 'Masculino',
     novidades: 'Novidades', perfumes: 'Perfumes Importados', masculinos: 'Masculinos',
     arabes: 'Perfumaria Árabe', nicho: 'Nicho & Unissex', skincare: 'Skincare & Séruns',
     maquiagem: 'Maquiagem', cabelos: 'Cabelos & Tratamentos'
@@ -1399,7 +1430,7 @@ function renderAdmView() {
         description: '', notes: ['Original Lacrado'], sizes: [{ label: '100ml', mult: 1 }]
       } : structuredClone(STORE.products.find(x => x.id === editingProductId));
 
-      const allCats = ['promocoes', 'kits', 'novidades', 'marca-propria', 'perfumes', 'masculinos', 'arabes', 'nicho', 'skincare', 'maquiagem', 'cabelos'];
+      const allCats = ['promocoes', 'kits', 'miniaturas', 'feminino', 'masculino', 'arabes', 'nicho', 'skincare', 'cabelos', 'novidades', 'perfumes'];
       container.innerHTML = `
         <div class="adm-header">
           <div><h2 class="adm-title">${isNew ? 'Novo Produto' : 'Editar Produto'}</h2><p class="adm-sub">Preencha os dados e salve para atualizar a vitrine.</p></div>
@@ -1817,10 +1848,10 @@ document.addEventListener('DOMContentLoaded', () => {
   document.getElementById('checkoutBtn').addEventListener('click', openCheckoutModal);
 
   // Utility modals
-  document.getElementById('btnHowToBuy').addEventListener('click', () => { const hh = document.getElementById('howHoursText'); if (hh) hh.textContent = STORE.settings.hours; openModal('howModal'); });
+  // btnHowToBuy routed via data-route='como-comprar'
   document.getElementById('howGoCatalogBtn').addEventListener('click', () => { closeModal('howModal'); applyFilterAndScroll('all'); });
   document.getElementById('howSideCatalogBtn').addEventListener('click', () => { closeModal('howModal'); applyFilterAndScroll('all'); });
-  document.getElementById('footHowBtn').addEventListener('click', () => openModal('howModal'));
+  // footHowBtn routed via data-route='como-comprar'
   document.getElementById('btnOlfactoryGuide').addEventListener('click', () => openModal('guideModal'));
   document.getElementById('footGuideBtn').addEventListener('click', () => openModal('guideModal'));
   updateAccountBtn();
@@ -1953,6 +1984,8 @@ function navigateTo(route, opts = {}) {
     renderFullCartPage();
   } else if (route === 'politicas') {
     renderPoliciesPage();
+  } else if (route === 'como-comprar') {
+    renderHowToBuyPage();
   }
   window.scrollTo({ top: 0, behavior: 'smooth' });
 }
@@ -1980,9 +2013,7 @@ function renderProductsPage() {
   const promoCnt = all.filter(p => p.categories.includes('promocoes') || getDiscountPct(p) > 0).length;
   const kitCnt = all.filter(p => p.categories.includes('kits')).length;
   const catOptions = [
-    ['all', 'Todas'], ['marca-propria', 'Marca Própria'], ['perfumes', 'Perfumes'], ['arabes', 'Perfumes Árabes'],
-    ['masculinos', 'Masculinos'], ['nicho', 'Unissex & Nicho'], ['skincare', 'Skincare'], ['maquiagem', 'Maquiagem'],
-    ['cabelos', 'Cabelos'], ['novidades', 'Novidades']
+    ['all', 'Todas'], ['promocoes', 'Promoções'], ['kits', 'Kits'], ['miniaturas', 'Miniaturas'], ['feminino', 'Feminino'], ['masculino', 'Masculino'], ['arabes', 'Árabes'], ['nicho', 'Nicho'], ['skincare', 'Skincare'], ['cabelos', 'Cabelos']
   ];
   const brands = Array.from(new Set(all.map(p => p.brand))).sort();
   const filtered = getFilteredProductsList();
@@ -2145,7 +2176,7 @@ function renderProductDetailPage(id) {
             <a href="${waUrl(`Olha esse produto na ${STORE.settings.storeName}: *${p.name}* (${fmtBRL(base)} / ${fmtUSD(base)}) — https://importuai.github.io/`)}" target="_blank" rel="noopener" style="font-size:12.5px;font-weight:700;color:var(--gold-deep);display:inline-flex;align-items:center;gap:6px;">Compartilhar no WhatsApp →</a>
             <div class="pdp-info-grid">
               <div class="pdp-info-box"><strong>Retirada em Ciudad del Este</strong>${STORE.settings.hours}</div>
-              <div class="pdp-info-box"><strong>PIX em reais ou USDT</strong>Rede TRC-20 com aprovação rápida</div>
+              <div class="pdp-info-box"><strong>PIX, Dólar ou USDT</strong>Em espécie (CDE) ou TRC-20</div>
               <button type="button" class="pdp-info-box" style="text-align:left;" data-route="politicas"><strong>Original e lacrado</strong>Ver políticas da loja →</button>
               <div class="pdp-info-box"><strong>Não enviamos ao Brasil</strong>Operamos exclusivamente no Paraguay</div>
             </div>
@@ -2232,6 +2263,136 @@ function renderPoliciesPage() {
         <div class="policy-card"><span class="policy-num">02</span><h3>Retirada</h3><p>Operamos exclusivamente em <strong>Ciudad del Este, Paraguai</strong> (não fazemos envios para o Brasil). Retirada de <strong>${STORE.settings.hours}</strong> apresentando o print do número do pedido.</p></div>
         <div class="policy-card"><span class="policy-num">03</span><h3>Imagens</h3><p>As fotos exibidas no catálogo são meramente ilustrativas. Embalagens podem variar conforme o lote oficial do fabricante.</p></div>
         <div class="policy-card"><span class="policy-num">04</span><h3>Estoque</h3><p>Todos os produtos estão sujeitos à disponibilidade e confirmação de estoque no momento da conferência do comprovante.</p></div>
+      </div>
+    </div>
+  `;
+}
+
+
+function renderHowToBuyPage() {
+  const logoSrc = (document.querySelector('.brand-logo-img') || {}).src || 'assets/logo_importuai_white.png';
+  document.getElementById('spaView').innerHTML = `
+    <div class="container como-page-wrap">
+      <div class="how-breadcrumb" style="color:rgba(255,255,255,0.62);margin-bottom:10px;">
+        <button type="button" data-route="home" style="color:rgba(255,255,255,0.78);font-weight:600;">Início</button> &rsaquo; <strong style="color:#fff;">Como comprar</strong>
+      </div>
+      <span class="eyebrow eyebrow--pill" style="background:var(--gold-tint);color:var(--gold-deep);border:1px solid var(--gold-border);margin-bottom:10px;">✦ Guia Oficial • Import Uai</span>
+      <h1 class="spa-page-title" style="margin-bottom:20px;">Como comprar</h1>
+
+      <div class="how-layout">
+        <div class="how-main-card">
+          <div class="how-step-block">
+            <div class="how-step-head"><span class="how-step-num">1</span><h3>Adicione ao carrinho</h3></div>
+            <p class="how-step-text">Quanto mais unidades do mesmo produto, menor o preço. O desconto entra sozinho:</p>
+            <div class="how-tiers">
+              <div class="how-tier-card"><strong>Varejo</strong><span>1 a 4 un.</span><em>Preço normal</em></div>
+              <div class="how-tier-card"><strong>Atacado</strong><span>5 a 19 un.</span><em>-5% automático</em></div>
+              <div class="how-tier-card"><strong>Atacado+</strong><span>20+ un.</span><em>-10% automático</em></div>
+            </div>
+          </div>
+
+          <div class="how-step-block">
+            <div class="how-step-head"><span class="how-step-num">2</span><h3>Preencha seus dados</h3></div>
+            <div class="how-two-col">
+              <div class="how-mini-card">
+                <strong>Seus dados:</strong> nome, sobrenome, e-mail, WhatsApp e documento (<strong>RUC / CI / CPF</strong>).
+                <div class="mock-ui">
+                  <div style="font-weight:800;font-size:11px;margin-bottom:4px;">1 Dados do Comprador</div>
+                  <div class="mock-ui-field">Nome * — Maria Exemplo</div>
+                  <div class="mock-ui-field">WhatsApp * — +595 0981 000000</div>
+                  <div class="mock-ui-field">Documento (RUC / CI / CPF) * — 1234567</div>
+                </div>
+              </div>
+              <div class="how-mini-card">
+                <strong>Pagamento:</strong> escolha <strong>PIX</strong>, <strong>Dólar (em espécie)</strong> ou <strong>USDT (TRC-20)</strong> e toque em <strong>Finalizar pedido</strong>.
+                <div class="mock-ui">
+                  <div style="font-size:10.5px;color:#6B7280;">Total a pagar:</div>
+                  <div style="font-size:16px;font-weight:800;color:#0B0B0D;">R$ 486,00 <span style="font-size:11px;color:#6B7280;font-weight:600;">(US$ 86,02)</span></div>
+                  <span class="mock-ui-btn">Finalizar pedido</span>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="how-step-block">
+            <div class="how-step-head"><span class="how-step-num">3</span><h3>Pague e envie o comprovante</h3></div>
+            <div class="how-two-col">
+              <div class="how-mini-card">
+                <strong>Pague:</strong> copie o código PIX ou endereço USDT e cole no app do seu banco (em <strong>Dólar</strong>, pague direto na retirada).
+                <div class="mock-ui">
+                  <div style="font-weight:800;font-size:11px;">1 Pagar com PIX / USDT</div>
+                  <span class="mock-ui-btn">Copiar Código PIX (Copia e Cola)</span>
+                </div>
+              </div>
+              <div class="how-mini-card">
+                <strong>Volte ao site:</strong> anexe o comprovante e toque em enviar.
+                <div class="mock-ui">
+                  <div style="font-weight:800;font-size:11px;">2 Anexar Comprovante <span class="required-pill">OBRIGATÓRIO</span></div>
+                  <div class="mock-ui-drop">Foto (JPEG/PNG) ou PDF</div>
+                  <span class="mock-ui-btn">Confirmar e Enviar Comprovante</span>
+                </div>
+              </div>
+            </div>
+            <div class="how-callout">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+              <div><strong>Sem comprovante enviado (PIX/USDT), o pedido não é criado.</strong> Conferimos em até 1 hora, de segunda a sábado, das <strong>05:00 às 15:00</strong>.</div>
+            </div>
+          </div>
+
+          <div class="how-step-block">
+            <div class="how-step-head"><span class="how-step-num">✓</span><h3>Pronto! Agora é só retirar</h3></div>
+            <p class="how-step-text"><strong>Tire um print da tela com o número do pedido.</strong> Com o pagamento aprovado, é só mostrar esse print na retirada, em Ciudad del Este.</p>
+            <div class="how-mock-receipt">
+              <div class="how-mock-receipt-head"><span>IMPORT UAI</span><span>COMPROVANTE DE COMPRA</span></div>
+              <div class="how-mock-receipt-body">
+                <div style="background:var(--gold-tint);border:1px solid var(--gold-border);border-radius:10px;padding:8px 12px;text-align:center;font-family:monospace;font-size:15px;font-weight:800;color:#0B0B0D;margin-bottom:8px;">PEDIDO #IU-2026-1234</div>
+                <div><strong>CLIENTE:</strong> Maria Exemplo</div>
+                <div>2× Perfume Importado 100ml</div>
+                <div style="display:flex;justify-content:space-between;border-top:1px solid #EFEFF1;margin-top:8px;padding-top:8px;">
+                  <span>Total: <strong>US$ 86,02</strong> (R$ 486,00)</span>
+                  <span style="background:#DCFCE7;color:#166534;padding:2px 8px;border-radius:99px;font-size:10px;font-weight:800;">Enviado</span>
+                </div>
+                <div style="font-size:11px;color:#6B7280;margin-top:6px;">Retirada: Ciudad del Este, PY • ${STORE.settings.hours}</div>
+              </div>
+            </div>
+            <div class="how-callout">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>
+              <div><strong>Não precisa pedir nota no WhatsApp.</strong> O print com o número do pedido já basta para retirar.</div>
+            </div>
+            <p class="how-step-text" style="margin-top:12px;"><strong>Confira os produtos na hora da retirada.</strong> Não fazemos trocas ou devoluções depois.</p>
+            <button type="button" class="btn-gold-solid" style="padding:0 24px;" data-route="produtos">Ver catálogo de produtos →</button>
+          </div>
+        </div>
+
+        <aside class="how-sidebar">
+          <div class="how-sidebar-dark">
+            <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:14px;position:relative;z-index:2;">
+              <img src="${logoSrc}" alt="Import Uai" style="height:26px;width:auto;" />
+              <span class="how-orig-badge">100% ORIGINAL</span>
+            </div>
+            <h3 style="font-size:19px;font-weight:800;margin-bottom:6px;position:relative;z-index:2;">Retirada Presencial</h3>
+            <p style="font-size:12.5px;color:rgba(255,255,255,0.72);line-height:1.45;position:relative;z-index:2;">Procedência garantida, produtos lacrados e entrega direta no balcão.</p>
+          </div>
+          <div class="how-sidebar-list">
+            <div class="how-rule-item">
+              <span class="how-rule-icon how-rule-icon--warn"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><rect x="1" y="3" width="15" height="13"/><polygon points="16 8 20 8 23 11 23 16 16 16 16 8"/><circle cx="5.5" cy="18.5" r="2.5"/><circle cx="18.5" cy="18.5" r="2.5"/></svg></span>
+              <div><strong>Não fazemos envios para o Brasil</strong>Operamos exclusivamente no Paraguay.</div>
+            </div>
+            <div class="how-rule-item">
+              <span class="how-rule-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg></span>
+              <div><strong>Horário de Atendimento</strong>Segunda a Sábado: 05:00 às 15:00</div>
+            </div>
+            <div class="how-rule-item">
+              <span class="how-rule-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><polyline points="9 12 11 14 15 10"/></svg></span>
+              <div><strong>Formas de Pagamento</strong>PIX, Dólar (espécie) ou USDT (TRC-20).</div>
+            </div>
+            <div class="how-rule-item">
+              <span class="how-rule-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M12 2l2.4 7.4H22l-6.2 4.5 2.4 7.4L12 16.8l-6.2 4.5 2.4-7.4L2 9.4h7.6z"/></svg></span>
+              <div><strong>Conferência na Entrega</strong>Inspeção obrigatória na hora da retirada.</div>
+            </div>
+            <button type="button" class="btn-black-solid" style="width:100%;margin-top:6px;" data-route="produtos">Ir para o Catálogo →</button>
+          </div>
+        </aside>
       </div>
     </div>
   `;

@@ -9,7 +9,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="styles.css?v=12" />
+  <link rel="stylesheet" href="styles.css?v=13" />
   <script src="https://cdn.jsdelivr.net/npm/hls.js@1/dist/hls.min.js"></script>
 </head>
 <body>
@@ -29,9 +29,9 @@
     <!-- Tier 2: Utility Sub-Bar -->
     <div class="utility-bar">
       <div class="container utility-inner">
-        <button type="button" class="utility-left" data-scroll-filter="marca-propria">MARCA PRÓPRIA IMPORT UAI</button>
+        <span class="utility-left utility-left--motto">Qualidade internacional. Confiança que atravessa fronteiras.</span>
         <div class="utility-right">
-          <button type="button" class="util-pill util-pill--dark" id="btnHowToBuy">
+          <button type="button" class="util-pill util-pill--dark" id="btnHowToBuy" data-route="como-comprar">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
             Como comprar
           </button>
@@ -96,22 +96,21 @@
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><polyline points="6 9 12 15 18 9"/></svg>
           </button>
           <div class="cat-dropdown-panel" role="menu">
-            <button type="button" class="dropdown-top-item" data-filter="all">Todos os produtos</button>
+            <button type="button" class="dropdown-top-item" data-route="produtos">Todos os produtos</button>
             <button type="button" class="dropdown-top-item dropdown-top-item--gold" data-filter="kits">
               <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/></svg>
               Kits &amp; Combos
             </button>
             <div class="dropdown-group-title">Perfumaria</div>
-            <button type="button" class="dropdown-sub-item" data-filter="marca-propria">Linha Import Uai (Marca Própria)</button>
-            <button type="button" class="dropdown-sub-item" data-filter="perfumes">Perfumes Femininos</button>
-            <button type="button" class="dropdown-sub-item" data-filter="masculinos">Perfumes Masculinos</button>
-            <button type="button" class="dropdown-sub-item" data-filter="arabes">Perfumaria Árabe</button>
+            <button type="button" class="dropdown-sub-item" data-filter="feminino">Feminino</button>
+            <button type="button" class="dropdown-sub-item" data-filter="masculino">Masculino</button>
+            <button type="button" class="dropdown-sub-item" data-filter="arabes">Árabes</button>
             <button type="button" class="dropdown-sub-item" data-filter="nicho">Nicho &amp; Unissex</button>
-            <div class="dropdown-group-title">Cosméticos &amp; Beleza</div>
-            <button type="button" class="dropdown-sub-item" data-filter="skincare">Skincare &amp; Séruns</button>
-            <button type="button" class="dropdown-sub-item" data-filter="maquiagem">Maquiagem</button>
-            <button type="button" class="dropdown-sub-item" data-filter="cabelos">Cabelos &amp; Tratamentos</button>
-            <button type="button" class="dropdown-sub-item" data-filter="promocoes">Ofertas &amp; Promoções</button>
+            <button type="button" class="dropdown-sub-item" data-filter="miniaturas">Miniaturas</button>
+            <div class="dropdown-group-title">Beleza &amp; Cuidados</div>
+            <button type="button" class="dropdown-sub-item" data-filter="skincare">Skincare</button>
+            <button type="button" class="dropdown-sub-item" data-filter="cabelos">Cabelos</button>
+            <button type="button" class="dropdown-sub-item" data-filter="promocoes">Promoções</button>
           </div>
         </div>
 
@@ -125,15 +124,11 @@
             Kits
           </button>
           <span class="cat-divider" aria-hidden="true"></span>
-          <button type="button" class="cat-pill" data-filter="marca-propria">Marca Própria</button>
-          <button type="button" class="cat-pill" data-filter="perfumes">Perfumes</button>
+          <button type="button" class="cat-pill" data-filter="miniaturas">Miniaturas</button>
           <button type="button" class="cat-pill" data-filter="arabes">Árabes</button>
           <button type="button" class="cat-pill" data-filter="skincare">Skincare</button>
-          <button type="button" class="cat-pill" data-filter="maquiagem">Maquiagem</button>
           <button type="button" class="cat-pill" data-filter="cabelos">Cabelos</button>
-          <button type="button" class="cat-pill" data-filter="masculinos">Masculinos</button>
-          <button type="button" class="cat-pill" data-filter="nicho">Unissex &amp; Nicho</button>
-          <button type="button" class="cat-pill" data-filter="novidades">Lançamentos</button>
+          <button type="button" class="cat-pill" data-filter="nicho">Nicho</button>
         </div>
       </div>
     </div>
@@ -194,9 +189,9 @@
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M12 2.69l5.66 5.66a8 8 0 1 1-11.31 0z"/></svg>
             Skincare
           </button>
-          <button type="button" class="catalog-tab" data-tab="marca-propria" role="tab">
+          <button type="button" class="catalog-tab" data-tab="miniaturas" role="tab">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M12 2l2.4 7.4H22l-6.2 4.5 2.4 7.4L12 16.8l-6.2 4.5 2.4-7.4L2 9.4h7.6z"/></svg>
-            Marca Própria
+            Miniaturas
           </button>
           <button type="button" class="catalog-tab" data-tab="arabes" role="tab">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
@@ -365,7 +360,7 @@
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
             </span>
             <div>
-              <div class="trust-title">PIX &amp; USDT</div>
+              <div class="trust-title">PIX, Dólar &amp; USDT</div>
               <div class="trust-sub">Pagamento instantâneo</div>
             </div>
           </div>
@@ -445,7 +440,7 @@
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="1" y="4" width="22" height="16" rx="2" ry="2"/><line x1="1" y1="10" x2="23" y2="10"/></svg>
             </div>
             <h3 class="step-title">Pague Online</h3>
-            <p class="step-desc">PIX, USDT (TRC-20) ou transferência, de forma rápida.</p>
+            <p class="step-desc">PIX, Dólar (em espécie) ou USDT (TRC-20), rápido e seguro.</p>
           </div>
           <div class="step-card">
             <div class="step-icon-box">
@@ -506,7 +501,7 @@
             <ul class="footer-links">
               <li><button type="button" data-route="home">Início</button></li>
               <li><button type="button" data-route="produtos">Produtos</button></li>
-              <li><button type="button" id="footHowBtn">Como comprar</button></li>
+              <li><button type="button" id="footHowBtn" data-route="como-comprar">Como comprar</button></li>
               <li><button type="button" data-scroll-filter="promocoes">Promoções</button></li>
               <li><button type="button" id="footGuideBtn">Guia Olfativo</button></li>
               <li><button type="button" id="footCamsBtn"><span class="live-dot"></span> Câmeras Ponte</button></li>
@@ -934,6 +929,6 @@
   <!-- Toast Stack -->
   <div class="toast-container" id="toastContainer" aria-live="polite"></div>
 
-  <script src="app.js?v=12"></script>
+  <script src="app.js?v=13"></script>
 </body>
 </html>
