@@ -808,6 +808,10 @@ function openCheckoutModal() {
               <span class="receipt-code">${order.code}</span>
               <button type="button" class="receipt-copy" id="copyOrderCodeBtn">Copiar</button>
             </div>
+            <div class="receipt-qr-box">
+              <img src="https://api.qrserver.com/v1/create-qr-code/?size=150x150&data=${encodeURIComponent('https://importuai.github.io/?adm=1&pedido=' + order.code)}" alt="QR Code do pedido ${order.code}" width="130" height="130" />
+              <div><strong>QR Code para retirada rápida</strong><span>Mostre este QR Code no balcão em Ciudad del Este para nossa equipe localizar seu pedido em 2 segundos.</span></div>
+            </div>
             <p style="font-size:12.5px;color:var(--text-secondary);margin-bottom:12px;"><strong>Tire um print desta tela</strong> para retirar seu pedido em Ciudad del Este, PY.</p>
             <div class="receipt-summary" style="margin-bottom:10px;">
               <div><strong>Cliente:</strong> ${order.customer} (${order.doc})</div>
@@ -1665,6 +1669,7 @@ function renderCard(p) {
     <article class="product-card ${stock <= 0 ? 'product-card--out' : ''}" data-product-id="${p.id}">
       ${badgeHtml}
       <button type="button" class="product-img-btn" data-open-product="${p.id}" aria-label="Ver ${p.name}">
+        <button type="button" class="fav-heart-btn ${typeof isFav === 'function' && isFav(p.id) ? 'is-fav' : ''}" data-fav-id="${p.id}" aria-label="Favoritar">${typeof isFav === 'function' && isFav(p.id) ? '♥' : '♡'}</button>
         <img src="${p.img}" alt="${p.name}" decoding="async" />
       </button>
       <span class="product-brand-pill">${p.brand}</span>
@@ -1678,9 +1683,9 @@ function renderCard(p) {
         <div class="price-usd">${fmtBRL(p.pixPrice)}</div>
       </div>
       <div class="product-actions">
-        <button type="button" class="btn-card-add" data-add-cart="${p.id}" ${stock <= 0 ? 'disabled' : ''}>
-          ${stock <= 0 ? 'Esgotado' : `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M6 2L3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z"/><line x1="3" y1="6" x2="21" y2="6"/><path d="M16 10a4 4 0 0 1-8 0"/></svg> Adicionar`}
-        </button>
+        ${stock <= 0
+          ? `<button type="button" class="btn-card-add btn-card-wl" data-waitlist-id="${p.id}">🔔 Avise-me</button>`
+          : `<button type="button" class="btn-card-add" data-add-cart="${p.id}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M6 2L3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z"/><line x1="3" y1="6" x2="21" y2="6"/><path d="M16 10a4 4 0 0 1-8 0"/></svg> Adicionar</button>`}
         <button type="button" class="btn-card-view" data-open-product="${p.id}">Ver<span class="hide-xs"> →</span></button>
       </div>
     </article>
@@ -3246,6 +3251,8 @@ function navigateTo(route, opts = {}) {
     renderHowToBuyPage();
   } else if (route === 'encomenda') {
     renderEncomendaPage(opts.prefill || '');
+  } else if (route === 'favoritos') {
+    renderFavoritesPage();
   }
   window.scrollTo({ top: 0, behavior: 'smooth' });
 }
@@ -3420,7 +3427,7 @@ function renderProductDetailPage(id) {
             </div>
             <div class="pdm-qty-row" style="margin-bottom:10px;flex-wrap:wrap;">
               <div class="qty-control"><button type="button" class="qty-btn" id="pdpDec">−</button><span class="qty-val">${qty}</span><button type="button" class="qty-btn" id="pdpInc">+</button></div>
-              <button type="button" class="btn-black-solid" style="flex:1;height:44px;" id="pdpAddOnly" ${getProductStock(p) <= 0 ? 'disabled' : ''}>${getProductStock(p) <= 0 ? 'Esgotado' : 'Adicionar ao Carrinho'}</button>
+              ${getProductStock(p) <= 0 ? `<button type="button" class="btn-gold-solid" style="flex:1;height:44px;" data-waitlist-id="${p.id}">🔔 Avise-me quando chegar</button><button type="button" id="pdpAddOnly" hidden></button>` : `<button type="button" class="btn-black-solid" style="flex:1;height:44px;" id="pdpAddOnly">Adicionar ao Carrinho</button>`}
               <button type="button" class="btn-gold-solid" style="flex:1;height:44px;" id="pdpBuyNow" ${getProductStock(p) <= 0 ? 'disabled' : ''}>Comprar Agora</button>
             </div>
             <a href="${waUrl(`Olha esse produto na ${STORE.settings.storeName}: *${p.name}* (${fmtBRL(base)} / ${fmtUSD(base)}) — https://importuai.github.io/`)}" target="_blank" rel="noopener" style="font-size:12.5px;font-weight:700;color:var(--gold-deep);display:inline-flex;align-items:center;gap:6px;">Compartilhar no WhatsApp →</a>
@@ -4329,11 +4336,12 @@ function renderAdmView() {
   if (!canTab(admTab)) admTab = (admCurrentUser && Array.isArray(admCurrentUser.customTabs) && admCurrentUser.customTabs[0]) || PROFILES[curProfile()].tabs[0];
   applyAdmNavPermissions();
   const container = document.getElementById('admMainContent');
-  if (admTab === 'stock') { document.querySelectorAll('.adm-nav-btn[data-adm-tab]').forEach(b => b.classList.toggle('active', b.dataset.admTab === admTab)); renderStockTab(container); return; }
+  if (admTab === 'stock') { document.querySelectorAll('.adm-nav-btn[data-adm-tab]').forEach(b => b.classList.toggle('active', b.dataset.admTab === admTab)); renderStockTab(container); renderLowStockAlert(container); return; }
   if (admTab === 'siteeditor') { document.querySelectorAll('.adm-nav-btn[data-adm-tab]').forEach(b => b.classList.toggle('active', b.dataset.admTab === admTab)); renderSiteEditorTab(container); return; }
   renderAdmViewCore();
   if (admTab === 'orders') restrictOrdersUI(container);
-  if (admTab === 'accounting') restrictAccountingUI(container);
+  if (admTab === 'accounting') { restrictAccountingUI(container); appendAbcCurve(container); }
+  if (admTab === 'dashboard') renderLowStockAlert(container);
   if (admTab === 'team') { enhanceTeamTab(container); enhanceTeamGranular(container); }
   if (admTab === 'products') { bindSmartOlfactoryForm(container); enhanceFragranticaAdmForm(container); }
   if (canPublish()) injectPublishBar(container);
@@ -4469,7 +4477,7 @@ function renderStockTab(container) {
 /* ---------- Editor do Site (textos + ordem das seções) ---------- */
 const HOME_SECTIONS = [
   ['hero', 'Banners (carrossel)'], ['catalogo', 'Catálogo com abas'], ['destaques', 'Faixa de destaques'], ['mais-vendidos', 'Mais vendidos'],
-  ['novidades', 'Novidades'], ['linha-arabes', 'Linha Árabes'], ['categorias', 'Categorias'], ['statement', 'Frase institucional'],
+  ['novidades', 'Novidades'], ['linha-arabes', 'Linha Árabes'], ['comparador', 'Comparador Árabes (Qual parece?)'], ['categorias', 'Categorias'], ['statement', 'Frase institucional'],
   ['trust', 'Garantias da loja'], ['brands', 'Marcas + Comunidade VIP'], ['como-funciona', 'Como funciona'], ['final-cta', 'Chamada final']
 ];
 function getLayout() {
@@ -5465,4 +5473,262 @@ function renderSiteEditorTab(container) {
 document.addEventListener('DOMContentLoaded', () => {
   applySiteDesign();
   setTimeout(() => showMktPopup(false), 1800);
+});
+
+/* ============================================
+   v38 — COMPARADOR, AVISE-ME, FAVORITOS, QR, ESTOQUE MÍNIMO, CURVA ABC
+   ============================================ */
+
+/* ---------- 1. FAVORITOS (❤️) ---------- */
+const FAV_KEY = 'importuai_favs_v1';
+let FAVS = loadJSON(FAV_KEY, []);
+function saveFavs() { try { saveJSON(FAV_KEY, FAVS); } catch (_) {} }
+function isFav(id) { return FAVS.includes(id); }
+function toggleFav(id) {
+  if (isFav(id)) { FAVS = FAVS.filter(x => x !== id); showToast('Removido dos favoritos.'); }
+  else { FAVS.unshift(id); showToast('❤️ Salvo nos seus favoritos!'); }
+  saveFavs();
+  document.querySelectorAll(`[data-fav-id="${id}"]`).forEach(b => {
+    b.classList.toggle('is-fav', isFav(id));
+    b.textContent = isFav(id) ? '♥' : '♡';
+  });
+  updateFavCounter();
+}
+function updateFavCounter() {
+  const el = document.getElementById('favCountBadge');
+  if (el) { el.textContent = FAVS.length; el.style.display = FAVS.length ? '' : 'none'; }
+}
+
+function renderFavoritesPage() {
+  const spa = document.getElementById('spaView');
+  const items = FAVS.map(id => STORE.products.find(p => p.id === id)).filter(Boolean);
+  spa.innerHTML = `
+    <div class="container" style="padding-bottom:40px;">
+      <button type="button" class="spa-back-link" data-route="home">← Voltar para Início</button>
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:18px;">
+        <div>
+          <h1 class="spa-page-title">❤️ Meus Favoritos (${items.length})</h1>
+          <p class="spa-page-sub" style="margin:0;">Monte sua listinha antes de atravessar a ponte e finalize tudo de uma vez.</p>
+        </div>
+        ${items.length ? '<button type="button" class="btn-gold-solid" id="favAddAllBtn" style="padding:0 18px;">🛒 Adicionar todos ao carrinho</button>' : ''}
+      </div>
+      ${items.length
+        ? `<div class="product-grid">${items.map(renderCard).join('')}</div>`
+        : `<div class="cart-page-card" style="text-align:center;padding:48px 20px;">
+            <h2 style="font-size:20px;font-weight:800;margin-bottom:8px;">Sua lista de favoritos está vazia</h2>
+            <p style="font-size:13.5px;color:#6B7280;margin-bottom:16px;">Toque no coração (♡) em qualquer produto para salvar aqui.</p>
+            <button type="button" class="btn-gold-solid" style="padding:0 24px;" data-route="produtos">Ver Produtos →</button>
+          </div>`}
+    </div>`;
+  document.getElementById('favAddAllBtn')?.addEventListener('click', () => {
+    let added = 0;
+    items.forEach(p => { if (getProductStock(p) > 0) { addToCart(p.id, null, 1, false); added++; } });
+    showToast(added ? `${added} item(ns) adicionados ao carrinho!` : 'Os itens salvos estão esgotados no momento.');
+  });
+}
+
+/* ---------- 2. AVISE-ME QUANDO CHEGAR (ESGOTADOS) ---------- */
+function openWaitlistModal(prodId) {
+  const p = STORE.products.find(x => x.id === prodId);
+  if (!p) return;
+  document.getElementById('wlModalOverlay')?.remove();
+  const ov = document.createElement('div');
+  ov.id = 'wlModalOverlay';
+  ov.className = 'mkt-popup-overlay';
+  ov.innerHTML = `
+    <div class="mkt-popup-card" style="max-width:400px;">
+      <button type="button" class="mkt-popup-close" aria-label="Fechar">&times;</button>
+      <div class="mkt-popup-body" style="text-align:left;">
+        <span class="enc-eyebrow">🔔 Avise-me quando chegar</span>
+        <h3 style="font-size:18px;margin-bottom:4px;">${accEsc(p.name)}</h3>
+        <p style="font-size:12.5px;margin-bottom:12px;">Deixe seu nome e WhatsApp. Assim que chegar reposição em Ciudad del Este, te avisamos!</p>
+        <form id="wlForm">
+          <label class="field-label">Seu nome *</label>
+          <input class="field-input" id="wlName" required placeholder="Nome e sobrenome" />
+          <label class="field-label">WhatsApp *</label>
+          <input class="field-input" id="wlPhone" type="tel" inputmode="tel" required placeholder="+55 ... ou +595 ..." />
+          <button type="submit" class="btn-gold-solid" style="width:100%;height:46px;margin-top:8px;">Avise-me no WhatsApp →</button>
+        </form>
+      </div>
+    </div>`;
+  document.body.appendChild(ov);
+  const close = () => ov.remove();
+  ov.querySelector('.mkt-popup-close').addEventListener('click', close);
+  ov.addEventListener('click', (e) => { if (e.target === ov) close(); });
+  document.getElementById('wlForm').addEventListener('submit', (e) => {
+    e.preventDefault();
+    const name = document.getElementById('wlName').value.trim();
+    const phone = document.getElementById('wlPhone').value.trim();
+    if (name.length < 2 || phone.replace(/\D/g, '').length < 8) return showToast('Preencha seu nome e WhatsApp.');
+    ENCOMENDAS.unshift({
+      code: genEncCode(),
+      createdAt: new Date().toISOString(),
+      date: new Date().toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' }),
+      product: `${p.name} (Reposição)`,
+      qty: 1, name, phone,
+      status: 'nova',
+      source: 'Avise-me (Esgotado)',
+      log: [{ at: nowStamp(), by: 'Site', msg: 'Cliente entrou na lista de espera (produto esgotado)' }]
+    });
+    saveEncomendas();
+    close();
+    showToast('🔔 Pronto! Vamos te avisar no WhatsApp assim que chegar.');
+  });
+}
+
+/* ---------- 3. COMPARADOR "QUAL PARECE COM ESSE?" ---------- */
+const DUPE_DB = [
+  { ref: 'Dior Sauvage Elixir', brand: 'Dior', dupe: 'Lattafa Asad', dupeBrand: 'Lattafa', similarity: '92%', vibe: 'Especiado quente, pimenta preta, baunilha e âmbar', query: 'Asad' },
+  { ref: 'Baccarat Rouge 540', brand: 'MFK', dupe: 'Al Haramain Amber Oud Rouge / Lattafa Ana Abiyedh Rouge', dupeBrand: 'Árabes', similarity: '90%', vibe: 'Açafrão, jasmim, âmbar e madeira doce', query: 'Amber Oud' },
+  { ref: 'Creed Aventus', brand: 'Creed', dupe: 'Armaf Club de Nuit Intense Man', dupeBrand: 'Armaf', similarity: '93%', vibe: 'Abacaxi, limão, vidoeiro defumado e almíscar', query: 'Club de Nuit' },
+  { ref: 'Kilian Angels\' Share', brand: 'Kilian', dupe: 'Lattafa Khamrah', dupeBrand: 'Lattafa', similarity: '91%', vibe: 'Canela, tâmara, pralinê, baunilha e licor quente', query: 'Khamrah' },
+  { ref: 'Initio Oud for Greatness', brand: 'Initio', dupe: 'Lattafa Bade\'e Al Oud (Oud for Glory)', dupeBrand: 'Lattafa', similarity: '94%', vibe: 'Açafrão, noz-moscada, oud intenso e patchouli', query: 'Oud' },
+  { ref: 'Jean Paul Gaultier Ultra Male', brand: 'JPG', dupe: 'Afnan 9PM', dupeBrand: 'Afnan', similarity: '93%', vibe: 'Maçã, canela, lavanda e baunilha marcante', query: '9PM' },
+  { ref: 'YSL Y Eau de Parfum', brand: 'YSL', dupe: 'Lattafa Fakhar Black', dupeBrand: 'Lattafa', similarity: '90%', vibe: 'Maçã fresca, bergamota, sálvia e fava tonka', query: 'Fakhar' },
+  { ref: 'Xerjoff Erba Pura', brand: 'Xerjoff', dupe: 'Al Haramain Amber Oud Gold Edition', dupeBrand: 'Al Haramain', similarity: '92%', vibe: 'Frutas tropicais, melão, baunilha e almíscar', query: 'Amber Oud' },
+  { ref: 'Bianco Latte', brand: 'Giardini di Toscana', dupe: 'Lattafa Eclaire', dupeBrand: 'Lattafa', similarity: '95%', vibe: 'Caramelo cremoso, leite, mel e baunilha gourmand', query: 'Eclaire' },
+  { ref: 'Billie Eilish', brand: 'Eilish', dupe: 'Lattafa Nebras', dupeBrand: 'Lattafa', similarity: '94%', vibe: 'Frutas vermelhas, cacau, baunilha e açúcar', query: 'Nebras' },
+  { ref: 'Parfums de Marly Delina', brand: 'PDM', dupe: 'Maison Alhambra Delilah', dupeBrand: 'Maison Alhambra', similarity: '91%', vibe: 'Lichia, ruibarbo, rosa turca e peônia', query: 'Delilah' },
+  { ref: 'Invictus Aqua', brand: 'Paco Rabanne', dupe: 'Rasasi Hawas for Him', dupeBrand: 'Rasasi', similarity: '90%', vibe: 'Notas aquáticas, maçã, canela e âmbar cinzento', query: 'Hawas' }
+];
+
+function renderComparatorSection() {
+  const home = document.getElementById('homeView');
+  if (!home || document.getElementById('secComparador')) return;
+  const sec = document.createElement('section');
+  sec.className = 'section';
+  sec.id = 'secComparador';
+  sec.setAttribute('data-sec', 'comparador');
+  sec.innerHTML = `
+    <div class="container">
+      <div class="comp-box">
+        <div class="comp-head">
+          <div>
+            <span class="enc-eyebrow">✦ Comparador Inteligente</span>
+            <h2 class="comp-title">Qual perfume árabe parece com o seu favorito?</h2>
+            <p class="comp-sub">Digite ou escolha um perfume famoso e descubra o equivalente árabe com preço de Ciudad del Este.</p>
+          </div>
+          <input type="search" id="compSearch" class="field-input comp-input" placeholder="Ex: Sauvage, Baccarat, Aventus, Bianco Latte..." />
+        </div>
+        <div class="comp-grid" id="compGrid"></div>
+      </div>
+    </div>`;
+  const target = home.querySelector('[data-sec="linha-arabes"]') || home.querySelector('[data-sec="categorias"]');
+  if (target) target.after(sec); else home.appendChild(sec);
+
+  const draw = (q = '') => {
+    const nq = normStr(q);
+    const list = DUPE_DB.filter(x => !nq || normStr(`${x.ref} ${x.brand} ${x.dupe} ${x.vibe}`).includes(nq)).slice(0, 6);
+    const grid = document.getElementById('compGrid');
+    if (!grid) return;
+    grid.innerHTML = list.length ? list.map(x => {
+      const match = STORE.products.find(p => normStr(p.name).includes(normStr(x.query)));
+      return `
+        <div class="comp-card">
+          <div class="comp-top">
+            <span class="comp-ref">Se você ama: <strong>${accEsc(x.ref)}</strong></span>
+            <span class="comp-sim">${x.similarity} similar</span>
+          </div>
+          <div class="comp-arrow">↓ Experimente o árabe</div>
+          <div class="comp-dupe">${accEsc(x.dupe)}</div>
+          <p class="comp-vibe">${accEsc(x.vibe)}</p>
+          <div class="comp-foot">
+            ${match
+              ? `<span class="comp-price">${fmtUSD(match.pixPrice)} <small>${fmtBRL(match.pixPrice)}</small></span>
+                 <button type="button" class="btn-gold-solid comp-btn" data-open-pdp="${match.id}">Ver perfume →</button>`
+              : `<span class="comp-price"><small>Sob consulta / encomenda</small></span>
+                 <button type="button" class="btn-black-solid comp-btn" data-enc-prefill="${accEsc(x.dupe)}">Encomendar →</button>`}
+          </div>
+        </div>`;
+    }).join('') : `<div style="grid-column:1/-1;text-align:center;color:#6B7280;padding:18px;">Nenhum resultado para "${accEsc(q)}". <button type="button" class="search-enc-btn" data-enc-prefill="${accEsc(q)}">Pedir encomenda →</button></div>`;
+  };
+  draw();
+  document.getElementById('compSearch').addEventListener('input', (e) => draw(e.target.value));
+}
+
+/* ---------- 4. ALERTA DE ESTOQUE MÍNIMO (ADM) ---------- */
+function renderLowStockAlert(container) {
+  const minQty = Number(STORE.settings.minStockAlert ?? 5);
+  const low = STORE.products.filter(p => getProductStock(p) <= minQty).sort((a, b) => getProductStock(a) - getProductStock(b));
+  if (!low.length) return;
+  const box = document.createElement('div');
+  box.className = 'low-stock-alert';
+  box.innerHTML = `
+    <div class="low-stock-head">
+      <strong>🚨 Alerta de Estoque Mínimo (${low.length} produto(s) com ≤ ${minQty} un.)</strong>
+      <span>Reponha antes de zerar na vitrine</span>
+    </div>
+    <div class="low-stock-list">
+      ${low.slice(0, 8).map(p => {
+        const st = getProductStock(p);
+        return `<div class="low-stock-item">
+          <span><strong>${accEsc(p.name)}</strong> <small>(${accEsc(p.brand)})</small></span>
+          <span class="stk-badge ${st <= 0 ? 'stk-zero' : 'stk-low'}">${st <= 0 ? 'ZERADO' : `${st} un.`}</span>
+        </div>`;
+      }).join('')}
+    </div>`;
+  const hdr = container.querySelector('.adm-header');
+  if (hdr) hdr.after(box);
+}
+
+/* ---------- 5. CURVA ABC NA CONTABILIDADE ---------- */
+function appendAbcCurve(container) {
+  const A = computeAccounting();
+  const prods = [...A.byProduct].sort((a, b) => b.rev - a.rev);
+  const totalRev = prods.reduce((s, p) => s + p.rev, 0);
+  let cum = 0;
+  const rows = prods.map(p => {
+    const share = totalRev > 0 ? (p.rev / totalRev) * 100 : 0;
+    cum += share;
+    const cls = cum <= 80 || prods.length === 1 ? 'A' : (cum <= 95 ? 'B' : 'C');
+    const profit = p.noCost ? null : (p.rev - p.cost);
+    return `<tr>
+      <td><span class="abc-pill abc-${cls}">Classe ${cls}</span></td>
+      <td><strong>${accEsc(p.name)}</strong></td>
+      <td class="acc-num">${p.qty}</td>
+      <td class="acc-num">${fmtBRL(p.rev)}</td>
+      <td class="acc-num">${profit == null ? '<span class="acc-warn">sem custo</span>' : fmtBRL(profit)}</td>
+      <td class="acc-num">${share.toFixed(1).replace('.', ',')}%</td>
+      <td class="acc-num acc-muted">${cum.toFixed(1).replace('.', ',')}%</td>
+    </tr>`;
+  }).join('');
+
+  const panel = document.createElement('div');
+  panel.className = 'adm-panel';
+  panel.innerHTML = `
+    <h3 class="acc-h3">9. Curva ABC — Produtos mais vendidos e mais lucrativos <span>(onde investir capital de giro)</span></h3>
+    <p style="font-size:12px;color:#6B7280;margin:-6px 0 12px;">
+      <strong>Classe A (verde):</strong> top 80% do faturamento — nunca deixe faltar! •
+      <strong>Classe B (amarelo):</strong> próximos 15% •
+      <strong>Classe C (cinza):</strong> últimos 5%.
+    </p>
+    <div class="adm-table-wrap"><table class="adm-table acc-table">
+      <thead><tr><th>Curva</th><th>Produto</th><th class="acc-num">Qtd.</th><th class="acc-num">Faturamento</th><th class="acc-num">Lucro</th><th class="acc-num">% Vendas</th><th class="acc-num">% Acum.</th></tr></thead>
+      <tbody>${rows || '<tr><td colspan="7" class="acc-empty">Sem vendas confirmadas no período para calcular a Curva ABC.</td></tr>'}</tbody>
+    </table></div>`;
+  container.appendChild(panel);
+}
+
+/* ---------- 6. QR CODE + DEEP LINK DE PEDIDO ---------- */
+document.addEventListener('DOMContentLoaded', () => {
+  renderComparatorSection();
+  applySiteCustomizations();
+  updateFavCounter();
+
+  // If scanned QR code (?adm=1&pedido=#IU-...), pre-fill search and open Orders tab
+  const params = new URLSearchParams(location.search);
+  const qrCode = params.get('pedido');
+  if (qrCode) {
+    ordSearchQuery = qrCode;
+    admTab = 'orders';
+  }
+});
+
+document.addEventListener('click', (e) => {
+  const favBtn = e.target.closest('[data-fav-id]');
+  if (favBtn) { e.stopPropagation(); toggleFav(favBtn.dataset.favId); return; }
+  const wlBtn = e.target.closest('[data-waitlist-id]');
+  if (wlBtn) { e.stopPropagation(); openWaitlistModal(wlBtn.dataset.waitlistId); return; }
+  const pdpBtn = e.target.closest('[data-open-pdp]');
+  if (pdpBtn) { navigateTo('produto', { id: pdpBtn.dataset.openPdp }); return; }
 });

@@ -4423,3 +4423,45 @@ body {
 .mkt-popup-body h3 { font-size: 21px; font-weight: 800; margin: 0 0 8px; }
 .mkt-popup-body p { font-size: 13.5px; color: #4B5563; line-height: 1.5; margin: 0 0 16px; }
 .mkt-popup-cta { width: 100%; height: 46px; }
+
+/* ===== v38: Favoritos, Avise-me, Comparador, QR, Estoque Mínimo, Curva ABC ===== */
+.product-img-wrap { position: relative; }
+.fav-heart-btn { position: absolute; top: 8px; right: 8px; z-index: 3; width: 32px; height: 32px; border-radius: 50%; background: rgba(255,255,255,0.92); color: #6B7280; border: 1px solid #E5E7EB; font-size: 16px; display: flex; align-items: center; justify-content: center; cursor: pointer; box-shadow: 0 2px 8px rgba(0,0,0,0.08); }
+.fav-heart-btn.is-fav { color: #E11D48; border-color: #FECDD3; background: #FFF1F2; }
+.btn-fav-hdr { position: relative; padding: 0 11px !important; font-size: 16px; }
+.fav-hdr-badge { position: absolute; top: -4px; right: -4px; min-width: 17px; height: 17px; border-radius: 999px; background: #E11D48; color: #fff; font-size: 10px; font-weight: 800; display: flex; align-items: center; justify-content: center; padding: 0 4px; }
+.btn-card-wl { background: linear-gradient(135deg, #E5C168, #C89B3C) !important; color: #0B0B0D !important; font-weight: 800 !important; }
+.comp-box { background: #121216; border: 1px solid rgba(200,155,60,0.35); border-radius: 22px; padding: 24px; color: #fff; }
+.comp-head { display: flex; justify-content: space-between; align-items: flex-end; gap: 16px; flex-wrap: wrap; margin-bottom: 18px; }
+.comp-title { font-size: 22px; font-weight: 800; margin: 4px 0 4px; color: #fff; }
+.comp-sub { font-size: 13px; color: rgba(255,255,255,0.72); margin: 0; }
+.comp-input { max-width: 340px; margin: 0 !important; background: #1C1C22 !important; color: #fff !important; border-color: rgba(255,255,255,0.16) !important; }
+.comp-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 12px; }
+.comp-card { background: #FFFFFF; color: #0B0B0D; border-radius: 16px; padding: 14px 16px; display: flex; flex-direction: column; gap: 6px; }
+.comp-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; font-size: 12px; color: #4B5563; }
+.comp-sim { background: rgba(200,155,60,0.18); color: #7a5512; font-weight: 800; font-size: 11px; padding: 2px 8px; border-radius: 999px; white-space: nowrap; }
+.comp-arrow { font-size: 11px; font-weight: 800; color: var(--gold-deep, #966D19); text-transform: uppercase; letter-spacing: 0.04em; }
+.comp-dupe { font-size: 15px; font-weight: 800; color: #0B0B0D; }
+.comp-vibe { font-size: 12px; color: #6B7280; margin: 0; line-height: 1.4; flex: 1; }
+.comp-foot { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-top: 6px; padding-top: 8px; border-top: 1px solid #F3F4F6; }
+.comp-price { font-weight: 800; font-size: 14px; }
+.comp-price small { display: block; font-size: 11px; color: #6B7280; font-weight: 600; }
+.comp-btn { height: 34px !important; padding: 0 12px !important; font-size: 12px !important; }
+.receipt-qr-box { display: flex; align-items: center; gap: 14px; background: #F9FAFB; border: 1px solid #E5E7EB; border-radius: 14px; padding: 12px; margin-bottom: 12px; text-align: left; }
+.receipt-qr-box img { border-radius: 8px; background: #fff; padding: 4px; border: 1px solid #E5E7EB; flex-shrink: 0; }
+.receipt-qr-box strong { display: block; font-size: 13px; color: #0B0B0D; margin-bottom: 4px; }
+.receipt-qr-box span { font-size: 11.5px; color: #4B5563; line-height: 1.4; display: block; }
+.low-stock-alert { background: #FEF2F2; border: 1px solid #FCA5A5; border-left: 5px solid #DC2626; border-radius: 14px; padding: 12px 14px; margin-bottom: 14px; }
+.low-stock-head { display: flex; justify-content: space-between; gap: 8px; flex-wrap: wrap; color: #991B1B; font-size: 13px; margin-bottom: 8px; }
+.low-stock-head span { font-size: 11.5px; color: #B91C1C; }
+.low-stock-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 6px; }
+.low-stock-item { display: flex; justify-content: space-between; align-items: center; gap: 8px; background: #fff; border: 1px solid #FECACA; border-radius: 10px; padding: 6px 10px; font-size: 12px; }
+.abc-pill { display: inline-block; padding: 3px 9px; border-radius: 999px; font-size: 11px; font-weight: 800; }
+.abc-A { background: #DCFCE7; color: #166534; }
+.abc-B { background: #FEF3C7; color: #92400E; }
+.abc-C { background: #F3F4F6; color: #4B5563; }
+@media (max-width: 720px) {
+  .comp-box { padding: 16px; }
+  .comp-input { max-width: 100%; width: 100%; }
+  .receipt-qr-box { flex-direction: column; text-align: center; }
+}
