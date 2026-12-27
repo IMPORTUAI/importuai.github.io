@@ -3589,6 +3589,125 @@ body {
   .brand-logo-img { max-width: 132px; }
 }
 
+/* ====================================================
+   v26 — LIVE EXCHANGE RATE (USD ↔ BRL) & CONVERTER
+   Synced with precosnoparaguai.com.br/cambio
+   ==================================================== */
+.cambio-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 11px;
+  border-radius: 99px;
+  background: rgba(200, 155, 60, 0.14);
+  border: 1px solid rgba(200, 155, 60, 0.45);
+  color: var(--gold-bright);
+  font-size: 11px;
+  font-weight: 800;
+  white-space: nowrap;
+  transition: all 0.14s;
+}
+.cambio-pill:hover {
+  background: var(--gold-grad);
+  color: #0B0B0D;
+  border-color: transparent;
+}
+.cambio-pill-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: #22C55E;
+  box-shadow: 0 0 0 2px rgba(34, 197, 94, 0.25);
+  flex-shrink: 0;
+}
+
+.cambio-mob-bar {
+  display: none;
+  width: 100%;
+  margin-top: 8px;
+  padding: 9px 13px;
+  border-radius: 12px;
+  background: #141419;
+  border: 1px solid rgba(200, 155, 60, 0.38);
+  color: #FFFFFF;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 12px;
+  transition: transform 0.12s, border-color 0.15s;
+}
+.cambio-mob-bar:active { transform: scale(0.98); }
+.cambio-mob-left { display: inline-flex; align-items: center; gap: 6px; color: rgba(255,255,255,0.82); }
+.cambio-mob-left strong { color: var(--gold-bright); font-weight: 800; }
+.cambio-mob-cta { color: var(--gold-bright); font-size: 11.5px; font-weight: 800; white-space: nowrap; }
+
+.cambio-hero-box {
+  background: #0B0B0D;
+  color: #FFFFFF;
+  border: 1px solid rgba(200, 155, 60, 0.45);
+  border-radius: 18px;
+  padding: 20px;
+  text-align: center;
+  margin-bottom: 14px;
+}
+.cambio-hero-lbl {
+  font-size: 11px;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: rgba(255,255,255,0.68);
+  margin-bottom: 4px;
+}
+.cambio-hero-val {
+  font-size: 32px;
+  font-weight: 900;
+  letter-spacing: -0.03em;
+  color: var(--gold-bright);
+  line-height: 1.1;
+}
+.cambio-mini-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+  margin-bottom: 16px;
+}
+.cambio-mini-card {
+  background: var(--bg-page);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 10px 12px;
+  text-align: center;
+}
+.cambio-mini-card span { display: block; font-size: 10.5px; font-weight: 700; color: var(--text-muted); text-transform: uppercase; }
+.cambio-mini-card strong { font-size: 15px; font-weight: 800; color: #0B0B0D; }
+.cambio-conv-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+  margin-bottom: 12px;
+}
+.cambio-source-line {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+  font-size: 11.5px;
+  color: var(--text-muted);
+  border-top: 1px solid var(--border-subtle);
+  padding-top: 11px;
+  margin-top: 6px;
+}
+.cambio-source-line a { color: var(--gold-deep); font-weight: 800; }
+
+@media (max-width: 720px) {
+  .cambio-mob-bar { display: flex; }
+}
+@media (max-width: 420px) {
+  .cambio-conv-grid { grid-template-columns: 1fr; }
+}
+
+
 
 
 

@@ -317,6 +317,16 @@
       'Falar no WhatsApp': 'Hablar por WhatsApp',
       'Seg – Sáb:': 'Lun – Sáb:',
       'Seg – Sáb': 'Lun – Sáb',
+      'Dólar Hoje:': 'Dólar Hoy:',
+      'Converter →': 'Convertir →',
+      '💱 Cotação Dólar / Real': '💱 Cotización Dólar / Real',
+      'Cotação Dólar & Real': 'Cotización Dólar y Real',
+      'Todos os preços da loja são convertidos automaticamente pela cotação atual do Paraguai.': 'Todos los precios se convierten automáticamente según la cotización actual de Paraguay.',
+      'US$ 1,00 equivale a': 'US$ 1,00 equivale a',
+      'Conversor Instantâneo': 'Conversor Instantáneo',
+      'Valor em Dólar (US$)': 'Valor en Dólar (US$)',
+      'Valor em Real (R$)': 'Valor en Real (R$)',
+      'Câmbio em Tempo Real • CDE': 'Cambio en Tiempo Real • CDE',
     },
 
     en: {
@@ -626,6 +636,16 @@
       'Falar no WhatsApp': 'Chat on WhatsApp',
       'Seg – Sáb:': 'Mon – Sat:',
       'Seg – Sáb': 'Mon – Sat',
+      'Dólar Hoje:': 'USD Today:',
+      'Converter →': 'Convert →',
+      '💱 Cotação Dólar / Real': '💱 USD / BRL Rate',
+      'Cotação Dólar & Real': 'USD & BRL Exchange Rate',
+      'Todos os preços da loja são convertidos automaticamente pela cotação atual do Paraguai.': 'All store prices convert automatically using today’s Paraguay exchange rate.',
+      'US$ 1,00 equivale a': 'US$ 1.00 equals',
+      'Conversor Instantâneo': 'Instant Converter',
+      'Valor em Dólar (US$)': 'Amount in USD ($)',
+      'Valor em Real (R$)': 'Amount in BRL (R$)',
+      'Câmbio em Tempo Real • CDE': 'Live Exchange Rate • CDE',
     }
   };
 

@@ -15,7 +15,7 @@ const DEFAULT_SETTINGS = {
   hours: 'Seg – Sáb: 05:00 às 15:00 (PY)',
   announcement: 'Retirada em <strong>Ciudad del Este, PY</strong> • Seg – Sáb: <strong>05:00 às 15:00</strong>',
   tagline: 'Uma nova referência em perfumaria, skincare e cuidados capilares no Paraguay.',
-  usdRate: 5.65,
+  usdRate: 5.70,
   pixKey: '00020126360014br.gov.bcb.pix0114+55819979068325204000053039865802BR5910IMPORT UAI6014CIUDAD DEL ESTE62070503***6304ABCD',
   usdtWallet: 'TYImportUaiTRC20WalletExampleX9kL2pQ8rV',
   adminPass: 'uai2026'
@@ -1103,7 +1103,7 @@ let editingProductId = null;
 
 // Formatters & Toast
 const fmtBRL = (val) => Number(val || 0).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
-const fmtUSD = (brl) => `US$ ${(Number(brl || 0) / Number(STORE.settings.usdRate || 5.65)).toFixed(2).replace('.', ',')}`;
+const fmtUSD = (brl) => `US$ ${(Number(brl || 0) / Number(STORE.settings.usdRate || 5.70)).toFixed(2).replace('.', ',')}`;
 const getDiscountPct = (p) => (p.oldPrice && p.oldPrice > p.pixPrice) ? Math.round(((p.oldPrice - p.pixPrice) / p.oldPrice) * 100) : 0;
 const waUrl = (text) => `https://wa.me/${STORE.settings.whatsapp.replace(/\D/g, '')}?text=${encodeURIComponent(text)}`;
 
@@ -1924,7 +1924,7 @@ function renderAdmView() {
       STORE.settings.whatsapp = document.getElementById('sWa').value.replace(/\D/g, '');
       STORE.settings.whatsappDisplay = document.getElementById('sWaDisp').value.trim();
       STORE.settings.communityUrl = document.getElementById('sComm').value.trim() || DEFAULT_SETTINGS.communityUrl;
-      STORE.settings.usdRate = parseFloat(document.getElementById('sUsd').value) || 5.65;
+      STORE.settings.usdRate = parseFloat(document.getElementById('sUsd').value) || 5.70;
       STORE.settings.address = document.getElementById('sAddr').value.trim();
       STORE.settings.hours = document.getElementById('sHours').value.trim();
       STORE.settings.pixKey = document.getElementById('sPix').value.trim();
@@ -1983,6 +1983,109 @@ function openModal(id) { document.getElementById(id).classList.add('open'); docu
 function closeModal(id) { document.getElementById(id).classList.remove('open'); document.getElementById(id).setAttribute('aria-hidden', 'true'); if (id === 'camerasModal') { clearInterval(camClockTimer); stopActiveCamera(); } }
 function openCart() { document.getElementById('cartOverlay').classList.add('open'); document.getElementById('cartOverlay').setAttribute('aria-hidden', 'false'); }
 function closeCart() { document.getElementById('cartOverlay').classList.remove('open'); document.getElementById('cartOverlay').setAttribute('aria-hidden', 'true'); }
+
+
+/* ============================================
+   LIVE EXCHANGE RATE (precosnoparaguai.com.br/cambio)
+   Reads auto-updated cambio.json (updated by GitHub Actions)
+   ============================================ */
+let LIVE_CAMBIO = {
+  usdBrl: 5.70,
+  usdPyg: 6200,
+  usdArs: 1950,
+  source: 'https://precosnoparaguai.com.br/cambio',
+  updatedAt: null
+};
+
+function fmtRateBR(v) {
+  return Number(v || 5.70).toFixed(2).replace('.', ',');
+}
+
+function updateCambioUI() {
+  const rate = Number(STORE.settings.usdRate || LIVE_CAMBIO.usdBrl || 5.70);
+  const txt = `US$ 1 = R$ ${fmtRateBR(rate)}`;
+  const desk = document.getElementById('cambioDeskText');
+  const mob = document.getElementById('cambioMobText');
+  if (desk) desk.textContent = txt;
+  if (mob) mob.textContent = txt;
+}
+
+async function loadLiveCambio() {
+  try {
+    const res = await fetch(`cambio.json?t=${Date.now()}`, { cache: 'no-store' });
+    if (!res.ok) return;
+    const data = await res.json();
+    if (data && Number(data.usdBrl) > 2 && Number(data.usdBrl) < 20) {
+      LIVE_CAMBIO = { ...LIVE_CAMBIO, ...data };
+      const changed = Math.abs(Number(STORE.settings.usdRate) - Number(data.usdBrl)) > 0.001;
+      STORE.settings.usdRate = Number(data.usdBrl);
+      updateCambioUI();
+      if (changed) {
+        if (typeof renderCatalog === 'function') renderCatalog();
+        if (typeof renderFeaturedSections === 'function') renderFeaturedSections();
+        if (typeof updateCartUI === 'function') updateCartUI();
+        if (currentRoute === 'produto' && currentPdpId) renderProductDetailPage(currentPdpId);
+        if (currentRoute === 'carrinho') renderFullCartPage();
+      }
+    }
+  } catch (_) {
+    updateCambioUI();
+  }
+}
+
+function openCambioModal() {
+  const rate = Number(STORE.settings.usdRate || LIVE_CAMBIO.usdBrl || 5.70);
+  const pyg = LIVE_CAMBIO.usdPyg ? `Gs. ${Number(LIVE_CAMBIO.usdPyg).toLocaleString('pt-BR')}` : '—';
+  const ars = LIVE_CAMBIO.usdArs ? `ARS ${Number(LIVE_CAMBIO.usdArs).toLocaleString('pt-BR', { minimumFractionDigits: 2 })}` : '—';
+  let updatedLabel = 'Atualização automática a cada 2h';
+  if (LIVE_CAMBIO.updatedAt) {
+    try {
+      const dt = new Date(LIVE_CAMBIO.updatedAt);
+      updatedLabel = `Atualizado: ${dt.toLocaleDateString('pt-BR')} ${dt.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })}`;
+    } catch (_) {}
+  }
+
+  const body = document.getElementById('cambioModalBody');
+  body.innerHTML = `
+    <span class="eyebrow eyebrow--pill">Câmbio em Tempo Real • CDE</span>
+    <h2 class="simple-modal-title">Cotação Dólar &amp; Real</h2>
+    <p class="simple-modal-sub">Todos os preços da loja são convertidos automaticamente pela cotação atual do Paraguai.</p>
+    <div class="cambio-hero-box">
+      <div class="cambio-hero-lbl">US$ 1,00 equivale a</div>
+      <div class="cambio-hero-val">R$ ${fmtRateBR(rate)}</div>
+    </div>
+    <div class="cambio-mini-row">
+      <div class="cambio-mini-card"><span>Guarani (PYG)</span><strong>${pyg}</strong></div>
+      <div class="cambio-mini-card"><span>Peso (ARS)</span><strong>${ars}</strong></div>
+    </div>
+    <div class="pdm-notes-label" style="margin-bottom:8px;">Conversor Instantâneo</div>
+    <div class="cambio-conv-grid">
+      <div>
+        <label class="field-label" for="convUsd">Valor em Dólar (US$)</label>
+        <input class="field-input" type="number" step="0.01" inputmode="decimal" id="convUsd" value="100" style="margin-bottom:0;" />
+      </div>
+      <div>
+        <label class="field-label" for="convBrl">Valor em Real (R$)</label>
+        <input class="field-input" type="number" step="0.01" inputmode="decimal" id="convBrl" value="${(100 * rate).toFixed(2)}" style="margin-bottom:0;" />
+      </div>
+    </div>
+    <div class="cambio-source-line">
+      <span>${updatedLabel}</span>
+      <a href="https://precosnoparaguai.com.br/cambio" target="_blank" rel="noopener">precosnoparaguai.com.br/cambio →</a>
+    </div>
+  `;
+  const usdEl = document.getElementById('convUsd');
+  const brlEl = document.getElementById('convBrl');
+  usdEl.addEventListener('input', () => {
+    const v = parseFloat(usdEl.value);
+    brlEl.value = isNaN(v) ? '' : (v * rate).toFixed(2);
+  });
+  brlEl.addEventListener('input', () => {
+    const v = parseFloat(brlEl.value);
+    usdEl.value = isNaN(v) ? '' : (v / rate).toFixed(2);
+  });
+  openModal('cambioModal');
+}
 
 document.addEventListener('DOMContentLoaded', () => {
   refreshAllViews();
@@ -2061,7 +2164,7 @@ document.addEventListener('DOMContentLoaded', () => {
     if (e.key === '/' && !['INPUT', 'TEXTAREA'].includes(document.activeElement.tagName)) { e.preventDefault(); searchInput.focus(); }
     if (e.key === 'Escape') {
       searchResults.classList.remove('open'); closeCart();
-      ['productModal', 'guideModal', 'howModal', 'accountModal', 'checkoutModal', 'camerasModal', 'admLoginModal', 'admModal'].forEach(closeModal); clearInterval(camClockTimer);
+      ['productModal', 'guideModal', 'howModal', 'accountModal', 'checkoutModal', 'camerasModal', 'cambioModal', 'admLoginModal', 'admModal'].forEach(closeModal); clearInterval(camClockTimer);
       document.getElementById('supportPopover').classList.remove('open');
     }
   });
@@ -2081,7 +2184,7 @@ document.addEventListener('DOMContentLoaded', () => {
   });
 
   // Backdrops
-  ['productModal', 'guideModal', 'howModal', 'accountModal', 'checkoutModal', 'camerasModal', 'admLoginModal', 'admModal'].forEach(id => {
+  ['productModal', 'guideModal', 'howModal', 'accountModal', 'checkoutModal', 'camerasModal', 'cambioModal', 'admLoginModal', 'admModal'].forEach(id => {
     document.getElementById(id).addEventListener('click', (e) => { if (e.target.id === id) closeModal(id); });
   });
 
@@ -2216,6 +2319,11 @@ document.addEventListener('DOMContentLoaded', () => {
   document.getElementById('mobNavCams')?.addEventListener('click', () => openCamerasModal());
   document.getElementById('mobNavCart')?.addEventListener('click', () => openCart());
   document.getElementById('mobNavAccount')?.addEventListener('click', () => { renderAccountModal(); openModal('accountModal'); });
+  document.getElementById('btnCambioDesk')?.addEventListener('click', openCambioModal);
+  document.getElementById('btnCambioMob')?.addEventListener('click', openCambioModal);
+  document.getElementById('mobCambioBtn')?.addEventListener('click', () => { closeMobMenu(); openCambioModal(); });
+  updateCambioUI();
+  loadLiveCambio();
 
   // Hero touch swipe on mobile
   const heroBox = document.getElementById('heroCarousel');

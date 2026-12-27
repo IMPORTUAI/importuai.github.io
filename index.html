@@ -30,7 +30,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="styles.css?v=25" />
+  <link rel="stylesheet" href="styles.css?v=26" />
   <script src="https://cdn.jsdelivr.net/npm/hls.js@1/dist/hls.min.js"></script>
 </head>
 <body>
@@ -63,6 +63,10 @@
           <button type="button" class="util-pill util-pill--neutral" id="btnBridgeCams">
             <span class="cam-live-dot" style="animation:pulseDot 1.6s infinite;"></span>
             Câmera Ponte da Amizade
+          </button>
+          <button type="button" class="cambio-pill" id="btnCambioDesk" aria-label="Ver cotação do dólar">
+            <span class="cambio-pill-dot"></span>
+            <span id="cambioDeskText">US$ 1 = R$ 5,70</span>
           </button>
           <div class="lang-switch" id="langSwitchDesk" role="group" aria-label="Idioma">
             <button type="button" class="lang-btn active" data-set-lang="pt">PT</button>
@@ -200,6 +204,14 @@
             Comunidade VIP
           </button>
         </div>
+        <button type="button" class="cambio-mob-bar" id="btnCambioMob" aria-label="Abrir conversor de dólar e real">
+          <span class="cambio-mob-left">
+            <span class="cambio-pill-dot"></span>
+            <span>Dólar Hoje:</span>
+            <strong id="cambioMobText">US$ 1 = R$ 5,70</strong>
+          </span>
+          <span class="cambio-mob-cta">Converter →</span>
+        </button>
 
       </div>
     </section>
@@ -992,6 +1004,7 @@
         <button type="button" class="mob-nav-btn" id="mobCamsBtn"><span class="cam-live-dot" style="display:inline-block;"></span> Câmera Ponte da Amizade</button>
         <button type="button" class="mob-nav-btn" data-mob-route="carrinho">🛒 Meu Carrinho</button>
         <button type="button" class="mob-nav-btn" data-mob-route="politicas">📋 Políticas da Loja</button>
+        <button type="button" class="mob-nav-btn" id="mobCambioBtn">💱 Cotação Dólar / Real</button>
         <button type="button" class="mob-nav-btn" id="mobCommunityBtn">💚 Comunidade VIP WhatsApp</button>
         <button type="button" class="mob-nav-btn" id="mobWaBtn">💬 Atendimento WhatsApp</button>
       </div>
@@ -1029,10 +1042,18 @@
     </button>
   </nav>
 
+  <!-- CÂMBIO / COTAÇÃO MODAL -->
+  <div class="overlay" id="cambioModal" aria-hidden="true">
+    <div class="modal-card modal-card--sm" role="dialog" aria-modal="true" aria-label="Cotação Dólar e Real">
+      <button type="button" class="modal-close" data-close-modal="cambioModal" aria-label="Fechar">&times;</button>
+      <div class="simple-modal-body" id="cambioModalBody"></div>
+    </div>
+  </div>
+
   <!-- Toast Stack -->
   <div class="toast-container" id="toastContainer" aria-live="polite"></div>
 
-  <script src="app.js?v=25"></script>
-  <script src="i18n.js?v=25"></script>
+  <script src="app.js?v=26"></script>
+  <script src="i18n.js?v=26"></script>
 </body>
 </html>
