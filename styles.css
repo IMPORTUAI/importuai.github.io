@@ -2568,7 +2568,7 @@ body {
 }
 .hero-info-grid {
   position: relative; z-index: 2; width: 100%; height: 100%;
-  padding: 22px 62px 38px;
+  padding: 20px 62px 44px;
   display: grid; grid-template-columns: 235px 1fr; gap: 22px; align-items: center;
 }
 .hero-info-left {
@@ -2642,12 +2642,12 @@ body {
 }
 .mp-pill--gold { background: var(--gold-grad); color: #0B0B0D; }
 .mp-body { padding: 7px; flex: 1; display: flex; flex-direction: column; gap: 5px; font-size: 7.5px; color: #374151; }
-.mp-prod-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 5px; flex: 1; }
+.mp-prod-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 5px; align-items: start; }
 .mp-prod-card {
   border: 1px solid #EFEFF1; border-radius: 7px; padding: 4px;
-  display: flex; flex-direction: column; text-align: left;
+  display: flex; flex-direction: column; text-align: left; background: #FFFFFF;
 }
-.mp-prod-card img { width: 100%; height: 68px; object-fit: cover; border-radius: 4px; margin-bottom: 3px; }
+.mp-prod-card img { width: 100%; height: 98px; object-fit: cover; border-radius: 4px; margin-bottom: 4px; }
 .mp-prod-name { font-size: 6.5px; font-weight: 800; color: #0B0B0D; line-height: 1.15; margin-bottom: 2px; }
 .mp-prod-price { font-size: 7px; font-weight: 800; color: var(--gold-deep); }
 .mp-field-lbl { font-size: 6.5px; font-weight: 800; color: #6B7280; }
