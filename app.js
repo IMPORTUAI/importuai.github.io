@@ -1247,7 +1247,7 @@ document.addEventListener('DOMContentLoaded', () => {
     if (e.key === '/' && !['INPUT', 'TEXTAREA'].includes(document.activeElement.tagName)) { e.preventDefault(); searchInput.focus(); }
     if (e.key === 'Escape') {
       searchResults.classList.remove('open'); closeCart();
-      ['productModal', 'guideModal', 'howModal', 'pickupModal', 'accountModal', 'admLoginModal', 'admModal'].forEach(closeModal);
+      ['productModal', 'guideModal', 'howModal', 'accountModal', 'admLoginModal', 'admModal'].forEach(closeModal);
       document.getElementById('supportPopover').classList.remove('open');
     }
   });
@@ -1267,7 +1267,7 @@ document.addEventListener('DOMContentLoaded', () => {
   });
 
   // Backdrops
-  ['productModal', 'guideModal', 'howModal', 'pickupModal', 'accountModal', 'admLoginModal', 'admModal'].forEach(id => {
+  ['productModal', 'guideModal', 'howModal', 'accountModal', 'admLoginModal', 'admModal'].forEach(id => {
     document.getElementById(id).addEventListener('click', (e) => { if (e.target.id === id) closeModal(id); });
   });
 
@@ -1289,7 +1289,6 @@ document.addEventListener('DOMContentLoaded', () => {
     const subtotal = cart.reduce((acc, i) => acc + i.price * i.qty, 0);
     const disc = subtotal * getCouponRate(appliedCoupon);
     const total = Math.max(0, subtotal - disc);
-    const who = document.getElementById('pickupPersonInput').value.trim();
     const lines = [
       `Olá, *${STORE.settings.storeName}*! Quero reservar meu pedido para *retirada em Ciudad del Este, PY*:`,
       '',
@@ -1298,8 +1297,7 @@ document.addEventListener('DOMContentLoaded', () => {
       `Subtotal: ${fmtBRL(subtotal)}`,
       ...(disc > 0 ? [`Cupom (${appliedCoupon}): -${fmtBRL(disc)}`] : []),
       `*Total no PIX: ${fmtBRL(total)} (${fmtUSD(total)})*`,
-      'Modalidade: Somente Retirada em Ciudad del Este, PY',
-      ...(who ? [`Quem vai retirar: ${who}`] : [])
+      'Modalidade: Somente Retirada em Ciudad del Este, PY'
     ];
     window.open(waUrl(lines.join('\n')), '_blank', 'noopener');
     showToast('Abrindo reserva pronta no WhatsApp!');
@@ -1310,18 +1308,8 @@ document.addEventListener('DOMContentLoaded', () => {
   document.getElementById('footHowBtn').addEventListener('click', () => openModal('howModal'));
   document.getElementById('btnOlfactoryGuide').addEventListener('click', () => openModal('guideModal'));
   document.getElementById('footGuideBtn').addEventListener('click', () => openModal('guideModal'));
-  document.getElementById('btnChangePickup').addEventListener('click', () => openModal('pickupModal'));
-  document.getElementById('footPickupBtn').addEventListener('click', () => openModal('pickupModal'));
   document.getElementById('btnAccount').addEventListener('click', () => openModal('accountModal'));
   document.getElementById('accountOpenAdmBtn').addEventListener('click', () => { closeModal('accountModal'); openAdm(); });
-
-  document.getElementById('pickupForm').addEventListener('submit', (e) => {
-    e.preventDefault();
-    const msg = `Olá, *${STORE.settings.storeName}*! Gostaria de *alterar quem retira* meu pedido em Ciudad del Este:\n• Pedido: ${document.getElementById('pkOrder').value}\n• Autorizado(a): ${document.getElementById('pkName').value}\n• Documento: ${document.getElementById('pkDoc').value}`;
-    window.open(waUrl(msg), '_blank', 'noopener');
-    closeModal('pickupModal');
-    showToast('Autorização enviada para o WhatsApp!');
-  });
 
   document.getElementById('loginForm').addEventListener('submit', (e) => {
     e.preventDefault(); closeModal('accountModal'); showToast('Login demonstrativo concluído!');
@@ -1358,7 +1346,6 @@ document.addEventListener('DOMContentLoaded', () => {
   document.getElementById('btnLiveConsult').addEventListener('click', toggleSupport);
   document.getElementById('closeSupportBtn').addEventListener('click', () => document.getElementById('supportPopover').classList.remove('open'));
   document.getElementById('quickGuideBtn').addEventListener('click', () => { document.getElementById('supportPopover').classList.remove('open'); openModal('guideModal'); });
-  document.getElementById('quickPickupBtn').addEventListener('click', () => { document.getElementById('supportPopover').classList.remove('open'); openModal('pickupModal'); });
 
   // Community & Newsletter
   document.getElementById('btnJoinCommunity').addEventListener('click', () => {

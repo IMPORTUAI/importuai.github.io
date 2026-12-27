@@ -41,10 +41,6 @@
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1"><path d="M12 2a7 7 0 0 1 7 7c0 3.5-2.5 6.5-7 13C7.5 15.5 5 12.5 5 9a7 7 0 0 1 7-7z"/><circle cx="12" cy="9" r="2.2"/></svg>
             Guia Olfativo
           </button>
-          <button type="button" class="util-pill util-pill--neutral" id="btnChangePickup">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1"><path d="M16 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="8.5" cy="7" r="4"/><polyline points="17 11 19 13 23 9"/></svg>
-            Alterar quem retira
-          </button>
           <button type="button" class="util-pill util-pill--gold" id="btnLiveConsult">
             <span class="live-dot"></span>
             Consultoria ao Vivo
@@ -514,7 +510,7 @@
               <li><a href="#topo">Início</a></li>
               <li><a href="#catalogo">Produtos</a></li>
               <li><button type="button" id="footHowBtn">Como comprar</button></li>
-              <li><button type="button" id="footPickupBtn">Alterar quem retira</button></li>
+              <li><button type="button" data-scroll-filter="promocoes">Promoções</button></li>
               <li><button type="button" id="footGuideBtn">Guia Olfativo</button></li>
               <li><button type="button" id="footCartBtn">Carrinho</button></li>
               <li><button type="button" data-scroll-filter="perfumes">Perfumes</button></li>
@@ -576,7 +572,6 @@
     <div class="support-body">
       <div class="support-msg">Olá! Atendemos exclusivamente no Paraguai (somente retirada em Ciudad del Este — não enviamos ao Brasil). Como podemos ajudar?</div>
       <button type="button" class="support-quick-btn" id="quickGuideBtn"><span>Usar Guia Olfativo</span><span>→</span></button>
-      <button type="button" class="support-quick-btn" id="quickPickupBtn"><span>Alterar quem retira meu pedido</span><span>→</span></button>
       <a href="https://wa.me/5581997906832" target="_blank" rel="noopener" class="support-quick-btn" id="quickWaLink"><span>Chamar no WhatsApp</span><span>→</span></a>
       <a href="https://www.instagram.com/import.uai.paraguay/" target="_blank" rel="noopener" class="support-quick-btn" id="quickIgLink"><span>Instagram @import.uai.paraguay</span><span>→</span></a>
     </div>
@@ -611,7 +606,6 @@
           <input type="text" id="couponInput" class="coupon-input" placeholder="Cupom (ex: UAI10)" aria-label="Código do cupom" />
           <button type="button" id="applyCouponBtn" class="coupon-btn">Aplicar</button>
         </div>
-        <input type="text" id="pickupPersonInput" class="pickup-name-input" placeholder="Nome de quem vai retirar em CDE (opcional)" aria-label="Nome de quem vai retirar" />
         <div class="cart-summary-line"><span>Subtotal</span><span id="cartSubtotal">R$ 0,00</span></div>
         <div class="cart-summary-line" id="couponDiscountRow" style="display: none; color: var(--gold-deep); font-weight: 700;">
           <span>Desconto cupom</span><span id="cartDiscount">- R$ 0,00</span>
@@ -679,30 +673,7 @@
         <div class="guide-step"><span class="guide-num">1</span><div><strong>Monte seu pedido</strong><div style="font-size:12.5px;color:var(--text-secondary);">Escolha seus perfumes/cosméticos e use o cupom <strong>UAI10</strong>.</div></div></div>
         <div class="guide-step"><span class="guide-num">2</span><div><strong>Reserve no WhatsApp</strong><div style="font-size:12.5px;color:var(--text-secondary);">Seu pedido vai pronto para nosso atendimento confirmar estoque e reserva.</div></div></div>
         <div class="guide-step"><span class="guide-num">3</span><div><strong>Pague com PIX, USDT ou US$</strong><div style="font-size:12.5px;color:var(--text-secondary);">Sem taxas ocultas. Valores mostrados em R$ e equivalente em dólar.</div></div></div>
-        <div class="guide-step"><span class="guide-num">4</span><div><strong>Retire em Ciudad del Este, PY</strong><div style="font-size:12.5px;color:var(--text-secondary);">Você mesmo ou alguém autorizado (use "Alterar quem retira") retira lacrado na loja.</div></div></div>
-      </div>
-    </div>
-  </div>
-
-  <!-- ===========================
-       ALTERAR QUEM RETIRA MODAL
-       =========================== -->
-  <div class="overlay" id="pickupModal" aria-hidden="true">
-    <div class="modal-card modal-card--sm" role="dialog" aria-modal="true">
-      <button type="button" class="modal-close" data-close-modal="pickupModal" aria-label="Fechar">&times;</button>
-      <div class="simple-modal-body">
-        <span class="eyebrow eyebrow--pill">Retirada Autorizada</span>
-        <h2 class="simple-modal-title">Alterar quem retira</h2>
-        <p class="simple-modal-sub">Informe os dados de quem vai retirar o pedido em nossa loja em Ciudad del Este, PY.</p>
-        <form id="pickupForm">
-          <label class="field-label" for="pkOrder">Número do pedido (ou nome da compra)</label>
-          <input type="text" id="pkOrder" class="field-input" placeholder="Ex: Pedido #1042" required />
-          <label class="field-label" for="pkName">Nome completo de quem vai retirar</label>
-          <input type="text" id="pkName" class="field-input" placeholder="Nome completo" required />
-          <label class="field-label" for="pkDoc">Documento (CPF ou RG/CI)</label>
-          <input type="text" id="pkDoc" class="field-input" placeholder="000.000.000-00" required />
-          <button type="submit" class="btn-gold-solid" style="width:100%;">Enviar autorização no WhatsApp →</button>
-        </form>
+        <div class="guide-step"><span class="guide-num">4</span><div><strong>Retire em Ciudad del Este, PY</strong><div style="font-size:12.5px;color:var(--text-secondary);">Apresente a confirmação do WhatsApp e retire seus produtos lacrados na loja.</div></div></div>
       </div>
     </div>
   </div>
