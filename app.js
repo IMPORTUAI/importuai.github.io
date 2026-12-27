@@ -14,7 +14,7 @@ const DEFAULT_SETTINGS = {
   locationShort: 'Ciudad del Este, PY',
   address: 'Ciudad del Este, Paraguai (Somente retirada)',
   hours: 'Seg – Sáb: 05:00 às 15:00 (PY)',
-  announcement: 'Somente retirada em <strong>Ciudad del Este, PY</strong> • Não realizamos envio ao Brasil • Seg – Sáb: <strong>05:00 às 15:00</strong>',
+  announcement: 'Retirada em <strong>Ciudad del Este, PY</strong> • Seg – Sáb: <strong>05:00 às 15:00</strong>',
   tagline: 'Perfumes importados, perfumaria árabe e cosméticos originais em Ciudad del Este, Paraguai. Somente retirada na loja.',
   usdRate: 5.65,
   pixKey: '00020126360014br.gov.bcb.pix0114+55819979068325204000053039865802BR5910IMPORT UAI6014CIUDAD DEL ESTE62070503***6304ABCD',
@@ -438,8 +438,8 @@ let STORE = loadStore();
 if (!STORE.settings.hours || STORE.settings.hours.includes('7:30')) {
   STORE.settings.hours = 'Seg – Sáb: 05:00 às 15:00 (PY)';
 }
-if (STORE.settings.announcement && STORE.settings.announcement.includes('UAI10')) {
-  STORE.settings.announcement = 'Somente retirada em <strong>Ciudad del Este, PY</strong> • Não realizamos envio ao Brasil • Seg – Sáb: <strong>05:00 às 15:00</strong>';
+if (STORE.settings.announcement && (STORE.settings.announcement.includes('UAI10') || STORE.settings.announcement.includes('Não realizamos envio'))) {
+  STORE.settings.announcement = 'Retirada em <strong>Ciudad del Este, PY</strong> • Seg – Sáb: <strong>05:00 às 15:00</strong>';
 }
 
 const USERS_KEY = 'importuai_users_v1';
