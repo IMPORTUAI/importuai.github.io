@@ -277,7 +277,46 @@
       'Filtros': 'Filtros',
       'Apenas Promoções': 'Solo Promociones',
       'Apenas Kits & Combos': 'Solo Kits y Combos',
-      'Suporte ao Site': 'Soporte del Sitio'
+      'Suporte ao Site': 'Soporte del Sitio',
+      'Ciudad del Este • Originais Lacrados': 'Ciudad del Este • Originales Sellados',
+      '100% Originais': '100% Originales',
+      'e Lacrados': 'y Sellados',
+      'Retirada em': 'Retiro en',
+      'PIX ou': 'PIX o',
+      'Dólar USDT': 'Dólar USDT',
+      'Sem envio': 'Sin envío',
+      'ao Brasil': 'a Brasil',
+      'Dermocosméticos & Skincare': 'Dermocosméticos y Skincare',
+      'Pele iluminada com ': 'Piel luminosa con ',
+      'ativos de clínica': 'activos clínicos',
+      'Séruns de Vitamina C, ácido hialurônico e hidratantes importados prontos para retirada na nossa loja em CDE.': 'Sérums de Vitamina C, ácido hialurónico e hidratantes importados listos para retiro en nuestra tienda en CDE.',
+      'Ver Kits': 'Ver Kits',
+      'Hidratação': 'Hidratación',
+      'Profunda': 'Profunda',
+      'Testado': 'Testado',
+      'Dermatologicamente': 'Dermatológicamente',
+      'Retirada Rápida': 'Retiro Rápido',
+      'em CDE': 'en CDE',
+      'Destaque da Semana • Dubai': 'Destacado de la Semana • Dubai',
+      'O universo da ': 'El universo de la ',
+      'perfumaria árabe': 'perfumería árabe',
+      'Fixação de longa duração, projeção marcante e frascos colecionáveis com notas de oud, âmbar e especiarias nobres.': 'Fijación duradera, proyección intensa y frascos coleccionables con notas de oud, ámbar y especias nobles.',
+      'Ver Perfumes Árabes →': 'Ver Perfumes Árabes →',
+      'Ofertas até 30% OFF': 'Ofertas hasta 30% OFF',
+      'Fixação de': 'Fijación de',
+      '12h a 24h': '12h a 24h',
+      'Importação': 'Importación',
+      'Direta PY': 'Directa PY',
+      'Até 30% OFF': 'Hasta 30% OFF',
+      'no PIX': 'en PIX',
+      'Lançamento': 'Lanzamiento',
+      'A partir de': 'Desde',
+      'Preço na loja': 'Precio en tienda',
+      'Maquiagem': 'Maquillaje',
+      'Câmeras Ponte': 'Cámaras Puente',
+      'Falar no WhatsApp': 'Hablar por WhatsApp',
+      'Seg – Sáb:': 'Lun – Sáb:',
+      'Seg – Sáb': 'Lun – Sáb',
     },
 
     en: {
@@ -548,7 +587,45 @@
       'Filtros': 'Filters',
       'Apenas Promoções': 'Deals only',
       'Apenas Kits & Combos': 'Kits & Sets only',
-      'Suporte ao Site': 'Store Support'
+      'Suporte ao Site': 'Store Support',
+      'Ciudad del Este • Originais Lacrados': 'Ciudad del Este • Sealed Originals',
+      '100% Originais': '100% Authentic',
+      'e Lacrados': '& Sealed',
+      'PIX ou': 'PIX or',
+      'Dólar USDT': 'USD USDT',
+      'Sem envio': 'No shipping',
+      'ao Brasil': 'to Brazil',
+      'Dermocosméticos & Skincare': 'Dermocosmetics & Skincare',
+      'Pele iluminada com ': 'Radiant skin with ',
+      'ativos de clínica': 'clinical actives',
+      'Séruns de Vitamina C, ácido hialurônico e hidratantes importados prontos para retirada na nossa loja em CDE.': 'Vitamin C serums, hyaluronic acid & imported moisturizers ready for pickup in our CDE store.',
+      'Ver Kits': 'View Kits',
+      'Hidratação': 'Deep',
+      'Profunda': 'Hydration',
+      'Testado': 'Dermatologist',
+      'Dermatologicamente': 'Tested',
+      'Retirada Rápida': 'Fast Pickup',
+      'em CDE': 'in CDE',
+      'Destaque da Semana • Dubai': 'Weekly Pick • Dubai',
+      'O universo da ': 'The world of ',
+      'perfumaria árabe': 'Arabic perfumery',
+      'Fixação de longa duração, projeção marcante e frascos colecionáveis com notas de oud, âmbar e especiarias nobres.': 'Long-lasting scent, bold projection & collectible bottles with oud, amber and noble spices.',
+      'Ver Perfumes Árabes →': 'Shop Arabic Perfumes →',
+      'Ofertas até 30% OFF': 'Deals up to 30% OFF',
+      'Fixação de': 'Lasts',
+      '12h a 24h': '12h to 24h',
+      'Importação': 'Direct',
+      'Direta PY': 'PY Import',
+      'Até 30% OFF': 'Up to 30% OFF',
+      'no PIX': 'via PIX',
+      'Lançamento': 'New Launch',
+      'A partir de': 'From',
+      'Preço na loja': 'In-store price',
+      'Maquiagem': 'Makeup',
+      'Câmeras Ponte': 'Bridge Cams',
+      'Falar no WhatsApp': 'Chat on WhatsApp',
+      'Seg – Sáb:': 'Mon – Sat:',
+      'Seg – Sáb': 'Mon – Sat',
     }
   };
 
@@ -568,6 +645,8 @@
       s = s.replace(/^Olá, /, 'Hola, ');
       s = s.replace(/Filtrando por:/, 'Filtrando por:');
       s = s.replace(/Exibindo catálogo completo/, 'Mostrando catálogo completo');
+      s = s.replace(/Seg\s*[–-]\s*Sáb/g, 'Lun – Sáb');
+      s = s.replace(/^(\d+) produto(s?)$/, '$1 producto$2');
       s = s.replace(/05:00 às 15:00/, '05:00 a 15:00');
       s = s.replace(/Copiar Código PIX/, 'Copiar Código PIX');
       s = s.replace(/Copiar Endereço USDT/, 'Copiar Dirección USDT');
@@ -587,6 +666,8 @@
       s = s.replace(/^Olá, /, 'Hi, ');
       s = s.replace(/Filtrando por:/, 'Filtering by:');
       s = s.replace(/Exibindo catálogo completo/, 'Showing full catalog');
+      s = s.replace(/Seg\s*[–-]\s*Sáb/g, 'Mon – Sat');
+      s = s.replace(/^(\d+) produto(s?)$/, '$1 product$2');
       s = s.replace(/05:00 às 15:00/, '05:00 to 15:00');
       s = s.replace(/Copiar Código PIX/, 'Copy PIX Code');
       s = s.replace(/Copiar Endereço USDT/, 'Copy USDT Address');
@@ -704,7 +785,7 @@
       btn.addEventListener('click', () => {
         applyLang(btn.dataset.setLang, true);
         if (typeof showToast === 'function') {
-          showToast(LANG_LABELS[btn.dataset.setLang]);
+          document.getElementById('toastContainer')?.replaceChildren(); showToast(LANG_LABELS[btn.dataset.setLang]);
         }
       });
     });
@@ -713,7 +794,7 @@
       mobBtn.addEventListener('click', () => {
         const next = SUPPORTED[(SUPPORTED.indexOf(currentLang) + 1) % SUPPORTED.length];
         applyLang(next, true);
-        if (typeof showToast === 'function') showToast(LANG_LABELS[next]);
+        if (typeof showToast === 'function') document.getElementById('toastContainer')?.replaceChildren(); showToast(LANG_LABELS[next]);
       });
     }
     applyLang(currentLang, false);

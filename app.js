@@ -35,7 +35,7 @@ const DEFAULT_BANNERS = [
     ctaFilter: 'perfumes',
     secLabel: 'Descobrir meu perfume',
     secAction: 'guide',
-    perks: ['100% Originais<br>e Lacrados', 'Retirada em<br>Ciudad del Este', 'PIX, USDT<br>e Dólar PY', 'Sem envio<br>ao Brasil']
+    perks: ['100% Originais<br>e Lacrados', 'Retirada em<br>Ciudad del Este', 'PIX ou<br>Dólar USDT', 'Sem envio<br>ao Brasil']
   },
   {
     id: 'slide-como',
@@ -449,6 +449,9 @@ if (!STORE.banners.some(b => b.id === 'slide-como')) {
 if (!STORE.settings.hours || STORE.settings.hours.includes('7:30')) {
   STORE.settings.hours = 'Seg – Sáb: 05:00 às 15:00 (PY)';
 }
+(STORE.banners || []).forEach(b => {
+  if (Array.isArray(b.perks)) b.perks = b.perks.map(pk => pk.replace(/PIX,\s*USDT<br>e Dólar PY/i, 'PIX ou<br>Dólar USDT'));
+});
 if (STORE.settings.announcement && (STORE.settings.announcement.includes('UAI10') || STORE.settings.announcement.includes('Não realizamos envio'))) {
   STORE.settings.announcement = 'Retirada em <strong>Ciudad del Este, PY</strong> • Seg – Sáb: <strong>05:00 às 15:00</strong>';
 }
