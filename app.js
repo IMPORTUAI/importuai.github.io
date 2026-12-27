@@ -645,6 +645,7 @@ function openCheckoutModal() {
   };
   let receiptDataUrl = null;
   let receiptFileName = '';
+  let receiptLoading = false;
   const box = document.getElementById('checkoutModalBody');
   const escAttr = (s) => String(s || '').replace(/"/g, '&quot;');
 
@@ -773,7 +774,7 @@ function openCheckoutModal() {
       userId: u ? u.email : null,
       payment: payMethod,
       receiptName: receiptLabel,
-      receiptData: receiptDataVal && receiptDataVal.length < 400000 ? receiptDataVal : null,
+      receiptData: receiptDataVal && receiptDataVal.length < 2200000 ? receiptDataVal : null,
       discount: tierDiscount,
       subtotal,
       total,
@@ -791,7 +792,13 @@ function openCheckoutModal() {
     });
     saveStore();
     ORDERS.unshift(order);
-    saveJSON(ORDERS_KEY, ORDERS);
+    try {
+      saveJSON(ORDERS_KEY, ORDERS);
+    } catch (_) {
+      order.receiptData = null;
+      try { saveJSON(ORDERS_KEY, ORDERS); } catch (__) {}
+      showToast('Espaço local cheio — comprovante salvo apenas por nome.');
+    }
     refreshAllViews();
     cart = []; appliedCoupon = null;
     updateCartUI();
@@ -930,7 +937,8 @@ function openCheckoutModal() {
           <div class="field-label">2. Anexar Comprovante <span class="required-pill">OBRIGATÓRIO</span></div>
           <label class="upload-dropzone" for="ckReceiptInput">
             <div style="font-size:13px;font-weight:700;color:#0B0B0D;" id="ckReceiptText">${receiptFileName ? `✓ ${receiptFileName}` : '📎 Toque para anexar foto ou PDF'}</div>
-            <div style="font-size:11px;color:var(--text-muted);margin-top:3px;">JPEG, PNG ou PDF legível</div>
+            <div style="font-size:11px;color:var(--text-muted);margin-top:3px;" id="ckReceiptSub">JPEG, PNG ou PDF legível</div>
+            <div id="ckReceiptThumbWrap">${receiptDataUrl && receiptDataUrl.startsWith('data:image/') ? `<img src="${receiptDataUrl}" class="ck-rec-thumb" alt="Prévia do comprovante" />` : ''}</div>
             <input type="file" id="ckReceiptInput" accept="image/*,.pdf" hidden />
           </label>
           <div class="how-callout" style="margin:0 0 14px;">
@@ -985,11 +993,27 @@ function openCheckoutModal() {
         const file = e.target.files[0];
         if (!file) return;
         receiptFileName = file.name;
-        document.getElementById('ckReceiptText').textContent = `✓ ${receiptFileName}`;
-        readFileAsDataUrl(file, (url) => { receiptDataUrl = url; });
+        receiptLoading = true;
+        receiptDataUrl = null;
+        document.getElementById('ckReceiptText').textContent = `⏳ Processando ${receiptFileName}...`;
+        readReceiptCompressed(file, (url) => {
+          receiptDataUrl = url;
+          receiptLoading = false;
+          const txtEl = document.getElementById('ckReceiptText');
+          const subEl = document.getElementById('ckReceiptSub');
+          const thEl = document.getElementById('ckReceiptThumbWrap');
+          if (txtEl) txtEl.textContent = `✓ ${receiptFileName}`;
+          if (subEl) subEl.textContent = url ? 'Comprovante carregado — toque para trocar' : 'Erro ao ler arquivo — tente outra foto';
+          if (thEl && url && url.startsWith('data:image/')) {
+            thEl.innerHTML = `<img src="${url}" class="ck-rec-thumb" alt="Prévia do comprovante" />`;
+          } else if (thEl) {
+            thEl.innerHTML = '';
+          }
+        });
       });
       document.getElementById('ckConfirmFinal').addEventListener('click', () => {
         if (!receiptFileName) { showToast('Anexe o comprovante para criar seu pedido!'); return; }
+        if (receiptLoading) { showToast('Aguarde 1 segundo enquanto o comprovante termina de carregar...'); return; }
         finishOrder(receiptFileName, receiptDataUrl);
       });
     }
@@ -1179,14 +1203,23 @@ function openReceiptPreview(order) {
   const body = document.getElementById('receiptPreviewBody');
   if (!body) return;
   let content = '';
+  let actions = '';
   if (order.receiptData && order.receiptData.startsWith('data:image/')) {
-    content = `<img src="${order.receiptData}" alt="Comprovante ${order.code}" style="width:100%;max-height:65vh;object-fit:contain;border-radius:12px;border:1px solid var(--border);background:#F9FAFB;" />`;
+    content = `<img src="${order.receiptData}" alt="Comprovante ${order.code}" style="width:100%;max-height:62vh;object-fit:contain;border-radius:12px;border:1px solid var(--border);background:#F9FAFB;" />`;
+    actions = `<div class="rec-preview-actions">
+      <a href="${order.receiptData}" download="comprovante-${order.code.replace('#','')}.jpg" class="btn-black-solid" style="flex:1;">↓ Baixar Imagem</a>
+      <button type="button" class="btn-gold-solid" id="openRecZoomBtn">🔍 Ampliar em Nova Aba</button>
+    </div>`;
   } else if (order.receiptData && order.receiptData.startsWith('data:application/pdf')) {
-    content = `<iframe src="${order.receiptData}" style="width:100%;height:60vh;border:1px solid var(--border);border-radius:12px;"></iframe>`;
+    content = `<iframe src="${order.receiptData}" style="width:100%;height:58vh;border:1px solid var(--border);border-radius:12px;"></iframe>`;
+    actions = `<div class="rec-preview-actions">
+      <a href="${order.receiptData}" download="${order.receiptName || 'comprovante.pdf'}" class="btn-gold-solid" style="width:100%;">↓ Baixar PDF</a>
+    </div>`;
   } else {
-    content = `<div style="padding:20px;border-radius:12px;background:#F9FAFB;border:1px solid var(--border);text-align:center;font-size:13px;color:#4B5563;">
+    content = `<div style="padding:22px 18px;border-radius:12px;background:#FEF2F2;border:1px solid #FECACA;text-align:center;font-size:13px;color:#991B1B;line-height:1.5;">
+      <strong>Prévia indisponível para este pedido antigo</strong><br>
       Arquivo anexado: <strong>${order.receiptName || 'Sem comprovante'}</strong><br>
-      <span style="font-size:11.5px;color:#6B7280;">(Arquivo grande demais para prévia local — confira no banco quando Supabase estiver ativo.)</span>
+      <span style="font-size:11.5px;color:#7F1D1D;">Antes da v29, fotos grandes do celular não ficavam salvas no navegador. Novos pedidos já comprimem e salvam a imagem automaticamente!</span>
     </div>`;
   }
   body.innerHTML = `
@@ -1194,7 +1227,13 @@ function openReceiptPreview(order) {
     <h2 class="simple-modal-title">Comprovante de Pagamento</h2>
     <p class="simple-modal-sub"><strong>${order.customer}</strong> • ${fmtBRL(order.total)} (${fmtUSD(order.total)})</p>
     ${content}
+    ${actions}
   `;
+  const zBtn = document.getElementById('openRecZoomBtn');
+  if (zBtn) zBtn.addEventListener('click', () => {
+    const w = window.open('', '_blank');
+    if (w) { w.document.write(`<html><body style="margin:0;background:#111;display:flex;align-items:center;justify-content:center;min-height:100vh;"><img src="${order.receiptData}" style="max-width:100%;max-height:100vh;object-fit:contain;" /></body></html>`); w.document.close(); }
+  });
   openModal('receiptPreviewModal');
 }
 
@@ -1781,6 +1820,44 @@ function readFileAsDataUrl(file, cb) {
   const reader = new FileReader();
   reader.onload = () => cb(reader.result);
   reader.readAsDataURL(file);
+}
+
+function readReceiptCompressed(file, cb) {
+  if (!file) return cb(null);
+  if (file.type && file.type.startsWith('image/') && file.type !== 'image/svg+xml') {
+    const reader = new FileReader();
+    reader.onload = () => {
+      const img = new Image();
+      img.onload = () => {
+        try {
+          const maxSide = 1200;
+          let w = img.naturalWidth || img.width;
+          let h = img.naturalHeight || img.height;
+          if (w > maxSide || h > maxSide) {
+            if (w >= h) { h = Math.round(h * (maxSide / w)); w = maxSide; }
+            else { w = Math.round(w * (maxSide / h)); h = maxSide; }
+          }
+          const canvas = document.createElement('canvas');
+          canvas.width = w; canvas.height = h;
+          const ctx = canvas.getContext('2d');
+          ctx.fillStyle = '#FFFFFF';
+          ctx.fillRect(0, 0, w, h);
+          ctx.drawImage(img, 0, 0, w, h);
+          let out = canvas.toDataURL('image/jpeg', 0.8);
+          if (out.length > 600000) out = canvas.toDataURL('image/jpeg', 0.62);
+          cb(out);
+        } catch (_) {
+          cb(reader.result);
+        }
+      };
+      img.onerror = () => cb(reader.result);
+      img.src = reader.result;
+    };
+    reader.onerror = () => cb(null);
+    reader.readAsDataURL(file);
+  } else {
+    readFileAsDataUrl(file, cb);
+  }
 }
 
 function renderAdmView() {

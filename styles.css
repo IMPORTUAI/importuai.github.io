@@ -4083,3 +4083,22 @@ body {
 .pdp-stock-pill--low { background: #FEF3C7 !important; color: #92400E !important; border-color: #FCD34D !important; }
 .pdp-stock-pill--zero { background: #FEE2E2 !important; color: #991B1B !important; border-color: #FCA5A5 !important; }
 .btn-gold-solid:disabled, .btn-black-solid:disabled { opacity: 0.45; cursor: not-allowed; filter: none; transform: none; }
+
+/* v29: Receipt preview modal stacking & checkout thumbnail */
+#receiptPreviewModal { z-index: 110; }
+.ck-rec-thumb {
+  display: block;
+  max-width: 120px;
+  max-height: 110px;
+  margin: 8px auto 0;
+  border-radius: 9px;
+  border: 1px solid #E5E7EB;
+  object-fit: cover;
+  background: #FFFFFF;
+}
+.rec-preview-actions {
+  display: flex;
+  gap: 8px;
+  margin-top: 12px;
+  flex-wrap: wrap;
+}
