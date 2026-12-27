@@ -4345,12 +4345,12 @@ function accPrintReport(A, months) {
    v31 — PERFIS DE ACESSO, REPOSIÇÃO, EDITOR DO SITE, PUBLICAR
    ============================================ */
 const PROFILES = {
-  admin: { lbl: 'ADM (acesso total)', tabs: ['dashboard', 'analytics', 'orders', 'accounting', 'encomendas', 'stock', 'products', 'banners', 'siteeditor', 'team', 'settings', 'backup'] },
+  admin: { lbl: 'ADM (acesso total)', tabs: ['dashboard', 'analytics', 'orders', 'accounting', 'encomendas', 'stock', 'products', 'siteeditor', 'team', 'settings', 'backup'] },
   financeiro: { lbl: 'Financeiro (só visualiza)', tabs: ['orders', 'accounting'] },
   estoque: { lbl: 'Estoque (separar pedidos)', tabs: ['orders'] },
   balcao: { lbl: 'Balcão (entregar pedidos)', tabs: ['orders', 'encomendas'] },
   repositor: { lbl: 'Repositor (entrada / baixa)', tabs: ['stock'] },
-  marketing: { lbl: 'Marketing (banners, fotos e textos)', tabs: ['analytics', 'banners', 'siteeditor'] }
+  marketing: { lbl: 'Marketing (banners, fotos e textos)', tabs: ['analytics', 'siteeditor'] }
 };
 function profileOf(m) {
   if (!m) return 'admin';
@@ -4852,7 +4852,6 @@ const ADM_TABS_META = [
   ['encomendas', '📝 Encomendas'],
   ['stock', '📥 Entrada / Baixa'],
   ['products', '🧴 Produtos'],
-  ['banners', '🖼️ Banners Hero'],
   ['siteeditor', '🎨 Editor do Site'],
   ['team', '👥 Equipe & Senhas'],
   ['settings', '⚙️ Loja & Pagamentos'],
@@ -5279,11 +5278,26 @@ function renderSiteEditorTab(container) {
 
   const subTabs = [
     ['blocks', '🧩 Arrastar Blocos'],
+    ['banners', '🖼️ Banners Hero'],
     ['colors', '🎨 Cores & Fundo'],
     ['fonts', '🔤 Fontes & Estilo'],
     ['alerts', '📣 Alertas & Pop-up'],
     ['texts', '✏️ Textos & Logo']
   ];
+
+  if (editorSubTab === 'banners') {
+    const prevTab = admTab;
+    admTab = 'banners';
+    renderAdmViewCore();
+    admTab = prevTab;
+    const hdr = container.querySelector('.adm-header');
+    const nav = document.createElement('div');
+    nav.className = 'ord-stage-tabs';
+    nav.innerHTML = subTabs.map(([k, l]) => `<button type="button" class="ord-stage-tab ${editorSubTab === k ? 'active' : ''}" data-ed-sub="${k}">${l}</button>`).join('');
+    if (hdr) hdr.after(nav); else container.prepend(nav);
+    nav.querySelectorAll('[data-ed-sub]').forEach(b => b.addEventListener('click', () => { editorSubTab = b.dataset.edSub; renderAdmView(); }));
+    return;
+  }
 
   let bodyHtml = '';
 
