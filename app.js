@@ -876,7 +876,11 @@ function openCheckoutModal() {
       syncBuyerInputs();
       const code = (box.querySelector('#ckCouponInput')?.value || '').trim().toUpperCase();
       if (!code) return showToast('Digite um cupom.');
-      if (getCouponRate(code) <= 0) return showToast('Cupom inválido ou desativado.');
+      const cObj = getCouponObj(code);
+      if (!cObj) return showToast('Cupom inválido ou desativado.');
+      if (Array.isArray(cObj.productIds) && cObj.productIds.length && !cart.some(i => cObj.productIds.includes(i.id))) {
+        return showToast('Este cupom é válido apenas para produtos selecionados.');
+      }
       appliedCoupon = code;
       updateCartUI();
       showToast(`Cupom ${code} aplicado!`);
@@ -1845,7 +1849,16 @@ function getCartTotals() {
     tierDiscount += raw * t.pct;
   });
   const afterTier = Math.max(0, subtotal - tierDiscount);
-  const couponDiscount = afterTier * getCouponRate(appliedCoupon);
+  let couponDiscount = 0;
+  const cObj = getCouponObj(appliedCoupon);
+  if (cObj) {
+    const rate = Math.max(0, Math.min(90, Number(cObj.pct || 0))) / 100;
+    const ids = Array.isArray(cObj.productIds) && cObj.productIds.length ? cObj.productIds : null;
+    if (!ids) couponDiscount = afterTier * rate;
+    else {
+      cart.forEach(i => { if (ids.includes(i.id)) couponDiscount += (i.price * i.qty) * rate; });
+    }
+  }
   const total = Math.max(0, afterTier - couponDiscount);
   return { subtotal, tierDiscount, couponDiscount, total };
 }
@@ -1855,9 +1868,12 @@ function getCouponsList() {
   }
   return STORE.settings.coupons;
 }
+function getCouponObj(code) {
+  if (!code) return null;
+  return getCouponsList().find(x => x.active !== false && String(x.code || '').toUpperCase() === String(code).trim().toUpperCase()) || null;
+}
 function getCouponRate(code) {
-  if (!code) return 0;
-  const c = getCouponsList().find(x => x.active !== false && String(x.code || '').toUpperCase() === String(code).trim().toUpperCase());
+  const c = getCouponObj(code);
   return c ? Math.max(0, Math.min(90, Number(c.pct || 0))) / 100 : 0;
 }
 
@@ -2630,6 +2646,7 @@ function renderAdmViewCore() {
           family: document.getElementById('fFamily').value,
           categories: cats.length ? cats : ['perfumes'],
           img: currentImg,
+          images: [currentImg, ...(() => { try { return JSON.parse(document.getElementById('fExtraImagesJson')?.value || '[]'); } catch(_) { return []; } })()].filter(Boolean).slice(0, 5),
           notes: document.getElementById('fNotes').value.split(',').map(x => x.trim()).filter(Boolean),
           pyramid: {
             top: (document.getElementById('fPyrTop')?.value || '').split(',').map(x => x.trim()).filter(Boolean),
@@ -3430,9 +3447,12 @@ function renderProductDetailPage(id) {
       <div class="container">
         <button type="button" class="spa-back-link" data-route="produtos">← Voltar para Produtos</button>
         <div class="pdp-card">
-          <div class="pdp-img-box">
-            <span class="pdp-orig-badge">Original &amp; Importado</span>
-            <img src="${p.img}" alt="${p.name}" />
+          <div class="pdp-img-col">
+            <div class="pdp-img-box">
+              <span class="pdp-orig-badge">Original &amp; Importado</span>
+              <img src="${p.img}" alt="${p.name}" id="pdpMainImg" />
+            </div>
+            ${(Array.isArray(p.images) && p.images.length > 1) ? `<div class="pdp-thumbs">${p.images.slice(0, 5).map((src, i) => `<button type="button" class="pdp-thumb ${i === 0 ? 'active' : ''}" data-pdp-thumb="${accEsc(src)}"><img src="${src}" alt="Foto ${i + 1}" /></button>`).join('')}</div>` : ''}
           </div>
           <div>
             <div class="pdp-meta-row">
@@ -3491,6 +3511,11 @@ function renderProductDetailPage(id) {
       </div>
     `;
     spa.querySelectorAll('[data-pdp-sz]').forEach(b => b.addEventListener('click', () => { szIdx = Number(b.dataset.pdpSz); draw(); }));
+    spa.querySelectorAll('[data-pdp-thumb]').forEach(b => b.addEventListener('click', () => {
+      const main = document.getElementById('pdpMainImg');
+      if (main) main.src = b.dataset.pdpThumb;
+      spa.querySelectorAll('[data-pdp-thumb]').forEach(x => x.classList.toggle('active', x === b));
+    }));
     document.getElementById('pdpDec').addEventListener('click', () => { if (qty > 1) { qty--; draw(); } });
     document.getElementById('pdpInc').addEventListener('click', () => {
       const av = getProductStock(p);
@@ -4383,7 +4408,7 @@ function renderAdmView() {
   if (admTab === 'dashboard') renderLowStockAlert(container);
   if (admTab === 'settings') renderCouponsManager(container);
   if (admTab === 'team') { enhanceTeamTab(container); enhanceTeamGranular(container); }
-  if (admTab === 'products') { bindSmartOlfactoryForm(container); enhanceFragranticaAdmForm(container); }
+  if (admTab === 'products') { bindSmartOlfactoryForm(container); enhanceFragranticaAdmForm(container); bindMultiPhotosAdm(container); }
   if (canPublish()) injectPublishBar(container);
 }
 
@@ -5931,35 +5956,65 @@ document.addEventListener('DOMContentLoaded', () => {
   }
 });
 
-/* ---------- v40: Gerenciador de Cupons no ADM ---------- */
+/* ---------- v41: Gerenciador de Cupons (Todos ou Produtos Selecionados) ---------- */
 function renderCouponsManager(container) {
   const list = getCouponsList();
   const panel = document.createElement('div');
   panel.className = 'adm-panel';
   panel.innerHTML = `
-    <h3 class="acc-h3">🎟️ Cupons de Desconto <span>(para soltar na Comunidade VIP)</span></h3>
-    <form id="admCouponForm" style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px;">
-      <input class="field-input" id="cpCode" placeholder="Código (ex: VIP10)" style="flex:1;min-width:140px;margin:0;text-transform:uppercase;" required />
-      <input class="field-input" id="cpPct" type="number" min="1" max="90" placeholder="% OFF (ex: 10)" style="width:120px;margin:0;" required />
-      <button type="submit" class="btn-gold-solid" style="height:42px;padding:0 16px;">+ Criar cupom</button>
+    <h3 class="acc-h3">🎟️ Cupons de Desconto <span>(para todos ou produtos específicos)</span></h3>
+    <form id="admCouponForm" style="margin-bottom:14px;">
+      <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px;">
+        <input class="field-input" id="cpCode" placeholder="Código (ex: VIP10)" style="flex:1;min-width:140px;margin:0;text-transform:uppercase;" required />
+        <input class="field-input" id="cpPct" type="number" min="1" max="90" placeholder="% OFF (ex: 10)" style="width:120px;margin:0;" required />
+        <select class="field-select" id="cpScope" style="width:200px;margin:0;">
+          <option value="all">Todos os produtos</option>
+          <option value="selected">Produtos selecionados</option>
+        </select>
+        <button type="submit" class="btn-gold-solid" style="height:42px;padding:0 16px;">+ Criar cupom</button>
+      </div>
+      <div id="cpProdsBox" hidden style="background:#F9FAFB;border:1px solid #E5E7EB;border-radius:12px;padding:10px;max-height:190px;overflow-y:auto;">
+        <div style="font-size:11.5px;font-weight:700;color:#4B5563;margin-bottom:6px;">Selecione os produtos que aceitam este cupom:</div>
+        <div class="perm-tabs-grid">
+          ${STORE.products.map(p => `<label class="perm-tab-chk"><input type="checkbox" name="cpProd" value="${p.id}" /><span>${accEsc(p.name)}</span></label>`).join('')}
+        </div>
+      </div>
     </form>
     <div class="sec-list">
-      ${list.length ? list.map((c, i) => `
+      ${list.length ? list.map((c, i) => {
+        const scopeLbl = (Array.isArray(c.productIds) && c.productIds.length)
+          ? `${c.productIds.length} produto(s) selecionado(s)`
+          : 'Todos os produtos';
+        return `
         <div class="sec-row ${c.active === false ? 'sec-off' : ''}">
-          <strong class="sec-name">🎟️ ${accEsc(c.code)} — ${c.pct}% OFF</strong>
+          <div class="sec-name"><strong>🎟️ ${accEsc(c.code)} — ${c.pct}% OFF</strong><div class="acc-help">${scopeLbl}</div></div>
           <button type="button" class="adm-action-btn ${c.active === false ? '' : 'sec-vis-on'}" data-cp-tog="${i}">${c.active === false ? 'Desativado' : 'Ativo ✓'}</button>
           <button type="button" class="adm-action-btn adm-action-btn--danger" data-cp-del="${i}">Excluir</button>
-        </div>`).join('') : '<div class="acc-empty">Nenhum cupom cadastrado.</div>'}
+        </div>`;
+      }).join('') : '<div class="acc-empty">Nenhum cupom cadastrado.</div>'}
     </div>`;
   container.appendChild(panel);
+
+  const scopeSel = document.getElementById('cpScope');
+  const prodsBox = document.getElementById('cpProdsBox');
+  scopeSel.addEventListener('change', () => { prodsBox.hidden = scopeSel.value !== 'selected'; });
+  prodsBox.querySelectorAll('input[name="cpProd"]').forEach(cb => cb.addEventListener('change', () => {
+    cb.closest('.perm-tab-chk')?.classList.toggle('on', cb.checked);
+  }));
+
   document.getElementById('admCouponForm').addEventListener('submit', (e) => {
     e.preventDefault();
     const code = document.getElementById('cpCode').value.trim().toUpperCase().replace(/[^A-Z0-9_-]/g, '');
     const pct = Math.max(1, Math.min(90, parseInt(document.getElementById('cpPct').value, 10) || 0));
+    const productIds = scopeSel.value === 'selected'
+      ? Array.from(prodsBox.querySelectorAll('input[name="cpProd"]:checked')).map(x => x.value)
+      : [];
     if (!code || !pct) return showToast('Informe código e % de desconto.');
+    if (scopeSel.value === 'selected' && !productIds.length) return showToast('Selecione pelo menos 1 produto para o cupom.');
     const cur = getCouponsList();
     const ex = cur.find(x => x.code === code);
-    if (ex) { ex.pct = pct; ex.active = true; } else cur.unshift({ code, pct, active: true });
+    if (ex) { ex.pct = pct; ex.active = true; ex.productIds = productIds; }
+    else cur.unshift({ code, pct, active: true, productIds });
     saveStore(); showToast(`Cupom ${code} (${pct}% OFF) salvo!`); renderAdmView();
   });
   panel.querySelectorAll('[data-cp-tog]').forEach(b => b.addEventListener('click', () => {
@@ -5971,4 +6026,58 @@ function renderCouponsManager(container) {
     cur.splice(+b.dataset.cpDel, 1);
     saveStore(); renderAdmView(); showToast('Cupom excluído.');
   }));
+}
+
+/* ---------- v41: Galeria de até 5 fotos no ADM ---------- */
+function bindMultiPhotosAdm(container) {
+  const form = container.querySelector('#admProdForm');
+  const uploadRow = form?.querySelector('.adm-upload-row');
+  if (!form || !uploadRow) return;
+  const p = STORE.products.find(x => x.id === editingProductId) || {};
+  let extra = Array.isArray(p.images) ? p.images.slice(1, 5) : [];
+
+  const box = document.createElement('div');
+  box.className = 'adm-gallery-box';
+  const drawSlots = () => {
+    box.innerHTML = `
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:8px;">
+        <label class="field-label" style="margin:0;">Fotos extras (até 5 fotos no total: 1 principal + 4 extras)</label>
+        ${extra.length < 4 ? `<label class="adm-action-btn" style="cursor:pointer;">+ Adicionar fotos (${extra.length + 1}/5)<input type="file" accept="image/*" multiple id="fExtraFiles" hidden /></label>` : '<span style="font-size:11.5px;color:#166534;font-weight:700;">5/5 fotos ✓</span>'}
+      </div>
+      <div class="adm-gallery-slots">
+        ${extra.map((src, i) => `
+          <div class="adm-gal-slot">
+            <img src="${src}" alt="Foto ${i + 2}" />
+            <button type="button" data-gal-rem="${i}" aria-label="Remover foto">&times;</button>
+          </div>`).join('')}
+      </div>
+      <input type="hidden" id="fExtraImagesJson" value="${accEsc(JSON.stringify(extra))}" />`;
+    box.querySelector('#fExtraFiles')?.addEventListener('change', (e) => {
+      const files = Array.from(e.target.files || []).slice(0, 4 - extra.length);
+      files.forEach(file => {
+        const r = new FileReader();
+        r.onload = () => {
+          const img = new Image();
+          img.onload = () => {
+            const max = 900;
+            const scale = Math.min(1, max / Math.max(img.width, img.height));
+            const c = document.createElement('canvas');
+            c.width = Math.round(img.width * scale);
+            c.height = Math.round(img.height * scale);
+            c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+            extra.push(c.toDataURL('image/jpeg', 0.8));
+            drawSlots();
+          };
+          img.src = r.result;
+        };
+        r.readAsDataURL(file);
+      });
+    });
+    box.querySelectorAll('[data-gal-rem]').forEach(b => b.addEventListener('click', () => {
+      extra.splice(+b.dataset.galRem, 1);
+      drawSlots();
+    }));
+  };
+  uploadRow.after(box);
+  drawSlots();
 }

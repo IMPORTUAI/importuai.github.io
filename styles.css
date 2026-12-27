@@ -4480,3 +4480,15 @@ body {
 .ck-coupon-inp { flex: 1; height: 40px !important; margin: 0 !important; text-transform: uppercase; font-weight: 700; font-size: 13px !important; }
 .ck-coupon-btn { height: 40px; padding: 0 14px; border-radius: 10px; background: var(--gold-grad, linear-gradient(135deg,#E5C168,#C89B3C)); color: #0B0B0D; font-weight: 800; font-size: 12.5px; cursor: pointer; white-space: nowrap; }
 .ck-coupon-rem { background: #FEE2E2; color: #991B1B; }
+
+/* ===== v41: Galeria 5 fotos (ADM + PDP) ===== */
+.adm-gallery-box { background: #F9FAFB; border: 1px dashed #D1D5DB; border-radius: 12px; padding: 10px 12px; margin: 10px 0 12px; }
+.adm-gallery-slots { display: flex; gap: 8px; flex-wrap: wrap; }
+.adm-gal-slot { position: relative; width: 64px; height: 64px; border-radius: 10px; overflow: hidden; border: 1px solid #E5E7EB; background: #fff; }
+.adm-gal-slot img { width: 100%; height: 100%; object-fit: cover; }
+.adm-gal-slot button { position: absolute; top: 2px; right: 2px; width: 20px; height: 20px; border-radius: 50%; background: rgba(0,0,0,0.75); color: #fff; font-size: 13px; display: flex; align-items: center; justify-content: center; cursor: pointer; }
+.pdp-img-col { display: flex; flex-direction: column; gap: 10px; }
+.pdp-thumbs { display: flex; gap: 8px; flex-wrap: wrap; }
+.pdp-thumb { width: 58px; height: 58px; border-radius: 10px; overflow: hidden; border: 2px solid transparent; padding: 0; background: #fff; cursor: pointer; }
+.pdp-thumb.active { border-color: var(--gold, #C89B3C); }
+.pdp-thumb img { width: 100%; height: 100%; object-fit: cover; }
