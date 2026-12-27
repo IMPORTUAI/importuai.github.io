@@ -14,7 +14,7 @@ const DEFAULT_SETTINGS = {
   locationShort: 'Ciudad del Este, PY',
   address: 'Ciudad del Este, Paraguai (Somente retirada)',
   hours: 'Seg – Sáb: 05:00 às 15:00 (PY)',
-  announcement: 'Somente retirada em <strong>Ciudad del Este, PY</strong> • Não realizamos envio ao Brasil • Cupom: <strong>UAI10</strong>',
+  announcement: 'Somente retirada em <strong>Ciudad del Este, PY</strong> • Não realizamos envio ao Brasil • Seg – Sáb: <strong>05:00 às 15:00</strong>',
   tagline: 'Perfumes importados, perfumaria árabe e cosméticos originais em Ciudad del Este, Paraguai. Somente retirada na loja.',
   usdRate: 5.65,
   pixKey: '00020126360014br.gov.bcb.pix0114+55819979068325204000053039865802BR5910IMPORT UAI6014CIUDAD DEL ESTE62070503***6304ABCD',
@@ -438,6 +438,9 @@ let STORE = loadStore();
 if (!STORE.settings.hours || STORE.settings.hours.includes('7:30')) {
   STORE.settings.hours = 'Seg – Sáb: 05:00 às 15:00 (PY)';
 }
+if (STORE.settings.announcement && STORE.settings.announcement.includes('UAI10')) {
+  STORE.settings.announcement = 'Somente retirada em <strong>Ciudad del Este, PY</strong> • Não realizamos envio ao Brasil • Seg – Sáb: <strong>05:00 às 15:00</strong>';
+}
 
 const USERS_KEY = 'importuai_users_v1';
 const SESSION_KEY = 'importuai_session_v1';
@@ -481,11 +484,27 @@ function updateAccountBtn() {
   const u = getCurrentUser();
   lbl.textContent = u ? `Olá, ${u.name.split(' ')[0]}` : 'Conta';
 }
+let accountInnerTab = 'orders';
+function reorderPastOrder(orderCode) {
+  const order = ORDERS.find(o => o.code === orderCode);
+  if (!order) return;
+  order.items.forEach(item => {
+    const exists = STORE.products.find(p => p.id === item.id);
+    if (exists) addToCart(item.id, item.size, item.qty, false);
+  });
+  closeModal('accountModal');
+  updateCartUI(true);
+  openCart();
+  showToast(`Itens do pedido ${orderCode} adicionados ao carrinho!`);
+}
+
 function renderAccountModal() {
   const box = document.getElementById('accountModalBody');
   const u = getCurrentUser();
   if (u) {
     const myOrders = ORDERS.filter(o => (o.email && o.email.toLowerCase() === u.email.toLowerCase()) || (o.userId && o.userId === u.email));
+    const totalSpent = myOrders.reduce((acc, o) => acc + Number(o.total || 0), 0);
+    const cashback = totalSpent * 0.03;
     box.innerHTML = `
       <span class="eyebrow eyebrow--pill">Minha Conta</span>
       <h2 class="simple-modal-title">${u.name}</h2>
@@ -496,37 +515,52 @@ function renderAccountModal() {
         </div>
         <button type="button" class="adm-action-btn adm-action-btn--danger" id="btnLogoutCustomer">Sair</button>
       </div>
-      <div class="field-label" style="margin-bottom:8px;">Meus Pedidos (${myOrders.length})</div>
-      <div style="max-height:260px;overflow-y:auto;margin-bottom:14px;">
-        ${myOrders.length ? myOrders.map(o => `
-          <div class="order-history-card">
-            <div class="order-history-top">
-              <span class="order-code-pill">${o.code}</span>
-              <span class="order-status-badge order-status-badge--${statusClass(o.status)}">${o.status}</span>
-            </div>
-            <div style="font-size:11.5px;color:var(--text-muted);margin-bottom:4px;">${o.date} • ${o.payment}</div>
-            <div style="font-size:12px;color:var(--text-secondary);margin-bottom:6px;">${o.items.map(i => `${i.qty}x ${i.name} (${i.size})`).join(', ')}</div>
-            <div style="display:flex;justify-content:space-between;align-items:center;">
-              <strong style="font-size:13.5px;">${fmtBRL(o.total)} <span style="font-weight:500;color:var(--text-muted);font-size:11.5px;">(${fmtUSD(o.total)})</span></strong>
-              <a href="${waUrl(`Olá, Import Uai! Quero consultar meu pedido *${o.code}* (${fmtBRL(o.total)}).`)}" target="_blank" rel="noopener" style="font-size:11.5px;font-weight:800;color:var(--gold-deep);">WhatsApp →</a>
-            </div>
-          </div>
-        `).join('') : '<div style="font-size:13px;color:var(--text-muted);padding:14px;background:var(--bg-page);border-radius:12px;text-align:center;">Você ainda não fez nenhum pedido.</div>'}
+      <div class="auth-tabs">
+        <button type="button" class="auth-tab ${accountInnerTab === 'orders' ? 'active' : ''}" data-acc-sub="orders">Meus pedidos (${myOrders.length})</button>
+        <button type="button" class="auth-tab ${accountInnerTab === 'rewards' ? 'active' : ''}" data-acc-sub="rewards">Minhas recompensas</button>
       </div>
-      <button type="button" class="btn-black-solid" style="width:100%;" id="accountOpenAdmBtn2">🔒 Acessar Painel ADM</button>
+      ${accountInnerTab === 'orders' ? `
+        <div style="max-height:290px;overflow-y:auto;">
+          ${myOrders.length ? myOrders.map(o => `
+            <div class="order-history-card">
+              <div class="order-history-top">
+                <span class="order-code-pill">${o.code}</span>
+                <span class="order-status-badge order-status-badge--${statusClass(o.status)}">${o.status}</span>
+              </div>
+              <div style="font-size:11.5px;color:var(--text-muted);margin-bottom:4px;">${o.date} • ${o.payment}</div>
+              <div style="font-size:12px;color:var(--text-secondary);margin-bottom:8px;">${o.items.map(i => `${i.qty}x ${i.name} (${i.size})`).join(', ')}</div>
+              <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
+                <strong style="font-size:13.5px;">${fmtBRL(o.total)} <span style="font-weight:500;color:var(--text-muted);font-size:11.5px;">(${fmtUSD(o.total)})</span></strong>
+                <div style="display:flex;align-items:center;gap:8px;">
+                  <button type="button" class="reorder-btn" data-reorder="${o.code}">↻ Pedir novamente</button>
+                  <a href="${waUrl(`Olá, ${STORE.settings.storeName}! Quero consultar meu pedido *${o.code}* (${fmtBRL(o.total)}).`)}" target="_blank" rel="noopener" style="font-size:11.5px;font-weight:800;color:var(--gold-deep);">WhatsApp →</a>
+                </div>
+              </div>
+            </div>
+          `).join('') : '<div style="font-size:13px;color:var(--text-muted);padding:18px;background:var(--bg-page);border-radius:12px;text-align:center;">Você ainda não fez nenhum pedido. Suas compras ficarão salvas aqui para repetir quando quiser!</div>'}
+        </div>
+      ` : `
+        <div class="rewards-box">
+          <div style="font-size:11px;font-weight:800;letter-spacing:0.1em;text-transform:uppercase;color:var(--gold-bright);margin-bottom:4px;">Saldo de Cashback (3%)</div>
+          <div style="font-size:32px;font-weight:800;color:#fff;">${fmtBRL(cashback)}</div>
+          <div style="font-size:12px;color:rgba(255,255,255,0.68);margin-top:4px;">Aprox. ${fmtUSD(cashback)} acumulado em ${myOrders.length} pedido${myOrders.length === 1 ? '' : 's'}</div>
+        </div>
+        <p style="font-size:12.5px;color:var(--text-secondary);text-align:center;">Seu saldo de cashback pode ser consultado diretamente na retirada em Ciudad del Este, PY.</p>
+      `}
     `;
+    box.querySelectorAll('[data-acc-sub]').forEach(t => t.addEventListener('click', () => { accountInnerTab = t.dataset.accSub; renderAccountModal(); }));
+    box.querySelectorAll('[data-reorder]').forEach(b => b.addEventListener('click', () => reorderPastOrder(b.dataset.reorder)));
     document.getElementById('btnLogoutCustomer').addEventListener('click', () => {
       CURRENT_USER_EMAIL = null; saveJSON(SESSION_KEY, null); updateAccountBtn(); renderAccountModal();
       showToast('Você saiu da sua conta.');
     });
-    document.getElementById('accountOpenAdmBtn2').addEventListener('click', () => { closeModal('accountModal'); openAdm(); });
     return;
   }
 
   box.innerHTML = `
     <span class="eyebrow eyebrow--pill">Área do Cliente</span>
     <h2 class="simple-modal-title">${authMode === 'login' ? 'Acesse sua conta' : 'Criar conta grátis'}</h2>
-    <p class="simple-modal-sub">${authMode === 'login' ? 'Entre para acompanhar seus pedidos e números de retirada.' : 'Crie sua conta para salvar seus dados e ver seu histórico de compras.'}</p>
+    <p class="simple-modal-sub">${authMode === 'login' ? 'Veja tudo que você comprou antes e peça novamente em 1 clique.' : 'Crie sua conta para salvar seus pedidos e repetir compras facilmente.'}</p>
     <div class="auth-tabs">
       <button type="button" class="auth-tab ${authMode === 'login' ? 'active' : ''}" data-auth-tab="login">Entrar</button>
       <button type="button" class="auth-tab ${authMode === 'signup' ? 'active' : ''}" data-auth-tab="signup">Criar Conta</button>
@@ -537,8 +571,7 @@ function renderAccountModal() {
         <input type="email" id="lEmail" class="field-input" placeholder="voce@email.com" required />
         <label class="field-label" for="lPass">Senha</label>
         <input type="password" id="lPass" class="field-input" placeholder="Sua senha" required />
-        <button type="submit" class="btn-gold-solid" style="width:100%;margin-bottom:10px;">Entrar na Conta</button>
-        <button type="button" class="btn-black-solid" style="width:100%;" id="accountOpenAdmBtn">🔒 Acessar Painel ADM</button>
+        <button type="submit" class="btn-gold-solid" style="width:100%;">Entrar na Conta</button>
       </form>
     ` : `
       <form id="customerSignupForm">
@@ -554,38 +587,26 @@ function renderAccountModal() {
       </form>
     `}
   `;
-  box.querySelectorAll('[data-auth-tab]').forEach(t => t.addEventListener('click', () => {
-    authMode = t.dataset.authTab; renderAccountModal();
-  }));
+  box.querySelectorAll('[data-auth-tab]').forEach(t => t.addEventListener('click', () => { authMode = t.dataset.authTab; renderAccountModal(); }));
   const lf = document.getElementById('customerLoginForm');
   if (lf) lf.addEventListener('submit', (e) => {
     e.preventDefault();
     const em = document.getElementById('lEmail').value.trim().toLowerCase();
     const pw = document.getElementById('lPass').value;
     const found = USERS.find(x => x.email.toLowerCase() === em && x.pass === pw);
-    if (!found) { showToast('E-mail ou senha incorretos. Crie sua conta na aba ao lado!'); return; }
+    if (!found) { showToast('E-mail ou senha incorretos. Clique em Criar Conta!'); return; }
     CURRENT_USER_EMAIL = found.email; saveJSON(SESSION_KEY, CURRENT_USER_EMAIL);
     updateAccountBtn(); renderAccountModal(); showToast(`Bem-vindo(a), ${found.name.split(' ')[0]}!`);
   });
-  const admBtn = document.getElementById('accountOpenAdmBtn');
-  if (admBtn) admBtn.addEventListener('click', () => { closeModal('accountModal'); openAdm(); });
-
   const sf = document.getElementById('customerSignupForm');
   if (sf) sf.addEventListener('submit', (e) => {
     e.preventDefault();
     const em = document.getElementById('sEmail').value.trim().toLowerCase();
-    if (USERS.some(x => x.email.toLowerCase() === em)) {
-      showToast('Este e-mail já está cadastrado. Clique em Entrar.'); authMode = 'login'; renderAccountModal(); return;
-    }
-    const newUser = {
-      name: document.getElementById('sName').value.trim(),
-      phone: document.getElementById('sPhone').value.trim(),
-      email: em,
-      pass: document.getElementById('sPass').value
-    };
+    if (USERS.some(x => x.email.toLowerCase() === em)) { showToast('Este e-mail já está cadastrado. Clique em Entrar.'); authMode = 'login'; renderAccountModal(); return; }
+    const newUser = { name: document.getElementById('sName').value.trim(), phone: document.getElementById('sPhone').value.trim(), email: em, pass: document.getElementById('sPass').value };
     USERS.push(newUser); saveJSON(USERS_KEY, USERS);
     CURRENT_USER_EMAIL = newUser.email; saveJSON(SESSION_KEY, CURRENT_USER_EMAIL);
-    updateAccountBtn(); renderAccountModal(); showToast('Conta criada com sucesso! 🎉');
+    updateAccountBtn(); renderAccountModal(); showToast('Conta criada com sucesso!');
   });
 }
 
@@ -1066,7 +1087,7 @@ function renderCatalog() {
     filterBar.classList.remove('open');
   }
 
-  grid.innerHTML = items.slice(0, 8).map(renderCard).join('');
+  grid.innerHTML = items.slice(0, 12).map(renderCard).join('');
   viewAllBtn.style.display = items.length > 0 ? 'inline-flex' : 'none';
   viewAllBtn.textContent = key === 'promocoes' ? 'Ver todas as promoções →' : `Ver catálogo completo (${STORE.products.length}) →`;
 }
@@ -1125,7 +1146,7 @@ function applyFilterAndScroll(key) {
 /* ============================================
    CART (PARAGUAY PICKUP ONLY)
    ============================================ */
-function addToCart(productId, sizeLabel = null, qty = 1) {
+function addToCart(productId, sizeLabel = null, qty = 1, notify = true) {
   const p = STORE.products.find(x => x.id === productId);
   if (!p) return;
   const sizes = (p.sizes && p.sizes.length) ? p.sizes : [{ label: 'Único', mult: 1 }];
@@ -1138,7 +1159,7 @@ function addToCart(productId, sizeLabel = null, qty = 1) {
   if (existing) existing.qty += qty;
   else cart.push({ key, id: p.id, name: p.name, brand: p.brand, img: p.img, size: chosenSize, price: unitPrice, qty });
   updateCartUI(true);
-  showToast(`${p.brand} — adicionado ao carrinho!`);
+  if (notify) showToast(`${p.brand} — adicionado ao carrinho!`);
 }
 
 function getTierInfo(qty) {
@@ -1160,7 +1181,8 @@ function getCartTotals() {
   const total = Math.max(0, afterTier - couponDiscount);
   return { subtotal, tierDiscount, couponDiscount, total };
 }
-function getCouponRate(code) {
+function getCouponRate(code) { return 0; }
+function _unusedGetCouponRate(code) {
   if (!code) return 0;
   const found = (STORE.settings.coupons || []).find(c => c.code.toUpperCase() === code.toUpperCase());
   return found ? (found.pct / 100) : 0;
@@ -1191,7 +1213,7 @@ function updateCartUI(bump = false) {
       <img src="${item.img}" alt="${item.name}" />
       <div>
         <div class="cart-item-title">${item.name}</div>
-        <div class="cart-item-meta">${item.brand} • ${item.size} <span class="tier-pill-bar">${getTierInfo(item.qty).label}</span></div>
+        <div class="cart-item-meta">${item.brand} • ${item.size} <span class="tier-pill-bar">${getTierInfo(item.qty).label}</span>${item.qty < 5 ? `<button type="button" class="levar5-btn" data-levar5="${item.key}">Levar 5 (-5%)</button>` : ""}</div>
         <div class="cart-item-price">${fmtBRL(item.price * item.qty)}</div>
         <div class="cart-item-qty">
           <button type="button" data-cart-dec="${item.key}">−</button>
@@ -1702,8 +1724,14 @@ document.addEventListener('DOMContentLoaded', () => {
     if (!e.target.closest('.support-popover') && !e.target.closest('.wa-floating') && !e.target.closest('#btnLiveConsult')) {
       document.getElementById('supportPopover').classList.remove('open');
     }
+    const rt = e.target.closest('[data-route]');
+    if (rt) { navigateTo(rt.dataset.route, { reset: rt.dataset.route === 'produtos' }); return; }
+    const br = e.target.closest('[data-brand-filter]');
+    if (br) { navigateTo('produtos', { reset: true, brand: br.dataset.brandFilter }); return; }
+    const l5 = e.target.closest('[data-levar5]');
+    if (l5) { const it = cart.find(i => i.key === l5.dataset.levar5); if (it) { it.qty = 5; updateCartUI(true); if (currentRoute === 'carrinho') renderFullCartPage(); showToast('Quantidade atualizada para 5 un. (Atacado -5%)!'); } return; }
     const sf = e.target.closest('[data-filter], [data-scroll-filter]');
-    if (sf) { applyFilterAndScroll(sf.dataset.filter || sf.dataset.scrollFilter); return; }
+    if (sf) { const fk = sf.dataset.filter || sf.dataset.scrollFilter; if (currentRoute !== 'home') navigateTo('home'); applyFilterAndScroll(fk); return; }
     if (e.target.closest('[data-open-guide]')) { openModal('guideModal'); return; }
     const addBtn = e.target.closest('[data-add-cart]');
     if (addBtn) {
@@ -1713,11 +1741,11 @@ document.addEventListener('DOMContentLoaded', () => {
       return;
     }
     const openBtn = e.target.closest('[data-open-product]');
-    if (openBtn) { openProductModal(openBtn.dataset.openProduct); return; }
+    if (openBtn) { navigateTo('produto', { id: openBtn.dataset.openProduct }); return; }
     const dec = e.target.closest('[data-cart-dec]');
-    if (dec) { const it = cart.find(i => i.key === dec.dataset.cartDec); if (it) { it.qty > 1 ? it.qty-- : (cart = cart.filter(x => x.key !== it.key)); updateCartUI(); } return; }
+    if (dec) { const it = cart.find(i => i.key === dec.dataset.cartDec); if (it) { it.qty > 1 ? it.qty-- : (cart = cart.filter(x => x.key !== it.key)); updateCartUI(); if (currentRoute === 'carrinho') renderFullCartPage(); } return; }
     const inc = e.target.closest('[data-cart-inc]');
-    if (inc) { const it = cart.find(i => i.key === inc.dataset.cartInc); if (it) { it.qty++; updateCartUI(); } return; }
+    if (inc) { const it = cart.find(i => i.key === inc.dataset.cartInc); if (it) { it.qty++; updateCartUI(); if (currentRoute === 'carrinho') renderFullCartPage(); } return; }
     const rem = e.target.closest('[data-cart-rem]');
     if (rem) { cart = cart.filter(x => x.key !== rem.dataset.cartRem); updateCartUI(); return; }
     const closeM = e.target.closest('[data-close-modal]');
@@ -1779,7 +1807,7 @@ document.addEventListener('DOMContentLoaded', () => {
   document.getElementById('btnCloseCart').addEventListener('click', closeCart);
   document.getElementById('cartOverlay').addEventListener('click', (e) => { if (e.target.id === 'cartOverlay') closeCart(); });
 
-  document.getElementById('applyCouponBtn').addEventListener('click', () => {
+  const cpb = document.getElementById('applyCouponBtn'); if (cpb) cpb.addEventListener('click', () => {
     const code = document.getElementById('couponInput').value.trim().toUpperCase();
     const rate = getCouponRate(code);
     if (rate > 0) { appliedCoupon = code; updateCartUI(); showToast(`Cupom ${code} aplicado (${Math.round(rate * 100)}% OFF)!`); }
@@ -1827,8 +1855,10 @@ document.addEventListener('DOMContentLoaded', () => {
   });
 
   // ADM triggers & sidebar
-  document.getElementById('btnOpenAdm').addEventListener('click', openAdm);
-  document.getElementById('footAdmBtn').addEventListener('click', openAdm);
+  const ba = document.getElementById('btnOpenAdm'); if (ba) ba.addEventListener('click', openAdm);
+  const fa = document.getElementById('footAdmBtn'); if (fa) fa.addEventListener('click', openAdm);
+  const fcb = document.getElementById('openFullCartBtn'); if (fcb) fcb.addEventListener('click', () => { closeCart(); navigateTo('carrinho'); });
+  const nh = document.getElementById('navHome'); if (nh) nh.addEventListener('click', (e) => { e.preventDefault(); navigateTo('home'); });
   document.getElementById('admLoginForm').addEventListener('submit', (e) => {
     e.preventDefault();
     const val = document.getElementById('admPassInput').value.trim();
@@ -1872,3 +1902,337 @@ document.addEventListener('DOMContentLoaded', () => {
     showToast('E-mail cadastrado para receber reposições de CDE!');
   });
 });
+
+
+/* ====================================================
+   v11 — SPA PAGES (BYPHARMACON FULL PARITY)
+   Routes: home | produtos | produto | carrinho | politicas
+   ==================================================== */
+let currentRoute = 'home';
+let currentPdpId = null;
+let prodFilters = { promo: false, kits: false, cat: 'all', brand: 'all', sort: 'default', page: 1, q: '' };
+const PER_PAGE = 12;
+
+function setActiveNav(route) {
+  const nh = document.getElementById('navHome');
+  const np = document.getElementById('navProducts');
+  if (nh) nh.classList.toggle('active', route === 'home');
+  if (np) np.classList.toggle('active', route === 'produtos' || route === 'produto');
+}
+
+function navigateTo(route, opts = {}) {
+  currentRoute = route;
+  const homeEl = document.getElementById('homeView');
+  const spaEl = document.getElementById('spaView');
+  if (!homeEl || !spaEl) return;
+
+  if (route === 'home') {
+    homeEl.style.display = '';
+    spaEl.style.display = 'none';
+    setActiveNav('home');
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+    return;
+  }
+
+  homeEl.style.display = 'none';
+  spaEl.style.display = 'block';
+  setActiveNav(route);
+  if (route === 'produtos') {
+    if (opts.reset) prodFilters = { promo: false, kits: false, cat: 'all', brand: 'all', sort: 'default', page: 1, q: '' };
+    if (opts.promo !== undefined) prodFilters.promo = opts.promo;
+    if (opts.kits !== undefined) prodFilters.kits = opts.kits;
+    if (opts.cat !== undefined) prodFilters.cat = opts.cat;
+    if (opts.brand !== undefined) prodFilters.brand = opts.brand;
+    if (opts.q !== undefined) prodFilters.q = opts.q;
+    if (opts.page !== undefined) prodFilters.page = opts.page;
+    renderProductsPage();
+  } else if (route === 'produto') {
+    currentPdpId = opts.id;
+    renderProductDetailPage(opts.id);
+  } else if (route === 'carrinho') {
+    renderFullCartPage();
+  } else if (route === 'politicas') {
+    renderPoliciesPage();
+  }
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
+function getFilteredProductsList() {
+  let list = [...STORE.products];
+  if (prodFilters.promo) list = list.filter(p => (p.categories || []).includes('promocoes') || getDiscountPct(p) > 0);
+  if (prodFilters.kits) list = list.filter(p => (p.categories || []).includes('kits'));
+  if (prodFilters.cat && prodFilters.cat !== 'all') list = list.filter(p => (p.categories || []).includes(prodFilters.cat));
+  if (prodFilters.brand && prodFilters.brand !== 'all') list = list.filter(p => p.brand.toLowerCase() === prodFilters.brand.toLowerCase());
+  if (prodFilters.q) {
+    const q = prodFilters.q.toLowerCase();
+    list = list.filter(p => p.name.toLowerCase().includes(q) || p.brand.toLowerCase().includes(q));
+  }
+  if (prodFilters.sort === 'price-asc') list.sort((a, b) => a.pixPrice - b.pixPrice);
+  else if (prodFilters.sort === 'price-desc') list.sort((a, b) => b.pixPrice - a.pixPrice);
+  else if (prodFilters.sort === 'name') list.sort((a, b) => a.name.localeCompare(b.name));
+  else if (prodFilters.sort === 'newest') list.sort((a, b) => (b.categories.includes('novidades') ? 1 : 0) - (a.categories.includes('novidades') ? 1 : 0));
+  return list;
+}
+
+function renderProductsPage() {
+  const spa = document.getElementById('spaView');
+  const all = STORE.products;
+  const promoCnt = all.filter(p => p.categories.includes('promocoes') || getDiscountPct(p) > 0).length;
+  const kitCnt = all.filter(p => p.categories.includes('kits')).length;
+  const catOptions = [
+    ['all', 'Todas'], ['marca-propria', 'Marca Própria'], ['perfumes', 'Perfumes'], ['arabes', 'Perfumes Árabes'],
+    ['masculinos', 'Masculinos'], ['nicho', 'Unissex & Nicho'], ['skincare', 'Skincare'], ['maquiagem', 'Maquiagem'],
+    ['cabelos', 'Cabelos'], ['novidades', 'Novidades']
+  ];
+  const brands = Array.from(new Set(all.map(p => p.brand))).sort();
+  const filtered = getFilteredProductsList();
+  const totalPages = Math.max(1, Math.ceil(filtered.length / PER_PAGE));
+  if (prodFilters.page > totalPages) prodFilters.page = 1;
+  const startIdx = (prodFilters.page - 1) * PER_PAGE;
+  const pageItems = filtered.slice(startIdx, startIdx + PER_PAGE);
+
+  const chips = [];
+  if (prodFilters.promo) chips.push(`<button type="button" class="filter-chip" data-clear-chip="promo">Promoções ×</button>`);
+  if (prodFilters.kits) chips.push(`<button type="button" class="filter-chip" data-clear-chip="kits">Kits & Combos ×</button>`);
+  if (prodFilters.cat !== 'all') chips.push(`<button type="button" class="filter-chip" data-clear-chip="cat">${prodFilters.cat} ×</button>`);
+  if (prodFilters.brand !== 'all') chips.push(`<button type="button" class="filter-chip" data-clear-chip="brand">${prodFilters.brand} ×</button>`);
+
+  spa.innerHTML = `
+    <div class="container">
+      <button type="button" class="spa-back-link" data-route="home">← Voltar para Início</button>
+      <h1 class="spa-page-title">Produtos</h1>
+      <p class="spa-page-sub">Explore nossa linha completa de perfumes importados, árabes, skincare e Marca Própria.</p>
+
+      <div class="catalog-page-layout">
+        <aside class="filters-card" id="filtersSidebar">
+          <div class="filters-title">
+            <span>Filtros</span>
+            <button type="button" class="filter-clear-link" id="clearAllFiltersBtn">Limpar</button>
+          </div>
+          <button type="button" class="filter-toggle-btn ${prodFilters.promo ? 'active' : ''}" id="fltPromoBtn">
+            <span>Apenas Promoções</span><span>${promoCnt}</span>
+          </button>
+          <button type="button" class="filter-toggle-btn ${prodFilters.kits ? 'active' : ''}" id="fltKitsBtn">
+            <span>Apenas Kits & Combos</span><span>${kitCnt}</span>
+          </button>
+          <div class="filter-section-label">Categorias</div>
+          <div class="filter-cat-list">
+            ${catOptions.map(([k, lbl]) => {
+              const cnt = k === 'all' ? all.length : all.filter(p => p.categories.includes(k)).length;
+              return `<button type="button" class="filter-cat-btn ${prodFilters.cat === k ? 'active' : ''}" data-flt-cat="${k}"><span>${lbl}</span><span>${cnt}</span></button>`;
+            }).join('')}
+          </div>
+          <div class="filter-section-label">Marcas</div>
+          <div class="filter-brands-wrap">
+            <button type="button" class="filter-brand-pill ${prodFilters.brand === 'all' ? 'active' : ''}" data-flt-brand="all">Todas</button>
+            ${brands.map(b => `<button type="button" class="filter-brand-pill ${prodFilters.brand.toLowerCase() === b.toLowerCase() ? 'active' : ''}" data-flt-brand="${b}">${b}</button>`).join('')}
+          </div>
+        </aside>
+
+        <div>
+          <div class="catalog-toolbar">
+            <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
+              <button type="button" class="mobile-filters-btn" id="toggleMobileFilters">☰ Filtros</button>
+              <span class="catalog-range">${filtered.length ? `${startIdx + 1} – ${Math.min(startIdx + PER_PAGE, filtered.length)} de ${filtered.length} produtos` : '0 produtos encontrados'}</span>
+            </div>
+            <select class="catalog-sort" id="catalogSortSelect" aria-label="Ordenar produtos">
+              <option value="default" ${prodFilters.sort === 'default' ? 'selected' : ''}>Relevância</option>
+              <option value="newest" ${prodFilters.sort === 'newest' ? 'selected' : ''}>Novidades / Mais Recentes</option>
+              <option value="price-asc" ${prodFilters.sort === 'price-asc' ? 'selected' : ''}>Menor Preço</option>
+              <option value="price-desc" ${prodFilters.sort === 'price-desc' ? 'selected' : ''}>Maior Preço</option>
+              <option value="name" ${prodFilters.sort === 'name' ? 'selected' : ''}>Nome (A-Z)</option>
+            </select>
+          </div>
+          ${chips.length ? `<div class="chips-row">${chips.join('')}</div>` : ''}
+          ${pageItems.length ? `<div class="product-grid" style="grid-template-columns:repeat(3,minmax(0,1fr));">${pageItems.map(renderCard).join('')}</div>` : `<div class="cart-page-card" style="text-align:center;padding:40px;"><strong>Nenhum produto encontrado.</strong><p style="font-size:13px;color:#6B7280;margin:6px 0 14px;">Tente limpar os filtros para ver todo o catálogo.</p><button type="button" class="btn-black-solid" id="emptyResetFilters">Ver todos</button></div>`}
+          ${totalPages > 1 ? `
+            <div class="pagination-bar">
+              <button type="button" class="page-btn" data-pg="${prodFilters.page - 1}" ${prodFilters.page <= 1 ? 'disabled' : ''}>Anterior</button>
+              ${Array.from({ length: totalPages }, (_, i) => i + 1).map(n => `<button type="button" class="page-btn ${n === prodFilters.page ? 'active' : ''}" data-pg="${n}">${n}</button>`).join('')}
+              <button type="button" class="page-btn" data-pg="${prodFilters.page + 1}" ${prodFilters.page >= totalPages ? 'disabled' : ''}>Próxima</button>
+            </div>
+          ` : ''}
+        </div>
+      </div>
+    </div>
+  `;
+
+  document.getElementById('clearAllFiltersBtn').addEventListener('click', () => navigateTo('produtos', { reset: true }));
+  const er = document.getElementById('emptyResetFilters'); if (er) er.addEventListener('click', () => navigateTo('produtos', { reset: true }));
+  document.getElementById('fltPromoBtn').addEventListener('click', () => { prodFilters.promo = !prodFilters.promo; prodFilters.page = 1; renderProductsPage(); });
+  document.getElementById('fltKitsBtn').addEventListener('click', () => { prodFilters.kits = !prodFilters.kits; prodFilters.page = 1; renderProductsPage(); });
+  document.getElementById('catalogSortSelect').addEventListener('change', (e) => { prodFilters.sort = e.target.value; prodFilters.page = 1; renderProductsPage(); });
+  document.getElementById('toggleMobileFilters').addEventListener('click', () => document.getElementById('filtersSidebar').classList.toggle('open'));
+  spa.querySelectorAll('[data-flt-cat]').forEach(b => b.addEventListener('click', () => { prodFilters.cat = b.dataset.fltCat; prodFilters.page = 1; renderProductsPage(); }));
+  spa.querySelectorAll('[data-flt-brand]').forEach(b => b.addEventListener('click', () => { prodFilters.brand = b.dataset.fltBrand; prodFilters.page = 1; renderProductsPage(); }));
+  spa.querySelectorAll('[data-pg]').forEach(b => b.addEventListener('click', () => { const pg = Number(b.dataset.pg); if (pg >= 1 && pg <= totalPages) { prodFilters.page = pg; renderProductsPage(); window.scrollTo({ top: 0, behavior: 'smooth' }); } }));
+  spa.querySelectorAll('[data-clear-chip]').forEach(b => b.addEventListener('click', () => {
+    const k = b.dataset.clearChip;
+    if (k === 'promo') prodFilters.promo = false;
+    if (k === 'kits') prodFilters.kits = false;
+    if (k === 'cat') prodFilters.cat = 'all';
+    if (k === 'brand') prodFilters.brand = 'all';
+    prodFilters.page = 1; renderProductsPage();
+  }));
+}
+
+function renderProductDetailPage(id) {
+  const p = STORE.products.find(x => x.id === id);
+  if (!p) return navigateTo('produtos', { reset: true });
+  const sizes = (p.sizes && p.sizes.length) ? p.sizes : [{ label: 'Único', mult: 1 }];
+  let szIdx = Math.max(0, sizes.findIndex(s => s.mult === 1));
+  let qty = 1;
+  const related = STORE.products.filter(x => x.id !== p.id).slice(0, 8);
+  const spa = document.getElementById('spaView');
+
+  const draw = () => {
+    const sz = sizes[szIdx];
+    const base = p.pixPrice * sz.mult;
+    const t5 = base * 0.95;
+    const t20 = base * 0.90;
+    const activeTier = getTierInfo(qty);
+    const unitFinal = base * (1 - activeTier.pct);
+    const totalVal = unitFinal * qty;
+    const savings = (base - unitFinal) * qty;
+    const nudge = qty < 5
+      ? `Adicione mais <strong>${5 - qty} un.</strong> para garantir preço de <strong>Atacado (${fmtBRL(t5)} /un)</strong>!`
+      : qty < 20
+        ? `Adicione mais <strong>${20 - qty} un.</strong> para garantir preço de <strong>Atacado+ (${fmtBRL(t20)} /un)</strong>!`
+        : `Você desbloqueou o melhor preço: <strong>Atacado+ (-10% automático)</strong>!`;
+
+    spa.innerHTML = `
+      <div class="container">
+        <button type="button" class="spa-back-link" data-route="produtos">← Voltar para Produtos</button>
+        <div class="pdp-card">
+          <div class="pdp-img-box">
+            <span class="pdp-orig-badge">Original &amp; Importado</span>
+            <img src="${p.img}" alt="${p.name}" />
+          </div>
+          <div>
+            <div class="pdp-meta-row">
+              <span class="pdm-brand" style="margin:0;">${p.brand}</span>
+              <span class="pdp-stock-pill">● Em estoque</span>
+              <span style="font-size:12px;color:#6B7280;font-weight:700;">★ ${(p.rating || 4.9).toFixed(1)}</span>
+            </div>
+            <h1 class="pdm-title" style="font-size:26px;">${p.name}</h1>
+            <p class="pdm-desc">${p.description || ''}</p>
+            ${sizes.length > 1 ? `<div class="pdm-notes-label">Volume / Versão</div><div class="pdm-sizes">${sizes.map((s, i) => `<button type="button" class="size-btn ${i === szIdx ? 'active' : ''}" data-pdp-sz="${i}">${s.label}</button>`).join('')}</div>` : ''}
+            <div class="pdm-notes-label">Tabela de preços</div>
+            <div class="pdp-tier-grid">
+              <div class="pdp-tier-card ${qty < 5 ? 'active' : ''}">
+                <div class="pdp-tier-name">Varejo</div><div class="pdp-tier-range">1 a 4 un.</div>
+                <div class="pdp-tier-brl">${fmtBRL(base)}</div><div class="pdp-tier-usd">${fmtUSD(base)}</div>
+              </div>
+              <div class="pdp-tier-card ${qty >= 5 && qty < 20 ? 'active' : ''}">
+                <div class="pdp-tier-name">Atacado (-5%)</div><div class="pdp-tier-range">5 a 19 un.</div>
+                <div class="pdp-tier-brl">${fmtBRL(t5)}</div><div class="pdp-tier-usd">${fmtUSD(t5)}</div>
+              </div>
+              <div class="pdp-tier-card ${qty >= 20 ? 'active' : ''}">
+                <div class="pdp-tier-name">Atacado+ (-10%)</div><div class="pdp-tier-range">20+ un.</div>
+                <div class="pdp-tier-brl">${fmtBRL(t20)}</div><div class="pdp-tier-usd">${fmtUSD(t20)}</div>
+              </div>
+            </div>
+            <div class="pdp-nudge">${nudge}</div>
+            <div class="pdp-total-line">
+              <div><div style="font-size:11px;font-weight:700;color:#6B7280;text-transform:uppercase;">Total (${qty} un. • ${activeTier.label})</div>${savings > 0 ? `<div style="font-size:11.5px;font-weight:800;color:#166534;">Você economiza ${fmtBRL(savings)} vs varejo</div>` : ''}</div>
+              <div style="text-align:right;"><div style="font-size:23px;font-weight:800;">${fmtBRL(totalVal)}</div><div style="font-size:12px;color:#6B7280;font-weight:600;">${fmtUSD(totalVal)}</div></div>
+            </div>
+            <div class="pdm-qty-row" style="margin-bottom:10px;flex-wrap:wrap;">
+              <div class="qty-control"><button type="button" class="qty-btn" id="pdpDec">−</button><span class="qty-val">${qty}</span><button type="button" class="qty-btn" id="pdpInc">+</button></div>
+              <button type="button" class="btn-black-solid" style="flex:1;height:44px;" id="pdpAddOnly">Adicionar ao Carrinho</button>
+              <button type="button" class="btn-gold-solid" style="flex:1;height:44px;" id="pdpBuyNow">Comprar Agora</button>
+            </div>
+            <a href="${waUrl(`Olha esse produto na ${STORE.settings.storeName}: *${p.name}* (${fmtBRL(base)} / ${fmtUSD(base)}) — https://importuai.github.io/`)}" target="_blank" rel="noopener" style="font-size:12.5px;font-weight:700;color:var(--gold-deep);display:inline-flex;align-items:center;gap:6px;">Compartilhar no WhatsApp →</a>
+            <div class="pdp-info-grid">
+              <div class="pdp-info-box"><strong>Retirada em Ciudad del Este</strong>${STORE.settings.hours}</div>
+              <div class="pdp-info-box"><strong>PIX em reais ou USDT</strong>Rede TRC-20 com aprovação rápida</div>
+              <button type="button" class="pdp-info-box" style="text-align:left;" data-route="politicas"><strong>Original e lacrado</strong>Ver políticas da loja →</button>
+              <div class="pdp-info-box"><strong>Não enviamos ao Brasil</strong>Operamos exclusivamente no Paraguay</div>
+            </div>
+          </div>
+        </div>
+        <div class="section-header"><div><span class="eyebrow">Sugestões</span><h2 class="section-title">Você também pode gostar</h2></div></div>
+        <div class="product-grid">${related.map(renderCard).join('')}</div>
+      </div>
+    `;
+    spa.querySelectorAll('[data-pdp-sz]').forEach(b => b.addEventListener('click', () => { szIdx = Number(b.dataset.pdpSz); draw(); }));
+    document.getElementById('pdpDec').addEventListener('click', () => { if (qty > 1) { qty--; draw(); } });
+    document.getElementById('pdpInc').addEventListener('click', () => { qty++; draw(); });
+    document.getElementById('pdpAddOnly').addEventListener('click', () => addToCart(p.id, sz.label, qty));
+    document.getElementById('pdpBuyNow').addEventListener('click', () => { addToCart(p.id, sz.label, qty, false); openCheckoutModal(); });
+  };
+  draw();
+}
+
+function renderFullCartPage() {
+  const spa = document.getElementById('spaView');
+  if (!cart.length) {
+    spa.innerHTML = `<div class="container"><div class="cart-page-card" style="text-align:center;padding:64px 20px;">
+      <h1 style="font-size:26px;font-weight:800;margin-bottom:8px;">Seu carrinho está vazio</h1>
+      <p style="font-size:14px;color:#6B7280;margin-bottom:20px;">Navegue pelo catálogo e adicione seus perfumes e cosméticos.</p>
+      <button type="button" class="btn-gold-solid" style="padding:0 26px;" data-route="produtos">Ver Produtos →</button>
+    </div></div>`;
+    return;
+  }
+  const { subtotal, tierDiscount, total } = getCartTotals();
+  const upsell = STORE.products.filter(p => !cart.some(i => i.id === p.id)).slice(0, 4);
+
+  spa.innerHTML = `
+    <div class="container">
+      <button type="button" class="spa-back-link" data-route="produtos">← Continuar comprando</button>
+      <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:18px;">
+        <div><h1 class="spa-page-title">Meu Carrinho</h1><p class="spa-page-sub" style="margin:0;">Revise os itens antes de finalizar.</p></div>
+        <button type="button" class="clear-cart-red" id="clearFullCartBtn">Limpar</button>
+      </div>
+      <div class="cart-page-layout">
+        <div>
+          <div class="cart-page-card" style="margin-bottom:24px;">
+            ${cart.map(item => `
+              <div class="cart-item" style="margin-bottom:12px;">
+                <img src="${item.img}" alt="${item.name}" />
+                <div>
+                  <div class="cart-item-title">${item.name}</div>
+                  <div class="cart-item-meta">${item.brand} • ${item.size} <span class="tier-pill-bar">${getTierInfo(item.qty).label}</span>${item.qty < 5 ? `<button type="button" class="levar5-btn" data-levar5="${item.key}">Levar 5 (-5%)</button>` : ''}</div>
+                  <div class="cart-item-price">${fmtBRL(item.price * item.qty)} <span style="font-size:11.5px;color:#6B7280;font-weight:600;">(${fmtUSD(item.price * item.qty)})</span></div>
+                  <div class="cart-item-qty">
+                    <button type="button" data-cart-dec="${item.key}">−</button><span>${item.qty}</span><button type="button" data-cart-inc="${item.key}">+</button>
+                  </div>
+                </div>
+                <button type="button" class="cart-remove" data-cart-rem="${item.key}">✕</button>
+              </div>
+            `).join('')}
+          </div>
+          <h2 style="font-size:20px;font-weight:800;color:#fff;margin-bottom:14px;">Aproveite e leve junto</h2>
+          <div class="product-grid">${upsell.map(renderCard).join('')}</div>
+        </div>
+        <div class="cart-summary-card">
+          <h2 style="font-size:18px;font-weight:800;margin-bottom:14px;">Resumo</h2>
+          <div class="cart-summary-line"><span>Subtotal (${cart.reduce((a,i)=>a+i.qty,0)} itens)</span><span>${fmtBRL(subtotal)}</span></div>
+          ${tierDiscount > 0 ? `<div class="cart-summary-line" style="color:var(--gold-deep);font-weight:700;"><span>Desconto Atacado</span><span>-${fmtBRL(tierDiscount)}</span></div>` : ''}
+          <div class="cart-summary-line"><span>Retirada CDE</span><span style="font-weight:700;">Grátis</span></div>
+          <div class="cart-summary-total"><span>TOTAL</span><span>${fmtBRL(total)}</span></div>
+          <div class="cart-summary-line" style="margin-top:-8px;margin-bottom:14px;"><span>Em Dólares</span><span>${fmtUSD(total)}</span></div>
+          <button type="button" class="btn-gold-solid" style="width:100%;" id="fullCartCheckoutBtn">Finalizar Pedido →</button>
+        </div>
+      </div>
+    </div>
+  `;
+  document.getElementById('clearFullCartBtn').addEventListener('click', () => { cart = []; updateCartUI(); renderFullCartPage(); showToast('Carrinho esvaziado.'); });
+  document.getElementById('fullCartCheckoutBtn').addEventListener('click', openCheckoutModal);
+}
+
+function renderPoliciesPage() {
+  document.getElementById('spaView').innerHTML = `
+    <div class="container">
+      <button type="button" class="spa-back-link" data-route="home">← Voltar para Início</button>
+      <h1 class="spa-page-title">Políticas da Loja</h1>
+      <p class="spa-page-sub">Leia com atenção antes de finalizar sua compra.</p>
+      <div class="policy-grid">
+        <div class="policy-card"><span class="policy-num">01</span><h3>Trocas e devoluções</h3><p>Não fazemos trocas ou devoluções após a retirada. Confira todos os produtos e lacres no balcão antes de finalizar seu atendimento.</p></div>
+        <div class="policy-card"><span class="policy-num">02</span><h3>Retirada</h3><p>Operamos exclusivamente em <strong>Ciudad del Este, Paraguai</strong> (não fazemos envios para o Brasil). Retirada de <strong>${STORE.settings.hours}</strong> apresentando o print do número do pedido.</p></div>
+        <div class="policy-card"><span class="policy-num">03</span><h3>Imagens</h3><p>As fotos exibidas no catálogo são meramente ilustrativas. Embalagens podem variar conforme o lote oficial do fabricante.</p></div>
+        <div class="policy-card"><span class="policy-num">04</span><h3>Estoque</h3><p>Todos os produtos estão sujeitos à disponibilidade e confirmação de estoque no momento da conferência do comprovante.</p></div>
+      </div>
+    </div>
+  `;
+}
