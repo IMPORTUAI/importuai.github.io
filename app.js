@@ -6045,56 +6045,85 @@ function renderCouponsManager(container) {
   }));
 }
 
-/* ---------- v41: Galeria de até 5 fotos no ADM ---------- */
+/* ---------- v44: Galeria visual de 5 slots abertos no ADM ---------- */
 function bindMultiPhotosAdm(container) {
   const form = container.querySelector('#admProdForm');
   const uploadRow = form?.querySelector('.adm-upload-row');
   if (!form || !uploadRow) return;
   const p = STORE.products.find(x => x.id === editingProductId) || {};
-  let extra = Array.isArray(p.images) ? p.images.slice(1, 5) : [];
+  const slots = [null, null, null, null]; // Fotos 2, 3, 4, 5 (Foto 1 = capa acima)
+  if (Array.isArray(p.images)) {
+    p.images.slice(1, 5).forEach((src, i) => { if (src) slots[i] = src; });
+  }
+
+  const compressImg = (file, cb) => {
+    const r = new FileReader();
+    r.onload = () => {
+      const img = new Image();
+      img.onload = () => {
+        const max = 900;
+        const scale = Math.min(1, max / Math.max(img.width, img.height));
+        const c = document.createElement('canvas');
+        c.width = Math.round(img.width * scale);
+        c.height = Math.round(img.height * scale);
+        c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+        cb(c.toDataURL('image/jpeg', 0.8));
+      };
+      img.src = r.result;
+    };
+    r.readAsDataURL(file);
+  };
 
   const box = document.createElement('div');
   box.className = 'adm-gallery-box';
+
   const drawSlots = () => {
+    const filled = slots.filter(Boolean).length;
     box.innerHTML = `
-      <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:8px;">
-        <label class="field-label" style="margin:0;">Fotos extras (até 5 fotos no total: 1 principal + 4 extras)</label>
-        ${extra.length < 4 ? `<label class="adm-action-btn" style="cursor:pointer;">+ Adicionar fotos (${extra.length + 1}/5)<input type="file" accept="image/*" multiple id="fExtraFiles" hidden /></label>` : '<span style="font-size:11.5px;color:#166534;font-weight:700;">5/5 fotos ✓</span>'}
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:10px;">
+        <label class="field-label" style="margin:0;">Galeria do Produto — 5 fotos (Foto 1 acima + 4 fotos abaixo • ${filled + 1}/5)</label>
+        <label class="btn-gold-solid" style="height:32px;padding:0 12px;font-size:11.5px;cursor:pointer;display:inline-flex;align-items:center;">+ Enviar várias fotos<input type="file" accept="image/*" multiple id="fMultiBatch" hidden /></label>
       </div>
-      <div class="adm-gallery-slots">
-        ${extra.map((src, i) => `
-          <div class="adm-gal-slot">
-            <img src="${src}" alt="Foto ${i + 2}" />
-            <button type="button" data-gal-rem="${i}" aria-label="Remover foto">&times;</button>
-          </div>`).join('')}
+      <div class="adm-5slots-grid">
+        ${slots.map((src, i) => src
+          ? `<div class="adm-slot-card adm-slot-filled">
+               <img src="${src}" alt="Foto ${i + 2}" />
+               <span class="adm-slot-num">Foto ${i + 2}</span>
+               <button type="button" class="adm-slot-del" data-slot-del="${i}" aria-label="Remover">&times;</button>
+             </div>`
+          : `<label class="adm-slot-card adm-slot-empty">
+               <span class="adm-slot-plus">+</span>
+               <span class="adm-slot-lbl">Foto ${i + 2}</span>
+               <input type="file" accept="image/*" data-slot-file="${i}" hidden />
+             </label>`
+        ).join('')}
       </div>
-      <input type="hidden" id="fExtraImagesJson" value="${accEsc(JSON.stringify(extra))}" />`;
-    box.querySelector('#fExtraFiles')?.addEventListener('change', (e) => {
-      const files = Array.from(e.target.files || []).slice(0, 4 - extra.length);
-      files.forEach(file => {
-        const r = new FileReader();
-        r.onload = () => {
-          const img = new Image();
-          img.onload = () => {
-            const max = 900;
-            const scale = Math.min(1, max / Math.max(img.width, img.height));
-            const c = document.createElement('canvas');
-            c.width = Math.round(img.width * scale);
-            c.height = Math.round(img.height * scale);
-            c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
-            extra.push(c.toDataURL('image/jpeg', 0.8));
-            drawSlots();
-          };
-          img.src = r.result;
-        };
-        r.readAsDataURL(file);
-      });
+      <input type="hidden" id="fExtraImagesJson" value="${accEsc(JSON.stringify(slots.filter(Boolean)))}" />`;
+
+    box.querySelector('#fMultiBatch')?.addEventListener('change', (e) => {
+      const files = Array.from(e.target.files || []);
+      let fi = 0;
+      for (let i = 0; i < slots.length && fi < files.length; i++) {
+        if (!slots[i]) {
+          const idxSlot = i;
+          compressImg(files[fi++], (url) => { slots[idxSlot] = url; drawSlots(); });
+        }
+      }
     });
-    box.querySelectorAll('[data-gal-rem]').forEach(b => b.addEventListener('click', () => {
-      extra.splice(+b.dataset.galRem, 1);
+
+    box.querySelectorAll('[data-slot-file]').forEach(inp => inp.addEventListener('change', () => {
+      const file = inp.files?.[0];
+      if (!file) return;
+      const idxSlot = Number(inp.dataset.slotFile);
+      compressImg(file, (url) => { slots[idxSlot] = url; drawSlots(); });
+    }));
+
+    box.querySelectorAll('[data-slot-del]').forEach(b => b.addEventListener('click', () => {
+      slots[Number(b.dataset.slotDel)] = null;
       drawSlots();
     }));
   };
+
   uploadRow.after(box);
   drawSlots();
 }

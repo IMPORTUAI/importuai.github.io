@@ -4492,3 +4492,16 @@ body {
 .pdp-thumb { width: 58px; height: 58px; border-radius: 10px; overflow: hidden; border: 2px solid transparent; padding: 0; background: #fff; cursor: pointer; }
 .pdp-thumb.active { border-color: var(--gold, #C89B3C); }
 .pdp-thumb img { width: 100%; height: 100%; object-fit: cover; }
+
+/* ===== v44: 5 slots abertos de foto no ADM ===== */
+.adm-5slots-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; }
+.adm-slot-card { position: relative; aspect-ratio: 1 / 1; border-radius: 12px; overflow: hidden; display: flex; flex-direction: column; align-items: center; justify-content: center; }
+.adm-slot-empty { border: 2px dashed rgba(200,155,60,0.65); background: #fff; color: #7a5512; cursor: pointer; transition: background 0.15s; }
+.adm-slot-empty:hover { background: rgba(200,155,60,0.1); }
+.adm-slot-plus { font-size: 24px; font-weight: 800; line-height: 1; }
+.adm-slot-lbl { font-size: 11px; font-weight: 800; margin-top: 4px; }
+.adm-slot-filled { border: 1px solid #E5E7EB; background: #fff; }
+.adm-slot-filled img { width: 100%; height: 100%; object-fit: cover; }
+.adm-slot-num { position: absolute; bottom: 4px; left: 4px; background: rgba(0,0,0,0.72); color: #fff; font-size: 10px; font-weight: 700; padding: 2px 6px; border-radius: 6px; }
+.adm-slot-del { position: absolute; top: 4px; right: 4px; width: 22px; height: 22px; border-radius: 50%; background: #DC2626; color: #fff; font-size: 14px; display: flex; align-items: center; justify-content: center; cursor: pointer; }
+@media (max-width: 560px) { .adm-5slots-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
