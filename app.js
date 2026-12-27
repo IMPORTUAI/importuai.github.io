@@ -13,7 +13,7 @@ const DEFAULT_SETTINGS = {
   instagramHandle: '@import.uai.paraguay',
   locationShort: 'Ciudad del Este, PY',
   address: 'Ciudad del Este, Paraguai (Somente retirada)',
-  hours: 'Seg – Sáb: 7:30 às 16:00 (PY)',
+  hours: 'Seg – Sáb: 05:00 às 15:00 (PY)',
   announcement: 'Somente retirada em <strong>Ciudad del Este, PY</strong> • Não realizamos envio ao Brasil • Cupom: <strong>UAI10</strong>',
   tagline: 'Perfumes importados, perfumaria árabe e cosméticos originais em Ciudad del Este, Paraguai. Somente retirada na loja.',
   usdRate: 5.65,
@@ -433,6 +433,287 @@ function saveStore() {
 }
 
 let STORE = loadStore();
+if (!STORE.settings.hours || STORE.settings.hours.includes('7:30')) {
+  STORE.settings.hours = 'Seg – Sáb: 05:00 às 15:00 (PY)';
+}
+
+const USERS_KEY = 'importuai_users_v1';
+const SESSION_KEY = 'importuai_session_v1';
+const ORDERS_KEY = 'importuai_orders_v1';
+const CAM_LIVE_URL = 'https://megaeletronicosponte.netlify.app/?autoplay=1&muted=1';
+
+function loadJSON(key, fallback) {
+  try { const r = localStorage.getItem(key); return r ? JSON.parse(r) : fallback; } catch { return fallback; }
+}
+function saveJSON(key, val) {
+  try { localStorage.setItem(key, JSON.stringify(val)); } catch {}
+}
+
+let USERS = loadJSON(USERS_KEY, []);
+let CURRENT_USER_EMAIL = loadJSON(SESSION_KEY, null);
+let ORDERS = loadJSON(ORDERS_KEY, []);
+let authMode = 'login';
+let camClockTimer = null;
+
+function getCurrentUser() {
+  return CURRENT_USER_EMAIL ? USERS.find(u => u.email.toLowerCase() === CURRENT_USER_EMAIL.toLowerCase()) || null : null;
+}
+function generateOrderCode() {
+  const yr = new Date().getFullYear();
+  let code;
+  do {
+    code = `#IU-${yr}-${String(Math.floor(1000 + Math.random() * 9000))}`;
+  } while (ORDERS.some(o => o.code === code));
+  return code;
+}
+function statusClass(st) {
+  if (st === 'Em separação') return 'separacao';
+  if (st === 'Pronto p/ retirada') return 'pronto';
+  if (st === 'Retirado') return 'retirado';
+  if (st === 'Cancelado') return 'cancelado';
+  return 'aguardando';
+}
+function updateAccountBtn() {
+  const lbl = document.getElementById('accountBtnLabel');
+  if (!lbl) return;
+  const u = getCurrentUser();
+  lbl.textContent = u ? `Olá, ${u.name.split(' ')[0]}` : 'Conta';
+}
+function renderAccountModal() {
+  const box = document.getElementById('accountModalBody');
+  const u = getCurrentUser();
+  if (u) {
+    const myOrders = ORDERS.filter(o => (o.email && o.email.toLowerCase() === u.email.toLowerCase()) || (o.userId && o.userId === u.email));
+    box.innerHTML = `
+      <span class="eyebrow eyebrow--pill">Minha Conta</span>
+      <h2 class="simple-modal-title">${u.name}</h2>
+      <div class="account-profile-box">
+        <div style="font-size:12.5px;color:var(--text-secondary);">
+          <div><strong>E-mail:</strong> ${u.email}</div>
+          <div><strong>WhatsApp:</strong> ${u.phone || 'Não informado'}</div>
+        </div>
+        <button type="button" class="adm-action-btn adm-action-btn--danger" id="btnLogoutCustomer">Sair</button>
+      </div>
+      <div class="field-label" style="margin-bottom:8px;">Meus Pedidos (${myOrders.length})</div>
+      <div style="max-height:260px;overflow-y:auto;margin-bottom:14px;">
+        ${myOrders.length ? myOrders.map(o => `
+          <div class="order-history-card">
+            <div class="order-history-top">
+              <span class="order-code-pill">${o.code}</span>
+              <span class="order-status-badge order-status-badge--${statusClass(o.status)}">${o.status}</span>
+            </div>
+            <div style="font-size:11.5px;color:var(--text-muted);margin-bottom:4px;">${o.date} • ${o.payment}</div>
+            <div style="font-size:12px;color:var(--text-secondary);margin-bottom:6px;">${o.items.map(i => `${i.qty}x ${i.name} (${i.size})`).join(', ')}</div>
+            <div style="display:flex;justify-content:space-between;align-items:center;">
+              <strong style="font-size:13.5px;">${fmtBRL(o.total)} <span style="font-weight:500;color:var(--text-muted);font-size:11.5px;">(${fmtUSD(o.total)})</span></strong>
+              <a href="${waUrl(`Olá, Import Uai! Quero consultar meu pedido *${o.code}* (${fmtBRL(o.total)}).`)}" target="_blank" rel="noopener" style="font-size:11.5px;font-weight:800;color:var(--gold-deep);">WhatsApp →</a>
+            </div>
+          </div>
+        `).join('') : '<div style="font-size:13px;color:var(--text-muted);padding:14px;background:var(--bg-page);border-radius:12px;text-align:center;">Você ainda não fez nenhum pedido.</div>'}
+      </div>
+      <button type="button" class="btn-black-solid" style="width:100%;" id="accountOpenAdmBtn2">🔒 Acessar Painel ADM</button>
+    `;
+    document.getElementById('btnLogoutCustomer').addEventListener('click', () => {
+      CURRENT_USER_EMAIL = null; saveJSON(SESSION_KEY, null); updateAccountBtn(); renderAccountModal();
+      showToast('Você saiu da sua conta.');
+    });
+    document.getElementById('accountOpenAdmBtn2').addEventListener('click', () => { closeModal('accountModal'); openAdm(); });
+    return;
+  }
+
+  box.innerHTML = `
+    <span class="eyebrow eyebrow--pill">Área do Cliente</span>
+    <h2 class="simple-modal-title">${authMode === 'login' ? 'Acesse sua conta' : 'Criar conta grátis'}</h2>
+    <p class="simple-modal-sub">${authMode === 'login' ? 'Entre para acompanhar seus pedidos e números de retirada.' : 'Crie sua conta para salvar seus dados e ver seu histórico de compras.'}</p>
+    <div class="auth-tabs">
+      <button type="button" class="auth-tab ${authMode === 'login' ? 'active' : ''}" data-auth-tab="login">Entrar</button>
+      <button type="button" class="auth-tab ${authMode === 'signup' ? 'active' : ''}" data-auth-tab="signup">Criar Conta</button>
+    </div>
+    ${authMode === 'login' ? `
+      <form id="customerLoginForm">
+        <label class="field-label" for="lEmail">E-mail</label>
+        <input type="email" id="lEmail" class="field-input" placeholder="voce@email.com" required />
+        <label class="field-label" for="lPass">Senha</label>
+        <input type="password" id="lPass" class="field-input" placeholder="Sua senha" required />
+        <button type="submit" class="btn-gold-solid" style="width:100%;margin-bottom:10px;">Entrar na Conta</button>
+        <button type="button" class="btn-black-solid" style="width:100%;" id="accountOpenAdmBtn">🔒 Acessar Painel ADM</button>
+      </form>
+    ` : `
+      <form id="customerSignupForm">
+        <label class="field-label" for="sName">Nome completo *</label>
+        <input type="text" id="sName" class="field-input" placeholder="Ex: Maria Silva" required />
+        <label class="field-label" for="sPhone">WhatsApp *</label>
+        <input type="tel" id="sPhone" class="field-input" placeholder="+55 81 99999-9999" required />
+        <label class="field-label" for="sEmail">E-mail *</label>
+        <input type="email" id="sEmail" class="field-input" placeholder="voce@email.com" required />
+        <label class="field-label" for="sPass">Criar senha *</label>
+        <input type="password" id="sPass" class="field-input" placeholder="Mínimo 4 caracteres" minlength="4" required />
+        <button type="submit" class="btn-gold-solid" style="width:100%;">Criar Minha Conta →</button>
+      </form>
+    `}
+  `;
+  box.querySelectorAll('[data-auth-tab]').forEach(t => t.addEventListener('click', () => {
+    authMode = t.dataset.authTab; renderAccountModal();
+  }));
+  const lf = document.getElementById('customerLoginForm');
+  if (lf) lf.addEventListener('submit', (e) => {
+    e.preventDefault();
+    const em = document.getElementById('lEmail').value.trim().toLowerCase();
+    const pw = document.getElementById('lPass').value;
+    const found = USERS.find(x => x.email.toLowerCase() === em && x.pass === pw);
+    if (!found) { showToast('E-mail ou senha incorretos. Crie sua conta na aba ao lado!'); return; }
+    CURRENT_USER_EMAIL = found.email; saveJSON(SESSION_KEY, CURRENT_USER_EMAIL);
+    updateAccountBtn(); renderAccountModal(); showToast(`Bem-vindo(a), ${found.name.split(' ')[0]}!`);
+  });
+  const admBtn = document.getElementById('accountOpenAdmBtn');
+  if (admBtn) admBtn.addEventListener('click', () => { closeModal('accountModal'); openAdm(); });
+
+  const sf = document.getElementById('customerSignupForm');
+  if (sf) sf.addEventListener('submit', (e) => {
+    e.preventDefault();
+    const em = document.getElementById('sEmail').value.trim().toLowerCase();
+    if (USERS.some(x => x.email.toLowerCase() === em)) {
+      showToast('Este e-mail já está cadastrado. Clique em Entrar.'); authMode = 'login'; renderAccountModal(); return;
+    }
+    const newUser = {
+      name: document.getElementById('sName').value.trim(),
+      phone: document.getElementById('sPhone').value.trim(),
+      email: em,
+      pass: document.getElementById('sPass').value
+    };
+    USERS.push(newUser); saveJSON(USERS_KEY, USERS);
+    CURRENT_USER_EMAIL = newUser.email; saveJSON(SESSION_KEY, CURRENT_USER_EMAIL);
+    updateAccountBtn(); renderAccountModal(); showToast('Conta criada com sucesso! 🎉');
+  });
+}
+
+function openCheckoutModal() {
+  if (!cart.length) return;
+  closeCart();
+  const u = getCurrentUser();
+  const subtotal = cart.reduce((acc, i) => acc + i.price * i.qty, 0);
+  const disc = subtotal * getCouponRate(appliedCoupon);
+  const total = Math.max(0, subtotal - disc);
+  let payMethod = 'PIX';
+  const box = document.getElementById('checkoutModalBody');
+
+  box.innerHTML = `
+    <span class="eyebrow eyebrow--pill">Finalização no Site</span>
+    <h2 class="simple-modal-title">Concluir Pedido</h2>
+    <p class="simple-modal-sub">Ao confirmar, você recebe na hora seu <strong>número único de compra</strong> para separarmos seus produtos em Ciudad del Este, PY.</p>
+    <form id="siteCheckoutForm">
+      <label class="field-label" for="ckName">Nome completo *</label>
+      <input class="field-input" id="ckName" value="${u ? u.name.replace(/"/g,'&quot;') : ''}" placeholder="Seu nome" required />
+      <div class="adm-form-grid">
+        <div><label class="field-label" for="ckPhone">WhatsApp *</label><input class="field-input" id="ckPhone" value="${u ? (u.phone || '') : ''}" placeholder="+55 81 99999-9999" required /></div>
+        <div><label class="field-label" for="ckEmail">E-mail</label><input class="field-input" type="email" id="ckEmail" value="${u ? u.email : ''}" placeholder="opcional@email.com" /></div>
+      </div>
+      <label class="field-label">Forma de pagamento</label>
+      <div class="pay-methods">
+        <button type="button" class="pay-opt active" data-pay="PIX">PIX</button>
+        <button type="button" class="pay-opt" data-pay="USDT (Tether)">USDT</button>
+        <button type="button" class="pay-opt" data-pay="Dólar na retirada">Dólar (CDE)</button>
+      </div>
+      <label class="field-label" for="ckNotes">Observação / Previsão de retirada (opcional)</label>
+      <input class="field-input" id="ckNotes" placeholder="Ex: Retiro amanhã às 09:00" />
+      <div class="receipt-summary">
+        <div style="font-size:11px;font-weight:800;text-transform:uppercase;color:var(--text-muted);margin-bottom:6px;">Resumo (${cart.reduce((a,i)=>a+i.qty,0)} itens)</div>
+        ${cart.map(i => `<div style="display:flex;justify-content:space-between;font-size:12.5px;margin-bottom:3px;"><span>${i.qty}x ${i.name} (${i.size})</span><strong>${fmtBRL(i.price * i.qty)}</strong></div>`).join('')}
+        ${disc > 0 ? `<div style="display:flex;justify-content:space-between;font-size:12.5px;color:var(--gold-deep);font-weight:700;margin-top:4px;"><span>Cupom ${appliedCoupon}</span><span>-${fmtBRL(disc)}</span></div>` : ''}
+        <div style="display:flex;justify-content:space-between;border-top:1px solid var(--border);margin-top:8px;padding-top:8px;font-size:15px;font-weight:800;">
+          <span>Total (Retirada CDE)</span><span>${fmtBRL(total)} <span style="font-size:12px;color:var(--text-muted);font-weight:600;">(${fmtUSD(total)})</span></span>
+        </div>
+      </div>
+      <button type="submit" class="btn-gold-solid" style="width:100%;">Confirmar Pedido e Gerar Número →</button>
+    </form>
+  `;
+
+  box.querySelectorAll('[data-pay]').forEach(b => b.addEventListener('click', () => {
+    box.querySelectorAll('[data-pay]').forEach(x => x.classList.remove('active'));
+    b.classList.add('active'); payMethod = b.dataset.pay;
+  }));
+
+  document.getElementById('siteCheckoutForm').addEventListener('submit', (e) => {
+    e.preventDefault();
+    const code = generateOrderCode();
+    const order = {
+      code,
+      date: new Date().toLocaleString('pt-BR', { day:'2-digit', month:'2-digit', year:'numeric', hour:'2-digit', minute:'2-digit' }),
+      customer: document.getElementById('ckName').value.trim(),
+      phone: document.getElementById('ckPhone').value.trim(),
+      email: document.getElementById('ckEmail').value.trim().toLowerCase(),
+      userId: u ? u.email : null,
+      payment: payMethod,
+      notes: document.getElementById('ckNotes').value.trim(),
+      coupon: disc > 0 ? appliedCoupon : null,
+      discount: disc,
+      subtotal,
+      total,
+      status: 'Aguardando',
+      items: structuredClone(cart)
+    };
+    ORDERS.unshift(order);
+    saveJSON(ORDERS_KEY, ORDERS);
+    cart = []; appliedCoupon = null;
+    updateCartUI();
+
+    const waText = [
+      `Olá, *${STORE.settings.storeName}*! Fiz o pedido *${order.code}* pelo site:`,
+      `• Cliente: ${order.customer} (${order.phone})`,
+      `• Pagamento: ${order.payment}`,
+      ...order.items.map(i => `• ${i.qty}x ${i.name} (${i.size}) — ${fmtBRL(i.price * i.qty)}`),
+      `*Total: ${fmtBRL(order.total)} (${fmtUSD(order.total)})*`,
+      ...(order.notes ? [`Obs: ${order.notes}`] : []),
+      'Modalidade: Retirada em Ciudad del Este, PY'
+    ].join('\n');
+
+    box.innerHTML = `
+      <div class="receipt-box">
+        <div class="receipt-icon">✓</div>
+        <span class="eyebrow eyebrow--pill">Pedido Registrado</span>
+        <h2 class="simple-modal-title" style="padding:0;">Seu número de compra é:</h2>
+        <div class="receipt-code-card">
+          <span class="receipt-code">${order.code}</span>
+          <button type="button" class="receipt-copy" id="copyOrderCodeBtn">Copiar</button>
+        </div>
+        <p style="font-size:13px;color:var(--text-secondary);margin-bottom:14px;">Apresente esse número na loja ou envie no WhatsApp para separarmos seus produtos em <strong>Ciudad del Este, PY</strong>.</p>
+        <div class="receipt-summary">
+          <div><strong>Cliente:</strong> ${order.customer}</div>
+          <div><strong>Pagamento:</strong> ${order.payment}</div>
+          <div><strong>Total:</strong> ${fmtBRL(order.total)} (${fmtUSD(order.total)})</div>
+          <div><strong>Horário retirada:</strong> ${STORE.settings.hours}</div>
+          <div style="margin-top:6px;"><strong>Itens:</strong> ${order.items.map(i => `${i.qty}x ${i.name} (${i.size})`).join(', ')}</div>
+        </div>
+        <a href="${waUrl(waText)}" target="_blank" rel="noopener" class="btn-gold-solid" style="width:100%;margin-bottom:9px;">Enviar Pedido ${order.code} no WhatsApp →</a>
+        <button type="button" class="btn-black-solid" style="width:100%;" id="viewMyOrdersBtn">Ver em Meus Pedidos</button>
+      </div>
+    `;
+    document.getElementById('copyOrderCodeBtn').addEventListener('click', async () => {
+      try { await navigator.clipboard.writeText(order.code); } catch {}
+      showToast(`Número ${order.code} copiado!`);
+    });
+    document.getElementById('viewMyOrdersBtn').addEventListener('click', () => {
+      closeModal('checkoutModal'); renderAccountModal(); openModal('accountModal');
+    });
+    showToast(`Pedido ${order.code} gerado com sucesso!`);
+  });
+  openModal('checkoutModal');
+}
+
+function openCamerasModal() {
+  const iframe = document.getElementById('camIframe');
+  if (iframe && (!iframe.src || iframe.src === 'about:blank' || iframe.src.endsWith('about:blank'))) {
+    iframe.src = CAM_LIVE_URL;
+  }
+  const ch = document.getElementById('camHoursText');
+  if (ch) ch.textContent = STORE.settings.hours;
+  const tick = () => {
+    const el = document.getElementById('camClock');
+    if (el) el.textContent = new Date().toLocaleTimeString('pt-BR', { hour12: false });
+  };
+  tick(); clearInterval(camClockTimer); camClockTimer = setInterval(tick, 1000);
+  openModal('camerasModal');
+}
 let activeTab = 'promocoes';
 let activeFilter = null;
 let cart = [];
@@ -844,6 +1125,43 @@ function renderAdmView() {
   document.querySelectorAll('.adm-nav-btn[data-adm-tab]').forEach(b => b.classList.toggle('active', b.dataset.admTab === admTab));
   const container = document.getElementById('admMainContent');
 
+  if (admTab === 'orders') {
+    const statuses = ['Aguardando', 'Em separação', 'Pronto p/ retirada', 'Retirado', 'Cancelado'];
+    container.innerHTML = `
+      <div class="adm-header">
+        <div><h2 class="adm-title">Pedidos (${ORDERS.length})</h2><p class="adm-sub">Cada compra finalizada no site gera um número único #IU-... para separação em loja.</p></div>
+      </div>
+      <div class="adm-panel adm-table-wrap">
+        ${ORDERS.length ? `
+          <table class="adm-table">
+            <thead><tr><th>Código</th><th>Cliente</th><th>Itens</th><th>Total</th><th>Status</th></tr></thead>
+            <tbody>
+              ${ORDERS.map((o, idx) => `
+                <tr>
+                  <td><span class="order-code-pill">${o.code}</span><div style="font-size:10.5px;color:var(--text-muted);margin-top:3px;">${o.date}</div></td>
+                  <td><strong>${o.customer}</strong><div style="font-size:11px;color:var(--text-muted);">${o.phone} • ${o.payment}</div></td>
+                  <td style="font-size:11.5px;max-width:220px;">${o.items.map(i => `${i.qty}x ${i.name} (${i.size})`).join('<br>')}</td>
+                  <td><strong>${fmtBRL(o.total)}</strong><div style="font-size:11px;color:var(--text-muted);">${fmtUSD(o.total)}</div></td>
+                  <td>
+                    <select class="field-select" data-order-status="${idx}" style="margin:0;padding:6px 8px;font-size:12px;">
+                      ${statuses.map(st => `<option value="${st}" ${o.status === st ? 'selected' : ''}>${st}</option>`).join('')}
+                    </select>
+                  </td>
+                </tr>
+              `).join('')}
+            </tbody>
+          </table>
+        ` : '<p style="font-size:13.5px;color:var(--text-muted);text-align:center;padding:24px;">Nenhum pedido finalizado ainda.</p>'}
+      </div>
+    `;
+    container.querySelectorAll('[data-order-status]').forEach(sel => sel.addEventListener('change', () => {
+      ORDERS[Number(sel.dataset.orderStatus)].status = sel.value;
+      saveJSON(ORDERS_KEY, ORDERS);
+      showToast(`Status atualizado para "${sel.value}"!`);
+    }));
+    return;
+  }
+
   if (admTab === 'dashboard') {
     const promos = STORE.products.filter(p => p.categories.includes('promocoes')).length;
     const kits = STORE.products.filter(p => p.categories.includes('kits')).length;
@@ -855,7 +1173,7 @@ function renderAdmView() {
       <div class="adm-stats">
         <div class="adm-stat-card"><div class="adm-stat-label">Produtos</div><div class="adm-stat-val">${STORE.products.length}</div></div>
         <div class="adm-stat-card"><div class="adm-stat-label">Em Promoção</div><div class="adm-stat-val">${promos}</div></div>
-        <div class="adm-stat-card"><div class="adm-stat-label">Kits &amp; Combos</div><div class="adm-stat-val">${kits}</div></div>
+        <div class="adm-stat-card"><div class="adm-stat-label">Pedidos no Site</div><div class="adm-stat-val">${ORDERS.length}</div></div>
         <div class="adm-stat-card"><div class="adm-stat-label">Dólar Base</div><div class="adm-stat-val">R$ ${Number(STORE.settings.usdRate).toFixed(2)}</div></div>
       </div>
       <div class="adm-panel">
@@ -1247,7 +1565,7 @@ document.addEventListener('DOMContentLoaded', () => {
     if (e.key === '/' && !['INPUT', 'TEXTAREA'].includes(document.activeElement.tagName)) { e.preventDefault(); searchInput.focus(); }
     if (e.key === 'Escape') {
       searchResults.classList.remove('open'); closeCart();
-      ['productModal', 'guideModal', 'howModal', 'accountModal', 'admLoginModal', 'admModal'].forEach(closeModal);
+      ['productModal', 'guideModal', 'howModal', 'accountModal', 'checkoutModal', 'camerasModal', 'admLoginModal', 'admModal'].forEach(closeModal); clearInterval(camClockTimer);
       document.getElementById('supportPopover').classList.remove('open');
     }
   });
@@ -1267,7 +1585,7 @@ document.addEventListener('DOMContentLoaded', () => {
   });
 
   // Backdrops
-  ['productModal', 'guideModal', 'howModal', 'accountModal', 'admLoginModal', 'admModal'].forEach(id => {
+  ['productModal', 'guideModal', 'howModal', 'accountModal', 'checkoutModal', 'camerasModal', 'admLoginModal', 'admModal'].forEach(id => {
     document.getElementById(id).addEventListener('click', (e) => { if (e.target.id === id) closeModal(id); });
   });
 
@@ -1284,35 +1602,33 @@ document.addEventListener('DOMContentLoaded', () => {
     else showToast('Cupom inválido. Tente UAI10 ou VIP15.');
   });
 
-  document.getElementById('checkoutBtn').addEventListener('click', () => {
-    if (!cart.length) return;
-    const subtotal = cart.reduce((acc, i) => acc + i.price * i.qty, 0);
-    const disc = subtotal * getCouponRate(appliedCoupon);
-    const total = Math.max(0, subtotal - disc);
-    const lines = [
-      `Olá, *${STORE.settings.storeName}*! Quero reservar meu pedido para *retirada em Ciudad del Este, PY*:`,
-      '',
-      ...cart.map(i => `• ${i.qty}x ${i.name} (${i.size}) — ${fmtBRL(i.price * i.qty)}`),
-      '',
-      `Subtotal: ${fmtBRL(subtotal)}`,
-      ...(disc > 0 ? [`Cupom (${appliedCoupon}): -${fmtBRL(disc)}`] : []),
-      `*Total no PIX: ${fmtBRL(total)} (${fmtUSD(total)})*`,
-      'Modalidade: Somente Retirada em Ciudad del Este, PY'
-    ];
-    window.open(waUrl(lines.join('\n')), '_blank', 'noopener');
-    showToast('Abrindo reserva pronta no WhatsApp!');
-  });
+  document.getElementById('checkoutBtn').addEventListener('click', openCheckoutModal);
 
   // Utility modals
   document.getElementById('btnHowToBuy').addEventListener('click', () => openModal('howModal'));
   document.getElementById('footHowBtn').addEventListener('click', () => openModal('howModal'));
   document.getElementById('btnOlfactoryGuide').addEventListener('click', () => openModal('guideModal'));
   document.getElementById('footGuideBtn').addEventListener('click', () => openModal('guideModal'));
-  document.getElementById('btnAccount').addEventListener('click', () => openModal('accountModal'));
-  document.getElementById('accountOpenAdmBtn').addEventListener('click', () => { closeModal('accountModal'); openAdm(); });
-
-  document.getElementById('loginForm').addEventListener('submit', (e) => {
-    e.preventDefault(); closeModal('accountModal'); showToast('Login demonstrativo concluído!');
+  updateAccountBtn();
+  document.getElementById('btnAccount').addEventListener('click', () => { renderAccountModal(); openModal('accountModal'); });
+  document.getElementById('btnBridgeCams').addEventListener('click', openCamerasModal);
+  document.getElementById('footCamsBtn').addEventListener('click', openCamerasModal);
+  document.getElementById('quickCamsBtn').addEventListener('click', () => { document.getElementById('supportPopover').classList.remove('open'); openCamerasModal(); });
+  document.getElementById('camReloadBtn').addEventListener('click', () => {
+    const iframe = document.getElementById('camIframe');
+    iframe.src = CAM_LIVE_URL + '&t=' + Date.now();
+    showToast('Transmissão recarregada!');
+  });
+  document.getElementById('camFullBtn').addEventListener('click', () => {
+    const box = document.getElementById('camFrameBox');
+    if (box.requestFullscreen) box.requestFullscreen();
+  });
+  document.getElementById('camShareBtn').addEventListener('click', async () => {
+    try { await navigator.clipboard.writeText(location.href); } catch {}
+    showToast('Link da loja e câmeras copiado!');
+  });
+  document.getElementById('camGoCatalogBtn').addEventListener('click', () => {
+    closeModal('camerasModal'); applyFilterAndScroll('all');
   });
 
   // ADM triggers & sidebar

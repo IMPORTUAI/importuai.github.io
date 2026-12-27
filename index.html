@@ -9,7 +9,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="styles.css?v=4" />
+  <link rel="stylesheet" href="styles.css?v=5" />
 </head>
 <body>
 
@@ -40,6 +40,10 @@
           <button type="button" class="util-pill util-pill--neutral" id="btnOlfactoryGuide">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1"><path d="M12 2a7 7 0 0 1 7 7c0 3.5-2.5 6.5-7 13C7.5 15.5 5 12.5 5 9a7 7 0 0 1 7-7z"/><circle cx="12" cy="9" r="2.2"/></svg>
             Guia Olfativo
+          </button>
+          <button type="button" class="util-pill util-pill--neutral" id="btnBridgeCams">
+            <span class="cam-live-dot" style="animation:pulseDot 1.6s infinite;"></span>
+            Câmera Ponte da Amizade
           </button>
           <button type="button" class="util-pill util-pill--gold" id="btnLiveConsult">
             <span class="live-dot"></span>
@@ -81,7 +85,7 @@
           </button>
           <button type="button" class="btn-account" id="btnAccount" aria-label="Minha conta">
             <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
-            <span>Conta</span>
+            <span id="accountBtnLabel">Conta</span>
           </button>
           <button type="button" class="btn-cart" id="btnOpenCart" aria-label="Abrir carrinho">
             <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 2L3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z"/><line x1="3" y1="6" x2="21" y2="6"/><path d="M16 10a4 4 0 0 1-8 0"/></svg>
@@ -430,8 +434,8 @@
       <div class="container">
         <div class="section-header section-header--center">
           <span class="eyebrow eyebrow--pill">Como funciona</span>
-          <h2 class="section-title">Compre online e retire em Ciudad del Este</h2>
-          <p class="section-desc">Atendimento exclusivo no Paraguai. Se você vem do Brasil, reserve antes pelo site e retire sem filas.</p>
+          <h2 class="section-title">Compre de qualquer lugar do mundo</h2>
+          <p class="section-desc">Reserve online de onde você estiver, receba seu número único de pedido e retire pessoalmente em Ciudad del Este, PY. Não enviamos ao Brasil.</p>
         </div>
 
         <div class="steps-grid">
@@ -449,7 +453,7 @@
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="1" y="4" width="22" height="16" rx="2" ry="2"/><line x1="1" y1="10" x2="23" y2="10"/></svg>
             </div>
             <h3 class="step-title">Pague ou Reserve</h3>
-            <p class="step-desc">Confirme pelo WhatsApp com PIX, USDT ou pagamento em dólar na retirada.</p>
+            <p class="step-desc">Finalize direto no site e receba seu número único de pedido (#IU-...).</p>
           </div>
           <div class="step-card">
             <div class="step-icon-box">
@@ -457,7 +461,7 @@
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/></svg>
             </div>
             <h3 class="step-title">Preparamos</h3>
-            <p class="step-desc">Separamos seus itens lacrados e enviamos a confirmação no WhatsApp.</p>
+            <p class="step-desc">Separamos seus produtos lacrados usando seu número de pedido.</p>
           </div>
           <div class="step-card">
             <div class="step-icon-box">
@@ -512,6 +516,7 @@
               <li><button type="button" id="footHowBtn">Como comprar</button></li>
               <li><button type="button" data-scroll-filter="promocoes">Promoções</button></li>
               <li><button type="button" id="footGuideBtn">Guia Olfativo</button></li>
+              <li><button type="button" id="footCamsBtn"><span class="live-dot"></span> Câmeras Ponte</button></li>
               <li><button type="button" id="footCartBtn">Carrinho</button></li>
               <li><button type="button" data-scroll-filter="perfumes">Perfumes</button></li>
               <li><button type="button" data-scroll-filter="arabes">Perfumes Árabes</button></li>
@@ -537,7 +542,7 @@
               </div>
               <div class="footer-contact-item">
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
-                <span id="footerHoursText">Seg – Sáb: 7:30 às 16:00 (PY)</span>
+                <span id="footerHoursText">Seg – Sáb: 05:00 às 15:00 (PY)</span>
               </div>
             </div>
             <div class="footer-social-row">
@@ -571,6 +576,7 @@
     </div>
     <div class="support-body">
       <div class="support-msg">Olá! Atendemos exclusivamente no Paraguai (somente retirada em Ciudad del Este — não enviamos ao Brasil). Como podemos ajudar?</div>
+      <button type="button" class="support-quick-btn" id="quickCamsBtn"><span>Ver Câmera Ponte da Amizade</span><span>→</span></button>
       <button type="button" class="support-quick-btn" id="quickGuideBtn"><span>Usar Guia Olfativo</span><span>→</span></button>
       <a href="https://wa.me/5581997906832" target="_blank" rel="noopener" class="support-quick-btn" id="quickWaLink"><span>Chamar no WhatsApp</span><span>→</span></a>
       <a href="https://www.instagram.com/import.uai.paraguay/" target="_blank" rel="noopener" class="support-quick-btn" id="quickIgLink"><span>Instagram @import.uai.paraguay</span><span>→</span></a>
@@ -613,7 +619,7 @@
         <div class="cart-summary-line"><span>Modalidade</span><span style="font-weight:700;color:var(--black);">Retirada em CDE (Grátis)</span></div>
         <div class="cart-summary-total"><span>Total no PIX</span><span id="cartTotal">R$ 0,00</span></div>
         <div class="cart-summary-line" style="margin-top:-8px;margin-bottom:12px;"><span>Equivalente aprox.</span><span id="cartTotalUsd">US$ 0,00</span></div>
-        <button type="button" class="btn-gold-solid" style="width: 100%;" id="checkoutBtn">Reservar pelo WhatsApp →</button>
+        <button type="button" class="btn-gold-solid" style="width: 100%;" id="checkoutBtn">Finalizar Pedido no Site →</button>
       </div>
     </aside>
   </div>
@@ -679,23 +685,85 @@
   </div>
 
   <!-- ===========================
-       CONTA MODAL
+       CONTA MODAL (LOGIN / CADASTRO / MEUS PEDIDOS)
        =========================== -->
   <div class="overlay" id="accountModal" aria-hidden="true">
     <div class="modal-card modal-card--sm" role="dialog" aria-modal="true">
       <button type="button" class="modal-close" data-close-modal="accountModal" aria-label="Fechar">&times;</button>
-      <div class="simple-modal-body">
-        <span class="eyebrow eyebrow--pill">Área do Cliente</span>
-        <h2 class="simple-modal-title">Acesse sua conta</h2>
-        <p class="simple-modal-sub">Acompanhe reservas e favoritos ou acesse o painel administrativo da loja.</p>
-        <form id="loginForm">
-          <label class="field-label" for="loginEmail">E-mail</label>
-          <input type="email" id="loginEmail" class="field-input" placeholder="voce@email.com" required />
-          <label class="field-label" for="loginPass">Senha</label>
-          <input type="password" id="loginPass" class="field-input" placeholder="••••••••" required />
-          <button type="submit" class="btn-gold-solid" style="width:100%;margin-bottom:10px;">Entrar na Conta</button>
-          <button type="button" class="btn-black-solid" style="width:100%;" id="accountOpenAdmBtn">🔒 Acessar Painel ADM</button>
-        </form>
+      <div class="simple-modal-body" id="accountModalBody"></div>
+    </div>
+  </div>
+
+  <!-- ===========================
+       CHECKOUT MODAL (FINALIZAÇÃO NO SITE + Nº ÚNICO)
+       =========================== -->
+  <div class="overlay" id="checkoutModal" aria-hidden="true">
+    <div class="modal-card modal-card--sm" role="dialog" aria-modal="true">
+      <button type="button" class="modal-close" data-close-modal="checkoutModal" aria-label="Fechar">&times;</button>
+      <div class="simple-modal-body" id="checkoutModalBody"></div>
+    </div>
+  </div>
+
+  <!-- ===========================
+       CÂMERAS PONTE DA AMIZADE MODAL
+       =========================== -->
+  <div class="overlay" id="camerasModal" aria-hidden="true">
+    <div class="modal-card cam-modal-card" role="dialog" aria-modal="true" aria-label="Câmeras ao Vivo da Ponte da Amizade">
+      <button type="button" class="modal-close" data-close-modal="camerasModal" aria-label="Fechar câmeras">&times;</button>
+      <div class="cam-wrap">
+        <div class="cam-topbar">
+          <div>
+            <span class="eyebrow" style="color:var(--gold-bright);margin-bottom:4px;">Foz do Iguaçu, BR ⟷ Ciudad del Este, PY</span>
+            <h2 style="font-size:22px;font-weight:800;letter-spacing:-0.02em;color:#fff;">Câmeras ao Vivo da Ponte da Amizade</h2>
+          </div>
+          <div class="cam-status-row">
+            <span class="cam-live-badge"><span class="cam-live-dot"></span> AO VIVO</span>
+            <span class="cam-clock" id="camClock">--:--:--</span>
+            <button type="button" class="cam-ctrl-btn" id="camShareBtn">Compartilhar</button>
+          </div>
+        </div>
+
+        <div class="cam-player-shell">
+          <div class="cam-player-head">
+            <div class="cam-player-title">
+              <span class="cam-live-dot"></span>
+              <span>Lado Paraguai — Sentido Brasil (Fila p/ Foz)</span>
+            </div>
+            <div class="cam-player-actions">
+              <button type="button" class="cam-ctrl-btn" id="camReloadBtn">↻ Recarregar</button>
+              <button type="button" class="cam-ctrl-btn" id="camFullBtn">⛶ Tela cheia</button>
+            </div>
+          </div>
+          <div class="cam-frame-box" id="camFrameBox">
+            <iframe id="camIframe" src="about:blank" title="Lado Paraguai – Sentido Brasil (Fila p/ Foz)" allow="autoplay; fullscreen" allowfullscreen loading="lazy"></iframe>
+          </div>
+        </div>
+
+        <div class="cam-grid">
+          <div class="cam-card active">
+            <span class="cam-card-tag">CAM 01 • Ao Vivo Aqui</span>
+            <div class="cam-card-title">Lado Paraguai — Sentido Brasil</div>
+            <div class="cam-card-sub">Ciudad del Este → Foz do Iguaçu (Fila de retorno)</div>
+            <button type="button" class="cam-card-btn cam-card-btn--active" id="camSelect1">Assistindo no topo</button>
+          </div>
+          <div class="cam-card">
+            <span class="cam-card-tag">CAM 02 • Panorâmica Catve</span>
+            <div class="cam-card-title">Ponte da Amizade — Visão Geral</div>
+            <div class="cam-card-sub">Brasil ⟷ Paraguai (Ida, Volta e Aduana)</div>
+            <a href="https://catve.com/ponte-da-amizade/" target="_blank" rel="noopener" class="cam-card-btn">Abrir transmissão ↗</a>
+          </div>
+          <div class="cam-card">
+            <span class="cam-card-tag">CAM 03 • Aduana BR-277</span>
+            <div class="cam-card-title">Entrada da Ponte — Foz</div>
+            <div class="cam-card-sub">Rodovia BR-277 → Acesso à Fronteira</div>
+            <a href="https://bypharmacon.com/cameras-ponte" target="_blank" rel="noopener" class="cam-card-btn">Ver referência ↗</a>
+          </div>
+        </div>
+
+        <div class="cam-note">
+          <span><strong>Horário de retirada Import Uai (CDE):</strong> <span id="camHoursText">Seg – Sáb: 05:00 às 15:00 (PY)</span></span>
+          <button type="button" class="btn-gold-solid" style="flex:0 0 auto;height:36px;padding:0 16px;font-size:12.5px;" id="camGoCatalogBtn">Ver Catálogo →</button>
+        </div>
       </div>
     </div>
   </div>
@@ -732,6 +800,7 @@
             <span class="adm-brand-badge">ADM</span>
           </div>
           <button type="button" class="adm-nav-btn active" data-adm-tab="dashboard">📊 Visão Geral</button>
+          <button type="button" class="adm-nav-btn" data-adm-tab="orders">📦 Pedidos</button>
           <button type="button" class="adm-nav-btn" data-adm-tab="products">🧴 Produtos</button>
           <button type="button" class="adm-nav-btn" data-adm-tab="banners">🖼️ Banners Hero</button>
           <button type="button" class="adm-nav-btn" data-adm-tab="settings">⚙️ Loja &amp; Cupons</button>
@@ -749,6 +818,6 @@
   <!-- Toast Stack -->
   <div class="toast-container" id="toastContainer" aria-live="polite"></div>
 
-  <script src="app.js?v=4"></script>
+  <script src="app.js?v=5"></script>
 </body>
 </html>
