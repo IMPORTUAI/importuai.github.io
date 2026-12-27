@@ -2563,10 +2563,14 @@ function renderAdmViewCore() {
           <div class="adm-form-grid">
             <div><label class="field-label">Nome do Produto *</label><input class="field-input" id="fName" value="${p.name.replace(/"/g,'&quot;')}" required placeholder="Ex: Sauvage Dior EDP 100ml" /></div>
             <div><label class="field-label">Marca *</label><input class="field-input" id="fBrand" value="${p.brand.replace(/"/g,'&quot;')}" required placeholder="Ex: Dior, Lattafa..." /></div>
-            <div><label class="field-label">Preço PIX (R$) *</label><input class="field-input" type="number" step="0.01" id="fPix" value="${p.pixPrice}" required /></div>
-            <div><label class="field-label">Preço Anterior / De (R$, 0 = sem desconto)</label><input class="field-input" type="number" step="0.01" id="fOld" value="${p.oldPrice || 0}" /></div>
+            <div><label class="field-label">💵 Preço de Venda (US$) *</label><input class="field-input" type="number" step="0.01" min="0" id="fSaleUsd" value="${(Number(p.pixPrice || 0) / Number(STORE.settings.usdRate || 5.70)).toFixed(2)}" required style="border-color:var(--gold);" /></div>
+            <div><label class="field-label">🇧🇷 Preço de Venda (R$) * <span style="font-weight:600;color:#6B7280;text-transform:none;">(auto pela cotação)</span></label><input class="field-input" type="number" step="0.01" min="0" id="fPix" value="${Number(p.pixPrice || 0).toFixed(2)}" required /></div>
+            <div><label class="field-label">📦 Valor de Compra Atual (US$) <span style="font-weight:600;color:#6B7280;text-transform:none;">(interno)</span></label><input class="field-input" type="number" step="0.01" min="0" id="fCostUsd" value="${Number(p.costUsd != null ? p.costUsd : (Number(p.cost || 0) / Number(STORE.settings.usdRate || 5.70))).toFixed(2)}" /></div>
+            <div><label class="field-label">📦 Valor de Compra Atual (R$) <span style="font-weight:600;color:#6B7280;text-transform:none;">(p/ contabilidade)</span></label><input class="field-input" type="number" step="0.01" min="0" id="fCost" value="${Number(p.cost || 0).toFixed(2)}" /></div>
+            <div><label class="field-label">🕒 Valor Antigo das Últimas Peças (US$)</label><input class="field-input" type="number" step="0.01" min="0" id="fLastCostUsd" value="${Number(p.lastCostUsd || 0).toFixed(2)}" /></div>
+            <div><label class="field-label">🏷️ Preço "De" riscado (R$, 0 = sem promo)</label><input class="field-input" type="number" step="0.01" min="0" id="fOld" value="${Number(p.oldPrice || 0).toFixed(2)}" /></div>
             <div><label class="field-label">Quantidade em Estoque * <span style="font-weight:600;color:#6B7280;text-transform:none;">(0 = Esgotado)</span></label><input class="field-input" type="number" min="0" step="1" id="fStock" value="${getProductStock(p)}" required style="border-color:var(--gold);" /></div>
-            <div><label class="field-label">Custo unitário (R$) <span style="font-weight:600;color:#6B7280;text-transform:none;">(interno — só p/ contabilidade)</span></label><input class="field-input" type="number" min="0" step="0.01" id="fCost" value="${Number(p.cost || 0)}" /></div>
+            <div style="display:flex;align-items:center;"><div id="fMarginPreview" style="font-size:12px;font-weight:700;color:#166534;background:#F0FDF4;border:1px solid #BBF7D0;border-radius:10px;padding:8px 12px;width:100%;"></div></div>
             <div>
               <label class="field-label">Selo (Badge)</label>
               <select class="field-select" id="fBadge">
@@ -2644,6 +2648,8 @@ function renderAdmViewCore() {
           oldPrice: parseFloat(document.getElementById('fOld').value) || 0,
           stock: Math.max(0, parseInt(document.getElementById('fStock').value, 10) || 0),
           cost: Math.max(0, parseFloat(document.getElementById('fCost').value) || 0),
+          costUsd: Math.max(0, parseFloat(document.getElementById('fCostUsd')?.value) || 0),
+          lastCostUsd: Math.max(0, parseFloat(document.getElementById('fLastCostUsd')?.value) || 0),
           badgeType: document.getElementById('fBadge').value,
           family: document.getElementById('fFamily').value,
           categories: cats.length ? cats : ['perfumes'],
@@ -4433,7 +4439,7 @@ function renderAdmView() {
   if (admTab === 'dashboard') renderLowStockAlert(container);
   if (admTab === 'settings') renderCouponsManager(container);
   if (admTab === 'team') { enhanceTeamTab(container); enhanceTeamGranular(container); }
-  if (admTab === 'products') { bindSmartOlfactoryForm(container); enhanceFragranticaAdmForm(container); bindMultiPhotosAdm(container); }
+  if (admTab === 'products') { bindSmartOlfactoryForm(container); enhanceFragranticaAdmForm(container); bindMultiPhotosAdm(container); bindProdPriceSync(container); }
   if (canPublish()) injectPublishBar(container);
 }
 
@@ -6207,4 +6213,37 @@ function bindMultiPhotosAdm(container) {
 
   uploadRow.after(box);
   drawSlots();
+}
+
+/* ---------- v46: Sincronia US$ <-> R$ e Margem no cadastro de produto ---------- */
+function bindProdPriceSync(container) {
+  const rate = Number(STORE.settings.usdRate || 5.70);
+  const sUsd = container.querySelector('#fSaleUsd');
+  const sBrl = container.querySelector('#fPix');
+  const cUsd = container.querySelector('#fCostUsd');
+  const cBrl = container.querySelector('#fCost');
+  const lUsd = container.querySelector('#fLastCostUsd');
+  const mBox = container.querySelector('#fMarginPreview');
+  if (!sUsd || !sBrl) return;
+
+  const updateMargin = () => {
+    if (!mBox) return;
+    const sv = parseFloat(sUsd.value) || 0;
+    const cv = parseFloat(cUsd?.value) || 0;
+    const lv = parseFloat(lUsd?.value) || 0;
+    const diff = sv - cv;
+    const pct = sv > 0 && cv > 0 ? ((diff / sv) * 100).toFixed(0) : null;
+    const lastDiff = (lv > 0 && cv > 0) ? (cv - lv) : null;
+    const lastTxt = lastDiff == null ? '' : ` • vs última compra: ${lastDiff > 0 ? `+US$ ${lastDiff.toFixed(2)} (subiu)` : lastDiff < 0 ? `-US$ ${Math.abs(lastDiff).toFixed(2)} (baixou)` : 'igual'}`;
+    mBox.innerHTML = cv > 0
+      ? `Lucro est.: <strong>US$ ${diff.toFixed(2)}</strong> (${fmtBRL(diff * rate)})${pct ? ` • <strong>${pct}%</strong>` : ''}${lastTxt}`
+      : `Cotação base: <strong>US$ 1 = ${fmtBRL(rate)}</strong>. Preencha o valor de compra para ver o lucro.`;
+  };
+
+  sUsd.addEventListener('input', () => { sBrl.value = ((parseFloat(sUsd.value) || 0) * rate).toFixed(2); updateMargin(); });
+  sBrl.addEventListener('input', () => { sUsd.value = ((parseFloat(sBrl.value) || 0) / rate).toFixed(2); updateMargin(); });
+  cUsd?.addEventListener('input', () => { if (cBrl) cBrl.value = ((parseFloat(cUsd.value) || 0) * rate).toFixed(2); updateMargin(); });
+  cBrl?.addEventListener('input', () => { if (cUsd) cUsd.value = ((parseFloat(cBrl.value) || 0) / rate).toFixed(2); updateMargin(); });
+  lUsd?.addEventListener('input', updateMargin);
+  updateMargin();
 }
