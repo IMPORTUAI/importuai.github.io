@@ -785,7 +785,7 @@ function openCheckoutModal() {
       `• WhatsApp: ${order.phone} | Pagamento: ${order.payment}`,
       ...order.items.map(i => `• ${i.qty}x ${i.name} (${i.size}) — ${fmtBRL(i.price * i.qty)}`),
       `*Total: ${fmtBRL(order.total)} (${fmtUSD(order.total)})*`,
-      ...(order.receiptName ? [`Comprovante anexado: ${order.receiptName}`] : ['Pagamento: em dólar na retirada']),
+      ...(order.receiptName ? [`Comprovante anexado: ${order.receiptName}`] : []),
       `Retirada: Ciudad del Este, PY (${STORE.settings.hours})`
     ].join('\n');
 
@@ -805,7 +805,7 @@ function openCheckoutModal() {
               <div><strong>Itens:</strong> ${order.items.map(i => `${i.qty}× ${i.name} (${i.size})`).join(', ')}</div>
               <div><strong>Total (USD):</strong> ${fmtUSD(order.total)} | <strong>Total (BRL):</strong> ${fmtBRL(order.total)}</div>
               <div><strong>Retirada:</strong> Ciudad del Este, PY • ${STORE.settings.hours}</div>
-              <div><strong>Status:</strong> <span class="order-status-badge order-status-badge--pronto">${order.receiptName ? 'Comprovante enviado' : 'Aguardando retirada'}</span></div>
+              <div><strong>Status:</strong> <span class="order-status-badge order-status-badge--pronto">Comprovante enviado</span></div>
             </div>
             <div class="how-callout" style="text-align:left;margin-top:8px;">
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>
@@ -879,31 +879,13 @@ function openCheckoutModal() {
             <label class="field-label">Forma de pagamento</label>
             <div class="ck-pay-row">
               <button type="button" class="ck-pay-btn ${payMethod === 'PIX' ? 'active' : ''}" data-pay="PIX">PIX (Reais)</button>
-              <button type="button" class="ck-pay-btn ${payMethod === 'Dólar (espécie)' ? 'active' : ''}" data-pay="Dólar (espécie)">Dólar (CDE)</button>
-              <button type="button" class="ck-pay-btn ${payMethod === 'USDT (TRC-20)' ? 'active' : ''}" data-pay="USDT (TRC-20)">USDT (TRC-20)</button>
+              <button type="button" class="ck-pay-btn ${payMethod === 'USDT (TRC-20)' ? 'active' : ''}" data-pay="USDT (TRC-20)">Dólar USDT (TRC-20)</button>
             </div>
             <button type="submit" class="btn-gold-solid" style="width:100%;">Continuar para Pagamento →</button>
           </form>
         </div>
       `;
-    } else if (payMethod === 'Dólar (espécie)') {
-      leftHtml = `
-        <div class="ck-card">
-          <span class="ck-step-pill">Passo 2 de 2 • Pagamento</span>
-          <h2 class="ck-title">Dólar na retirada (CDE)</h2>
-          <p class="ck-sub">Pagamento presencial em espécie em Ciudad del Este, PY.</p>
-          <div class="pix-copy-box">
-            <div style="font-size:13px;font-weight:800;margin-bottom:6px;">Valor no balcão: <span style="color:var(--gold-bright);">${fmtUSD(total)}</span></div>
-            <div style="font-size:12px;color:rgba(255,255,255,0.8);line-height:1.5;">
-              Retirada em nossa loja em <strong>Ciudad del Este, PY</strong> (${STORE.settings.hours}). Não precisa anexar comprovante agora.
-            </div>
-          </div>
-          <div style="display:flex;gap:8px;margin-top:16px;">
-            <button type="button" class="btn-black-solid" id="ckBack1">← Voltar</button>
-            <button type="button" class="btn-gold-solid" id="ckConfirmDollar">Confirmar Pedido →</button>
-          </div>
-        </div>
-      `;
+
     } else {
       const isPix = payMethod === 'PIX';
       const copyCode = isPix ? (STORE.settings.pixKey || DEFAULT_SETTINGS.pixKey) : (STORE.settings.usdtWallet || DEFAULT_SETTINGS.usdtWallet);
@@ -971,9 +953,7 @@ function openCheckoutModal() {
         step = 2;
         render();
       });
-    } else if (payMethod === 'Dólar (espécie)') {
-      document.getElementById('ckBack1').addEventListener('click', () => { step = 1; render(); });
-      document.getElementById('ckConfirmDollar').addEventListener('click', () => finishOrder('', null));
+
     } else {
       const isPix = payMethod === 'PIX';
       const copyCode = isPix ? (STORE.settings.pixKey || DEFAULT_SETTINGS.pixKey) : (STORE.settings.usdtWallet || DEFAULT_SETTINGS.usdtWallet);
@@ -1186,7 +1166,7 @@ function renderHero() {
               </div>
               <div class="hero-info-perk">
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><rect x="1" y="4" width="22" height="16" rx="2"/><line x1="1" y1="10" x2="23" y2="10"/></svg>
-                <span>PIX, Dólar &amp; USDT</span>
+                <span>PIX &amp; Dólar USDT</span>
               </div>
             </div>
           </div>
@@ -1231,7 +1211,7 @@ function renderHero() {
             <div class="hero-phone-col">
               <div class="hero-phone-head">
                 <span class="hero-phone-num">3</span>
-                <div><div class="hero-phone-title">Faça o pagamento</div><div class="hero-phone-desc">PIX, Dólar ou USDT.</div></div>
+                <div><div class="hero-phone-title">Faça o pagamento</div><div class="hero-phone-desc">PIX ou Dólar USDT.</div></div>
               </div>
               <div class="mini-phone">
                 <div class="mp-topbar"><img src="assets/logo_importuai_white.png" alt="" /><span>1</span></div>
@@ -1240,7 +1220,6 @@ function renderHero() {
                   <div style="font-weight:800;font-size:8px;color:#0B0B0D;">2 Forma de Pagamento</div>
                   <div class="mp-pay-grid">
                     <div class="mp-pay-opt active">PIX</div>
-                    <div class="mp-pay-opt">Dólar</div>
                     <div class="mp-pay-opt">USDT</div>
                   </div>
                   <div style="background:#F9FAFB;border:1px solid #E5E7EB;border-radius:6px;padding:6px;margin-top:4px;">
@@ -1283,8 +1262,8 @@ function renderHero() {
             </div>
             <div class="hms-card">
               <div class="hms-top"><span class="hms-num">3</span><div class="hms-title">Pagamento</div></div>
-              <div class="hms-desc">Escolha PIX (Reais), Dólar (CDE) ou USDT.</div>
-              <span class="hms-tag">PIX • Dólar • USDT</span>
+              <div class="hms-desc">Escolha PIX (Reais) ou Dólar USDT.</div>
+              <span class="hms-tag">PIX • Dólar USDT</span>
             </div>
             <div class="hms-card">
               <div class="hms-top"><span class="hms-num">4</span><div class="hms-title">Comprovante</div></div>
@@ -2507,7 +2486,7 @@ function renderProductDetailPage(id) {
             <a href="${waUrl(`Olha esse produto na ${STORE.settings.storeName}: *${p.name}* (${fmtBRL(base)} / ${fmtUSD(base)}) — https://importuai.github.io/`)}" target="_blank" rel="noopener" style="font-size:12.5px;font-weight:700;color:var(--gold-deep);display:inline-flex;align-items:center;gap:6px;">Compartilhar no WhatsApp →</a>
             <div class="pdp-info-grid">
               <div class="pdp-info-box"><strong>Retirada em Ciudad del Este</strong>${STORE.settings.hours}</div>
-              <div class="pdp-info-box"><strong>PIX, Dólar ou USDT</strong>Em espécie (CDE) ou TRC-20</div>
+              <div class="pdp-info-box"><strong>PIX ou Dólar USDT</strong>Reais ou rede TRC-20</div>
               <button type="button" class="pdp-info-box" style="text-align:left;" data-route="politicas"><strong>Original e lacrado</strong>Ver políticas da loja →</button>
               <div class="pdp-info-box"><strong>Não enviamos ao Brasil</strong>Operamos exclusivamente no Paraguay</div>
             </div>
@@ -2645,7 +2624,7 @@ function renderHowToBuyPage() {
                 </div>
               </div>
               <div class="how-mini-card">
-                <strong>Pagamento:</strong> escolha <strong>PIX</strong>, <strong>Dólar (em espécie)</strong> ou <strong>USDT (TRC-20)</strong> e toque em <strong>Finalizar pedido</strong>.
+                <strong>Pagamento:</strong> escolha <strong>PIX (Reais)</strong> ou <strong>Dólar USDT (TRC-20)</strong> e toque em <strong>Continuar para Pagamento</strong>.
                 <div class="mock-ui">
                   <div style="font-size:10.5px;color:#6B7280;">Total a pagar:</div>
                   <div style="font-size:16px;font-weight:800;color:#0B0B0D;">R$ 486,00 <span style="font-size:11px;color:#6B7280;font-weight:600;">(US$ 86,02)</span></div>
@@ -2725,7 +2704,7 @@ function renderHowToBuyPage() {
             </div>
             <div class="how-rule-item">
               <span class="how-rule-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><polyline points="9 12 11 14 15 10"/></svg></span>
-              <div><strong>Formas de Pagamento</strong>PIX, Dólar (espécie) ou USDT (TRC-20).</div>
+              <div><strong>Formas de Pagamento</strong>PIX ou Dólar USDT (TRC-20).</div>
             </div>
             <div class="how-rule-item">
               <span class="how-rule-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M12 2l2.4 7.4H22l-6.2 4.5 2.4 7.4L12 16.8l-6.2 4.5 2.4-7.4L2 9.4h7.6z"/></svg></span>
