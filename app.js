@@ -775,11 +775,101 @@ function openCheckoutModal() {
   openModal('checkoutModal');
 }
 
-function openCamerasModal() {
-  const iframe = document.getElementById('camIframe');
-  if (iframe && (!iframe.src || iframe.src === 'about:blank' || iframe.src.endsWith('about:blank'))) {
-    iframe.src = CAM_LIVE_URL;
+const BRIDGE_CAMS = {
+  cam1: {
+    id: 'cam1',
+    type: 'hls',
+    title: 'Ponte da Amizade – Visão Panorâmica',
+    meta: 'Full HD 1080p · Catve.com',
+    url: 'https://5b33b873179a2.streamlock.net:1443/camerapontefoz/camerapontefoz.stream/playlist.m3u8'
+  },
+  cam2: {
+    id: 'cam2',
+    type: 'iframe',
+    title: 'Lado Paraguai – Sentido Brasil (Fila p/ Foz)',
+    meta: 'Ao Vivo · PY · Aduana PY',
+    url: 'https://megaeletronicosponte.netlify.app/?autoplay=1&muted=1'
+  },
+  cam3: {
+    id: 'cam3',
+    type: 'hls',
+    title: 'BR-277 – Aduana da Receita Federal',
+    meta: 'Full HD 1080p · Catve.com',
+    url: 'https://5b33b873179a2.streamlock.net:1443/camerafozaduana/camerafozaduana.stream/playlist.m3u8'
   }
+};
+let activeCamId = 'cam1';
+let hlsInstance = null;
+
+function stopActiveCamera() {
+  if (hlsInstance) { try { hlsInstance.destroy(); } catch {} hlsInstance = null; }
+  const vid = document.getElementById('camVideo');
+  const ifr = document.getElementById('camIframe');
+  if (vid) { vid.pause(); vid.removeAttribute('src'); vid.load(); vid.style.display = 'none'; }
+  if (ifr) { ifr.src = 'about:blank'; ifr.style.display = 'none'; }
+}
+
+function switchCamera(camId, cacheBust = false) {
+  const cam = BRIDGE_CAMS[camId] || BRIDGE_CAMS.cam1;
+  activeCamId = cam.id;
+  stopActiveCamera();
+
+  document.getElementById('camActiveTitle').textContent = cam.title;
+  document.getElementById('camActiveMeta').textContent = cam.meta;
+  const loading = document.getElementById('camLoading');
+  const loadingTxt = document.getElementById('camLoadingText');
+  const muteBtn = document.getElementById('camMuteBtn');
+  loading.style.display = 'flex';
+  loadingTxt.textContent = 'Conectando transmissão ao vivo...';
+
+  // Update switcher buttons & cards active states
+  document.querySelectorAll('.cam-switch-btn').forEach(b => b.classList.toggle('active', b.dataset.camId === cam.id));
+  document.querySelectorAll('.cam-card').forEach(c => {
+    const isAct = c.dataset.camId === cam.id;
+    c.classList.toggle('active', isAct);
+    const bt = c.querySelector('.cam-card-btn');
+    if (bt) {
+      bt.classList.toggle('cam-card-btn--active', isAct);
+      bt.textContent = isAct ? 'Assistindo' : 'Assistir';
+    }
+  });
+
+  if (cam.type === 'iframe') {
+    muteBtn.style.display = 'none';
+    const ifr = document.getElementById('camIframe');
+    ifr.style.display = 'block';
+    ifr.onload = () => { loading.style.display = 'none'; };
+    ifr.src = cacheBust ? `${cam.url}&t=${Date.now()}` : cam.url;
+    setTimeout(() => { if (activeCamId === cam.id) loading.style.display = 'none'; }, 3500);
+  } else {
+    muteBtn.style.display = 'inline-flex';
+    const vid = document.getElementById('camVideo');
+    vid.style.display = 'block';
+    vid.muted = true;
+    muteBtn.textContent = '🔇 Ativar som';
+    const srcUrl = cacheBust ? `${cam.url}?t=${Date.now()}` : cam.url;
+
+    const onReady = () => { loading.style.display = 'none'; vid.play().catch(() => {}); };
+    if (window.Hls && Hls.isSupported()) {
+      hlsInstance = new Hls({ lowLatencyMode: true, backBufferLength: 30 });
+      hlsInstance.loadSource(srcUrl);
+      hlsInstance.attachMedia(vid);
+      hlsInstance.on(Hls.Events.MANIFEST_PARSED, onReady);
+      hlsInstance.on(Hls.Events.ERROR, (_, data) => {
+        if (data.fatal) {
+          loadingTxt.textContent = 'Instabilidade na câmera. Clique em Recarregar ou troque de câmera.';
+        }
+      });
+    } else if (vid.canPlayType('application/vnd.apple.mpegurl')) {
+      vid.src = srcUrl;
+      vid.addEventListener('loadedmetadata', onReady, { once: true });
+    } else {
+      loadingTxt.textContent = 'Seu navegador não suporta vídeo ao vivo HLS. Tente a CAM 02.';
+    }
+  }
+}
+
+function openCamerasModal() {
   const ch = document.getElementById('camHoursText');
   if (ch) ch.textContent = STORE.settings.hours;
   const tick = () => {
@@ -788,59 +878,23 @@ function openCamerasModal() {
   };
   tick(); clearInterval(camClockTimer); camClockTimer = setInterval(tick, 1000);
   openModal('camerasModal');
+  switchCamera(activeCamId || 'cam1');
 }
-let activeTab = 'promocoes';
-let activeFilter = null;
-let cart = [];
-let appliedCoupon = null;
-let heroIndex = 0;
-let heroTimer = null;
-let quizState = { occasion: 'dia', family: 'floral' };
-let admUnlocked = false;
-let admTab = 'dashboard';
-let editingProductId = null;
-
-// Formatters
-const fmtBRL = (val) => Number(val || 0).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
-const fmtUSD = (brl) => `US$ ${(Number(brl || 0) / Number(STORE.settings.usdRate || 5.65)).toFixed(2).replace('.', ',')}`;
-const getDiscountPct = (p) => (p.oldPrice && p.oldPrice > p.pixPrice) ? Math.round(((p.oldPrice - p.pixPrice) / p.oldPrice) * 100) : 0;
-const waUrl = (text) => `https://wa.me/${STORE.settings.whatsapp.replace(/\D/g, '')}?text=${encodeURIComponent(text)}`;
-
-const showToast = (msg) => {
-  const stack = document.getElementById('toastContainer');
-  const el = document.createElement('div');
-  el.className = 'toast';
-  el.innerHTML = `<span class="toast-dot"></span><span>${msg}</span>`;
-  stack.appendChild(el);
-  setTimeout(() => {
-    el.style.opacity = '0';
-    el.style.transform = 'translateY(10px)';
-    el.style.transition = 'all 0.25s ease';
-    setTimeout(() => el.remove(), 260);
-  }, 2700);
-};
 
 // Apply dynamic store settings to DOM
 function applySettingsToDOM() {
   const s = STORE.settings;
-  document.getElementById('announcementText').innerHTML = s.announcement;
-  document.getElementById('utilityIgLink').href = s.instagram;
-  document.getElementById('utilityIgText').textContent = s.instagramHandle;
-  document.getElementById('utilityLocationText').textContent = s.locationShort;
-  document.getElementById('statementLoc').textContent = `${s.locationShort} • ${s.instagramHandle}`;
-  document.getElementById('footerTagline').textContent = s.tagline;
-  document.getElementById('footerPhoneLink').textContent = s.whatsappDisplay;
-  document.getElementById('footerPhoneLink').href = `https://wa.me/${s.whatsapp.replace(/\D/g, '')}`;
-  document.getElementById('footerAddressText').textContent = s.address;
-  document.getElementById('footerIgLink').textContent = s.instagramHandle;
-  document.getElementById('footerIgLink').href = s.instagram;
-  document.getElementById('footerIgIconBtn').href = s.instagram;
-  document.getElementById('footerHoursText').textContent = s.hours;
-  document.getElementById('footerWaBtn').href = waUrl(`Olá! Vim pelo site da ${s.storeName} e gostaria de atendimento.`);
-  document.getElementById('footerCopy').textContent = `© 2026 ${s.storeName}. Todos os direitos reservados.`;
-  document.getElementById('quickWaLink').href = waUrl(`Olá! Preciso de atendimento na ${s.storeName} (Ciudad del Este).`);
-  document.getElementById('quickIgLink').href = s.instagram;
-  document.getElementById('quickIgLink').querySelector('span').textContent = `Instagram ${s.instagramHandle}`;
+  const set = (id, fn) => { const el = document.getElementById(id); if (el) fn(el); };
+  set('announcementText', el => el.innerHTML = s.announcement);
+  set('utilityLocationText', el => el.textContent = s.locationShort);
+  set('statementLoc', el => el.textContent = 'Ciudad del Este, Paraguai');
+  set('footerTagline', el => el.textContent = s.tagline);
+  set('footerPhoneLink', el => { el.textContent = s.whatsappDisplay; el.href = `https://wa.me/${s.whatsapp.replace(/\D/g, '')}`; });
+  set('footerAddressText', el => el.textContent = s.address);
+  set('footerHoursText', el => el.textContent = s.hours);
+  set('footerWaBtn', el => el.href = waUrl(`Olá! Vim pelo site da ${s.storeName} e gostaria de atendimento.`));
+  set('footerCopy', el => el.textContent = `© 2026 ${s.storeName}. Todos os direitos reservados.`);
+  set('quickWaLink', el => el.href = waUrl(`Olá! Preciso de atendimento na ${s.storeName} (Ciudad del Este).`));
 }
 
 // Render dynamic hero carousel
@@ -1587,7 +1641,7 @@ function renderAdmView() {
    MODAL & EVENT HELPERS
    ============================================ */
 function openModal(id) { document.getElementById(id).classList.add('open'); document.getElementById(id).setAttribute('aria-hidden', 'false'); }
-function closeModal(id) { document.getElementById(id).classList.remove('open'); document.getElementById(id).setAttribute('aria-hidden', 'true'); }
+function closeModal(id) { document.getElementById(id).classList.remove('open'); document.getElementById(id).setAttribute('aria-hidden', 'true'); if (id === 'camerasModal') { clearInterval(camClockTimer); stopActiveCamera(); } }
 function openCart() { document.getElementById('cartOverlay').classList.add('open'); document.getElementById('cartOverlay').setAttribute('aria-hidden', 'false'); }
 function closeCart() { document.getElementById('cartOverlay').classList.remove('open'); document.getElementById('cartOverlay').setAttribute('aria-hidden', 'true'); }
 
@@ -1713,9 +1767,18 @@ document.addEventListener('DOMContentLoaded', () => {
   document.getElementById('btnBridgeCams').addEventListener('click', openCamerasModal);
   document.getElementById('footCamsBtn').addEventListener('click', openCamerasModal);
   document.getElementById('quickCamsBtn').addEventListener('click', () => { document.getElementById('supportPopover').classList.remove('open'); openCamerasModal(); });
+  document.querySelectorAll('[data-cam-id]').forEach(el => el.addEventListener('click', (e) => {
+    e.stopPropagation();
+    switchCamera(el.dataset.camId);
+  }));
+  document.getElementById('camMuteBtn').addEventListener('click', () => {
+    const vid = document.getElementById('camVideo');
+    if (!vid) return;
+    vid.muted = !vid.muted;
+    document.getElementById('camMuteBtn').textContent = vid.muted ? '🔇 Ativar som' : '🔊 Silenciar';
+  });
   document.getElementById('camReloadBtn').addEventListener('click', () => {
-    const iframe = document.getElementById('camIframe');
-    iframe.src = CAM_LIVE_URL + '&t=' + Date.now();
+    switchCamera(activeCamId, true);
     showToast('Transmissão recarregada!');
   });
   document.getElementById('camFullBtn').addEventListener('click', () => {
@@ -1758,7 +1821,7 @@ document.addEventListener('DOMContentLoaded', () => {
   const toggleSupport = () => document.getElementById('supportPopover').classList.toggle('open');
   document.getElementById('waPillBtn').addEventListener('click', toggleSupport);
   document.getElementById('waFabBtn').addEventListener('click', toggleSupport);
-  document.getElementById('btnLiveConsult').addEventListener('click', toggleSupport);
+  const liveBtn = document.getElementById('btnLiveConsult'); if (liveBtn) liveBtn.addEventListener('click', toggleSupport);
   document.getElementById('closeSupportBtn').addEventListener('click', () => document.getElementById('supportPopover').classList.remove('open'));
   document.getElementById('quickGuideBtn').addEventListener('click', () => { document.getElementById('supportPopover').classList.remove('open'); openModal('guideModal'); });
 
@@ -1768,8 +1831,8 @@ document.addEventListener('DOMContentLoaded', () => {
     showToast('Abrindo WhatsApp da Import Uai...');
   });
   document.getElementById('btnCopyLink').addEventListener('click', async () => {
-    try { await navigator.clipboard.writeText(STORE.settings.instagram); } catch (_) {}
-    showToast(`Link do Instagram ${STORE.settings.instagramHandle} copiado!`);
+    try { await navigator.clipboard.writeText('https://importuai.github.io/'); } catch (_) {}
+    showToast('Link da loja copiado para compartilhar!');
   });
   document.getElementById('newsletterForm').addEventListener('submit', (e) => {
     e.preventDefault(); document.getElementById('newsletterEmail').value = '';

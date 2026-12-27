@@ -4,12 +4,13 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Import Uai — Perfumes Importados, Árabes &amp; Cosméticos | Ciudad del Este, PY</title>
-  <meta name="description" content="Import Uai (@import.uai.paraguay): perfumes importados originais, perfumaria árabe, skincare e cosméticos em Ciudad del Este, Paraguai. Somente retirada na loja." />
+  <meta name="description" content="Import Uai : perfumes importados originais, perfumaria árabe, skincare e cosméticos em Ciudad del Este, Paraguai. Somente retirada na loja." />
   <link rel="icon" type="image/png" href="assets/favicon_importuai_dark.png" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="styles.css?v=7" />
+  <link rel="stylesheet" href="styles.css?v=8" />
+  <script src="https://cdn.jsdelivr.net/npm/hls.js@1/dist/hls.min.js"></script>
 </head>
 <body>
 
@@ -28,10 +29,7 @@
     <!-- Tier 2: Utility Sub-Bar -->
     <div class="utility-bar">
       <div class="container utility-inner">
-        <a href="https://www.instagram.com/import.uai.paraguay/" target="_blank" rel="noopener" class="utility-left" id="utilityIgLink">
-          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><rect x="2" y="2" width="20" height="20" rx="5" ry="5"/><path d="M16 11.37A4 4 0 1 1 12.63 8 4 4 0 0 1 16 11.37z"/><line x1="17.5" y1="6.5" x2="17.51" y2="6.5"/></svg>
-          <span id="utilityIgText">@import.uai.paraguay</span>
-        </a>
+        <button type="button" class="utility-left" data-scroll-filter="marca-propria">MARCA PRÓPRIA IMPORT UAI</button>
         <div class="utility-right">
           <button type="button" class="util-pill util-pill--dark" id="btnHowToBuy">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
@@ -44,10 +42,6 @@
           <button type="button" class="util-pill util-pill--neutral" id="btnBridgeCams">
             <span class="cam-live-dot" style="animation:pulseDot 1.6s infinite;"></span>
             Câmera Ponte da Amizade
-          </button>
-          <button type="button" class="util-pill util-pill--gold" id="btnLiveConsult">
-            <span class="live-dot"></span>
-            Consultoria ao Vivo
           </button>
           <span class="util-location">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M21 10c0 7-9 13-9 13S3 17 3 10a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>
@@ -168,12 +162,6 @@
           <div class="hero-dots" id="heroDots" role="tablist" aria-label="Selecionar banner"></div>
         </div>
 
-        <!-- Clear Paraguay Pickup Notice -->
-        <div class="pickup-notice">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M21 10c0 7-9 13-9 13S3 17 3 10a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>
-          <span class="pickup-badge">Somente Retirada PY</span>
-          <span>Atendemos exclusivamente no <strong>Paraguai (Ciudad del Este)</strong>. Clientes do Brasil podem comprar online e <strong>retirar pessoalmente</strong> na loja. <strong>Não enviamos ao Brasil.</strong></span>
-        </div>
       </div>
     </section>
 
@@ -268,7 +256,7 @@
               Entrar na nossa comunidade
             </button>
             <button type="button" class="btn-wa-secondary" id="btnCopyLink">
-              Copiar link do Instagram
+              Copiar link para compartilhar
             </button>
           </div>
         </div>
@@ -346,7 +334,7 @@
       <div class="statement-inner">
         <h2 class="statement-headline">Uma nova <span>referência</span> em perfumaria, cosméticos e importados no Paraguai.</h2>
         <div class="statement-rule"></div>
-        <div class="statement-location" id="statementLoc">Ciudad del Este, Paraguai • @import.uai.paraguay</div>
+        <div class="statement-location" id="statementLoc">Ciudad del Este, Paraguai</div>
       </div>
     </section>
 
@@ -543,10 +531,6 @@
                 <span id="footerAddressText">Ciudad del Este, Paraguai (Somente retirada)</span>
               </div>
               <div class="footer-contact-item">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="2" width="20" height="20" rx="5" ry="5"/><path d="M16 11.37A4 4 0 1 1 12.63 8 4 4 0 0 1 16 11.37z"/><line x1="17.5" y1="6.5" x2="17.51" y2="6.5"/></svg>
-                <a href="https://www.instagram.com/import.uai.paraguay/" target="_blank" rel="noopener" id="footerIgLink">@import.uai.paraguay</a>
-              </div>
-              <div class="footer-contact-item">
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
                 <span id="footerHoursText">Seg – Sáb: 05:00 às 15:00 (PY)</span>
               </div>
@@ -554,9 +538,6 @@
             <div class="footer-social-row">
               <a href="https://wa.me/5581997906832" target="_blank" rel="noopener" class="footer-wa-btn" id="footerWaBtn" aria-label="Falar no WhatsApp">
                 <svg width="21" height="21" viewBox="0 0 24 24" fill="currentColor"><path d="M20.52 3.48A11.86 11.86 0 0 0 12.06 0C5.49 0 .14 5.35.14 11.92c0 2.1.55 4.15 1.59 5.96L0 24l6.3-1.65a11.87 11.87 0 0 0 5.76 1.47h.01c6.57 0 11.92-5.35 11.92-11.92 0-3.19-1.24-6.18-3.47-8.42zM12.06 21.8h-.01a9.86 9.86 0 0 1-5.03-1.38l-.36-.21-3.74.98 1-3.65-.24-.37a9.84 9.84 0 0 1-1.51-5.25c0-5.45 4.44-9.89 9.9-9.89 2.64 0 5.13 1.03 6.99 2.9a9.82 9.82 0 0 1 2.9 6.99c0 5.45-4.44 9.88-9.9 9.88zm5.43-7.41c-.3-.15-1.76-.87-2.03-.97-.27-.1-.47-.15-.67.15-.2.3-.77.97-.94 1.17-.17.2-.35.22-.65.07-.3-.15-1.26-.46-2.4-1.48-.89-.79-1.49-1.77-1.66-2.07-.17-.3-.02-.46.13-.61.13-.13.3-.35.45-.52.15-.17.2-.3.3-.5.1-.2.05-.37-.02-.52-.07-.15-.67-1.62-.92-2.22-.24-.58-.49-.5-.67-.51h-.57c-.2 0-.52.07-.79.37-.27.3-1.04 1.02-1.04 2.48s1.07 2.88 1.22 3.08c.15.2 2.1 3.2 5.08 4.49.71.31 1.26.49 1.69.63.71.22 1.36.19 1.87.12.57-.09 1.76-.72 2.01-1.41.25-.7.25-1.29.17-1.41-.07-.12-.27-.2-.57-.35z"/></svg>
-              </a>
-              <a href="https://www.instagram.com/import.uai.paraguay/" target="_blank" rel="noopener" class="footer-ig-btn" id="footerIgIconBtn" aria-label="Instagram Import Uai">
-                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="2" width="20" height="20" rx="5" ry="5"/><path d="M16 11.37A4 4 0 1 1 12.63 8 4 4 0 0 1 16 11.37z"/><line x1="17.5" y1="6.5" x2="17.51" y2="6.5"/></svg>
               </a>
             </div>
           </div>
@@ -585,7 +566,6 @@
       <button type="button" class="support-quick-btn" id="quickCamsBtn"><span>Ver Câmera Ponte da Amizade</span><span>→</span></button>
       <button type="button" class="support-quick-btn" id="quickGuideBtn"><span>Usar Guia Olfativo</span><span>→</span></button>
       <a href="https://wa.me/5581997906832" target="_blank" rel="noopener" class="support-quick-btn" id="quickWaLink"><span>Chamar no WhatsApp</span><span>→</span></a>
-      <a href="https://www.instagram.com/import.uai.paraguay/" target="_blank" rel="noopener" class="support-quick-btn" id="quickIgLink"><span>Instagram @import.uai.paraguay</span><span>→</span></a>
     </div>
   </div>
 
@@ -828,7 +808,7 @@
   </div>
 
   <!-- ===========================
-       CÂMERAS PONTE DA AMIZADE MODAL
+       CÂMERAS PONTE DA AMIZADE MODAL (3 AO VIVO NO SITE)
        =========================== -->
   <div class="overlay" id="camerasModal" aria-hidden="true">
     <div class="modal-card cam-modal-card" role="dialog" aria-modal="true" aria-label="Câmeras ao Vivo da Ponte da Amizade">
@@ -836,7 +816,7 @@
       <div class="cam-wrap">
         <div class="cam-topbar">
           <div>
-            <span class="eyebrow" style="color:var(--gold-bright);margin-bottom:4px;">Foz do Iguaçu, BR ⟷ Ciudad del Este, PY</span>
+            <span class="eyebrow" style="color:var(--gold-bright);margin-bottom:4px;">Foz do Iguaçu, Brasil ⟷ Ciudad del Este, Paraguai</span>
             <h2 style="font-size:22px;font-weight:800;letter-spacing:-0.02em;color:#fff;">Câmeras ao Vivo da Ponte da Amizade</h2>
           </div>
           <div class="cam-status-row">
@@ -850,36 +830,53 @@
           <div class="cam-player-head">
             <div class="cam-player-title">
               <span class="cam-live-dot"></span>
-              <span>Lado Paraguai — Sentido Brasil (Fila p/ Foz)</span>
+              <span id="camActiveTitle">Ponte da Amizade — Visão Panorâmica</span>
+              <span style="font-size:10.5px;color:rgba(255,255,255,0.55);font-weight:600;" id="camActiveMeta">Full HD 1080p · Catve.com</span>
             </div>
             <div class="cam-player-actions">
+              <button type="button" class="cam-ctrl-btn" id="camMuteBtn">🔇 Ativar som</button>
               <button type="button" class="cam-ctrl-btn" id="camReloadBtn">↻ Recarregar</button>
               <button type="button" class="cam-ctrl-btn" id="camFullBtn">⛶ Tela cheia</button>
             </div>
           </div>
           <div class="cam-frame-box" id="camFrameBox">
-            <iframe id="camIframe" src="about:blank" title="Lado Paraguai – Sentido Brasil (Fila p/ Foz)" allow="autoplay; fullscreen" allowfullscreen loading="lazy"></iframe>
+            <video id="camVideo" autoplay muted playsinline></video>
+            <iframe id="camIframe" src="about:blank" title="Câmera ao Vivo Lado Paraguai" allow="autoplay; fullscreen" allowfullscreen style="display:none;"></iframe>
+            <div class="cam-loading" id="camLoading">
+              <div class="cam-spinner"></div>
+              <span id="camLoadingText">Conectando transmissão ao vivo...</span>
+            </div>
+          </div>
+          <div class="cam-switcher">
+            <button type="button" class="cam-switch-btn active" data-cam-id="cam1">Ponte da Amizade</button>
+            <button type="button" class="cam-switch-btn" data-cam-id="cam2">Lado Paraguai (Volta)</button>
+            <button type="button" class="cam-switch-btn" data-cam-id="cam3">Aduana BR-277</button>
           </div>
         </div>
 
-        <div class="cam-grid">
-          <div class="cam-card active">
-            <span class="cam-card-tag">CAM 01 • Ao Vivo Aqui</span>
-            <div class="cam-card-title">Lado Paraguai — Sentido Brasil</div>
-            <div class="cam-card-sub">Ciudad del Este → Foz do Iguaçu (Fila de retorno)</div>
-            <button type="button" class="cam-card-btn cam-card-btn--active" id="camSelect1">Assistindo no topo</button>
-          </div>
-          <div class="cam-card">
-            <span class="cam-card-tag">CAM 02 • Panorâmica Catve</span>
-            <div class="cam-card-title">Ponte da Amizade — Visão Geral</div>
+        <div style="margin-bottom:10px;">
+          <h3 style="font-size:15px;font-weight:800;color:#fff;">Câmeras da Fronteira</h3>
+          <p style="font-size:12px;color:rgba(255,255,255,0.6);">Selecione qualquer ponto abaixo para transmitir ao vivo no player.</p>
+        </div>
+
+        <div class="cam-grid" id="camCardsGrid">
+          <div class="cam-card active" data-cam-id="cam1">
+            <span class="cam-card-tag">CAM 01 • Mais Acessada</span>
+            <div class="cam-card-title">Ponte da Amizade – Visão Panorâmica</div>
             <div class="cam-card-sub">Brasil ⟷ Paraguai (Ida, Volta e Aduana)</div>
-            <a href="https://catve.com/ponte-da-amizade/" target="_blank" rel="noopener" class="cam-card-btn">Abrir transmissão ↗</a>
+            <button type="button" class="cam-card-btn cam-card-btn--active" data-cam-id="cam1">Assistindo</button>
           </div>
-          <div class="cam-card">
-            <span class="cam-card-tag">CAM 03 • Aduana BR-277</span>
-            <div class="cam-card-title">Entrada da Ponte — Foz</div>
-            <div class="cam-card-sub">Rodovia BR-277 → Acesso à Fronteira</div>
-            <a href="https://bypharmacon.com/cameras-ponte" target="_blank" rel="noopener" class="cam-card-btn">Ver referência ↗</a>
+          <div class="cam-card" data-cam-id="cam2">
+            <span class="cam-card-tag">CAM 02 • Fila de Retorno</span>
+            <div class="cam-card-title">Lado Paraguai – Sentido Brasil</div>
+            <div class="cam-card-sub">Ciudad del Este → Foz do Iguaçu (Retorno)</div>
+            <button type="button" class="cam-card-btn" data-cam-id="cam2">Assistir</button>
+          </div>
+          <div class="cam-card" data-cam-id="cam3">
+            <span class="cam-card-tag">CAM 03 • Acesso Fronteira</span>
+            <div class="cam-card-title">BR-277 – Aduana Receita Federal</div>
+            <div class="cam-card-sub">Rodovia BR-277 → Entrada da Ponte (Foz)</div>
+            <button type="button" class="cam-card-btn" data-cam-id="cam3">Assistir</button>
           </div>
         </div>
 
@@ -941,6 +938,6 @@
   <!-- Toast Stack -->
   <div class="toast-container" id="toastContainer" aria-live="polite"></div>
 
-  <script src="app.js?v=7"></script>
+  <script src="app.js?v=8"></script>
 </body>
 </html>
