@@ -452,6 +452,9 @@ if (!STORE.settings.hours || STORE.settings.hours.includes('7:30')) {
 (STORE.banners || []).forEach(b => {
   if (Array.isArray(b.perks)) b.perks = b.perks.map(pk => pk.replace(/PIX,\s*USDT<br>e Dólar PY/i, 'PIX ou<br>Dólar USDT'));
 });
+(STORE.products || []).forEach(p => {
+  if (typeof p.stock !== 'number' || isNaN(p.stock)) p.stock = 10;
+});
 if (STORE.settings.announcement && (STORE.settings.announcement.includes('UAI10') || STORE.settings.announcement.includes('Não realizamos envio'))) {
   STORE.settings.announcement = 'Retirada em <strong>Ciudad del Este, PY</strong> • Seg – Sáb: <strong>05:00 às 15:00</strong>';
 }
@@ -662,8 +665,8 @@ function openCheckoutModal() {
     const totalUnits = cart.reduce((a, i) => a + i.qty, 0);
     const inCartIds = new Set(cart.map(i => i.id));
     const upsellPool = [
-      ...STORE.products.filter(p => !inCartIds.has(p.id) && (p.oldPrice > p.pixPrice || (p.categories || []).includes('promocoes'))),
-      ...STORE.products.filter(p => !inCartIds.has(p.id) && !(p.oldPrice > p.pixPrice || (p.categories || []).includes('promocoes')))
+      ...STORE.products.filter(p => !inCartIds.has(p.id) && getProductStock(p) > 0 && (p.oldPrice > p.pixPrice || (p.categories || []).includes('promocoes'))),
+      ...STORE.products.filter(p => !inCartIds.has(p.id) && getProductStock(p) > 0 && !(p.oldPrice > p.pixPrice || (p.categories || []).includes('promocoes')))
     ].slice(0, 3);
 
     const itemsHtml = cart.map(item => {
@@ -776,12 +779,20 @@ function openCheckoutModal() {
       total,
       status: 'Aguardando',
       stage: 'financeiro',
+      stockDeducted: true,
       checkedItems: [],
-      log: [{ at: nowStamp(), by: 'Site', msg: `Pedido criado (${payMethod})` }],
+      log: [{ at: nowStamp(), by: 'Site', msg: `Pedido criado (${payMethod}) — estoque reservado` }],
       items: structuredClone(cart)
     };
+    // Deduct ordered quantities from live product stock
+    cart.forEach(item => {
+      const prod = STORE.products.find(x => x.id === item.id);
+      if (prod) prod.stock = Math.max(0, getProductStock(prod) - item.qty);
+    });
+    saveStore();
     ORDERS.unshift(order);
     saveJSON(ORDERS_KEY, ORDERS);
+    refreshAllViews();
     cart = []; appliedCoupon = null;
     updateCartUI();
 
@@ -839,6 +850,8 @@ function openCheckoutModal() {
       const it = cart.find(i => i.key === btn.dataset.ckTierKey);
       const q = Number(btn.dataset.ckTierQty);
       if (it) {
+        const avail = getProductStockById(it.id);
+        if (q > avail) { showToast(`Estoque disponível: apenas ${avail} un.`); return; }
         it.qty = q;
         updateCartUI(true);
         if (currentRoute === 'carrinho') renderFullCartPage();
@@ -1209,6 +1222,16 @@ function printOrderBagLabel(order) {
 let editingProductId = null;
 
 // Formatters & Toast
+
+function getProductStock(p) {
+  if (!p) return 0;
+  if (typeof p.stock === 'number' && !isNaN(p.stock)) return Math.max(0, Math.floor(p.stock));
+  return 10;
+}
+function getProductStockById(id) {
+  return getProductStock(STORE.products.find(x => x.id === id));
+}
+
 const fmtBRL = (val) => Number(val || 0).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
 const fmtUSD = (brl) => `US$ ${(Number(brl || 0) / Number(STORE.settings.usdRate || 5.70)).toFixed(2).replace('.', ',')}`;
 const getDiscountPct = (p) => (p.oldPrice && p.oldPrice > p.pixPrice) ? Math.round(((p.oldPrice - p.pixPrice) / p.oldPrice) * 100) : 0;
@@ -1444,8 +1467,13 @@ function startHeroAuto() {
 // Product Card (B&W + Gold ONLY on Discount badge & PIX tag)
 function renderCard(p) {
   const discount = getDiscountPct(p);
+  const stock = getProductStock(p);
   let badgeHtml = '';
-  if (p.badgeType === 'kit' && discount > 0) {
+  if (stock <= 0) {
+    badgeHtml = `<span class="product-badge product-badge--out">Esgotado</span>`;
+  } else if (stock <= 3) {
+    badgeHtml = `<span class="product-badge product-badge--low">Últimas ${stock} un.</span>`;
+  } else if (p.badgeType === 'kit' && discount > 0) {
     badgeHtml = `<span class="product-badge product-badge--kit">Kit • -${discount}%</span>`;
   } else if (p.badgeType === 'new') {
     badgeHtml = `<span class="product-badge product-badge--new">Lançamento</span>`;
@@ -1458,7 +1486,7 @@ function renderCard(p) {
     : `<div class="price-from"><span>Preço na loja</span></div>`;
 
   return `
-    <article class="product-card" data-product-id="${p.id}">
+    <article class="product-card ${stock <= 0 ? 'product-card--out' : ''}" data-product-id="${p.id}">
       ${badgeHtml}
       <button type="button" class="product-img-btn" data-open-product="${p.id}" aria-label="Ver ${p.name}">
         <img src="${p.img}" alt="${p.name}" decoding="async" />
@@ -1475,9 +1503,8 @@ function renderCard(p) {
         <div class="price-usd">${fmtUSD(p.pixPrice)}<span class="hide-xs"> • Retirada CDE</span></div>
       </div>
       <div class="product-actions">
-        <button type="button" class="btn-card-add" data-add-cart="${p.id}">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M6 2L3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z"/><line x1="3" y1="6" x2="21" y2="6"/><path d="M16 10a4 4 0 0 1-8 0"/></svg>
-          Adicionar
+        <button type="button" class="btn-card-add" data-add-cart="${p.id}" ${stock <= 0 ? 'disabled' : ''}>
+          ${stock <= 0 ? 'Esgotado' : `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M6 2L3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z"/><line x1="3" y1="6" x2="21" y2="6"/><path d="M16 10a4 4 0 0 1-8 0"/></svg> Adicionar`}
         </button>
         <button type="button" class="btn-card-view" data-open-product="${p.id}">Ver<span class="hide-xs"> →</span></button>
       </div>
@@ -1577,7 +1604,20 @@ function addToCart(productId, sizeLabel = null, qty = 1, notify = true) {
   const unitPrice = p.pixPrice * sizeObj.mult;
   const key = `${p.id}::${chosenSize}`;
 
+  const avail = getProductStock(p);
+  if (avail <= 0) {
+    if (notify) showToast(`${p.name} está esgotado no momento.`);
+    return false;
+  }
   const existing = cart.find(i => i.key === key);
+  const currentInCart = existing ? existing.qty : 0;
+  if (currentInCart + qty > avail) {
+    const left = Math.max(0, avail - currentInCart);
+    if (left === 0) { showToast(`Limite de estoque atingido (${avail} un.).`); return false; }
+    qty = left;
+    showToast(`Adicionamos as últimas ${left} un. disponíveis!`);
+    notify = false;
+  }
   if (existing) existing.qty += qty;
   else cart.push({ key, id: p.id, name: p.name, brand: p.brand, img: p.img, size: chosenSize, price: unitPrice, qty });
   updateCartUI(true);
@@ -1869,6 +1909,7 @@ function renderAdmView() {
               <div style="font-size:12px;color:#991B1B;margin-bottom:8px;"><strong>Pendência:</strong> ${o.pendencyReason || 'Comprovante em verificação.'}</div>
               <div class="ord-btn-row">
                 <button type="button" class="ord-btn-ok" data-ord-pay-ok="${idx}">✓ Resolver e Confirmar Pago</button>
+                ${o.stockDeducted ? `<button type="button" class="ord-btn-util" data-ord-restock="${idx}">↩ Devolver ao Estoque</button>` : '<span style="font-size:11.5px;color:#166534;font-weight:700;">Estoque já devolvido ✓</span>'}
                 ${o.receiptName ? `<button type="button" class="ord-btn-util" data-ord-view-rec="${idx}">📎 Ver Comprovante</button>` : ''}
               </div>
             </div>
@@ -2027,6 +2068,22 @@ function renderAdmView() {
       renderAdmView();
     }));
 
+    container.querySelectorAll('[data-ord-restock]').forEach(b => b.addEventListener('click', () => {
+      const ord = ORDERS[Number(b.dataset.ordRestock)];
+      if (!ord || !ord.stockDeducted) return;
+      ord.items.forEach(item => {
+        const prod = STORE.products.find(x => x.id === item.id);
+        if (prod) prod.stock = getProductStock(prod) + item.qty;
+      });
+      ord.stockDeducted = false;
+      addOrderLog(ord, 'Itens devolvidos ao estoque');
+      saveStore();
+      saveJSON(ORDERS_KEY, ORDERS);
+      refreshAllViews();
+      showToast(`Estoque de ${ord.code} devolvido com sucesso!`);
+      renderAdmView();
+    }));
+
     // Receipt preview & Bag Label
     container.querySelectorAll('[data-ord-view-rec]').forEach(b => b.addEventListener('click', () => {
       openReceiptPreview(ORDERS[Number(b.dataset.ordViewRec)]);
@@ -2106,7 +2163,7 @@ function renderAdmView() {
 
   if (admTab === 'dashboard') {
     const promos = STORE.products.filter(p => p.categories.includes('promocoes')).length;
-    const kits = STORE.products.filter(p => p.categories.includes('kits')).length;
+    const lowStock = STORE.products.filter(p => getProductStock(p) <= 3).length;
     container.innerHTML = `
       <div class="adm-header">
         <div><h2 class="adm-title">Visão Geral</h2><p class="adm-sub">Todas as alterações salvam automaticamente e aparecem na loja em tempo real.</p></div>
@@ -2114,14 +2171,14 @@ function renderAdmView() {
       </div>
       <div class="adm-stats">
         <div class="adm-stat-card"><div class="adm-stat-label">Produtos</div><div class="adm-stat-val">${STORE.products.length}</div></div>
-        <div class="adm-stat-card"><div class="adm-stat-label">Em Promoção</div><div class="adm-stat-val">${promos}</div></div>
+        <div class="adm-stat-card"><div class="adm-stat-label">Estoque Baixo / Zero</div><div class="adm-stat-val" style="color:${lowStock > 0 ? '#DC2626' : '#166534'};">${lowStock}</div></div>
         <div class="adm-stat-card"><div class="adm-stat-label">Pedidos no Site</div><div class="adm-stat-val">${ORDERS.length}</div></div>
         <div class="adm-stat-card"><div class="adm-stat-label">Dólar Base</div><div class="adm-stat-val">R$ ${Number(STORE.settings.usdRate).toFixed(2)}</div></div>
       </div>
       <div class="adm-panel">
         <h3 style="font-size:15px;font-weight:800;margin-bottom:8px;">Como funciona o salvamento</h3>
         <p style="font-size:13px;color:var(--text-secondary);line-height:1.55;">
-          Tudo que você editar aqui (novos produtos, fotos enviadas do celular/PC, preços, banners, cupons e WhatsApp) fica salvo imediatamente no navegador (<code>localStorage</code>). Use a aba <strong>Backup JSON</strong> para baixar uma cópia de segurança e importar em outro dispositivo.
+          Tudo que você editar aqui (novos produtos, fotos enviadas do celular/PC, preços, banners, estoque, equipe e WhatsApp) fica salvo imediatamente no navegador (<code>localStorage</code>). Use a aba <strong>Backup JSON</strong> para baixar uma cópia de segurança e importar em outro dispositivo.
         </p>
       </div>
     `;
@@ -2136,7 +2193,7 @@ function renderAdmView() {
         id: 'prod-' + Date.now(), name: '', brand: '', img: GALLERY_PRESETS[0],
         oldPrice: 0, pixPrice: 299, categories: ['perfumes', 'novidades'], badgeType: 'new',
         family: 'floral', occasion: ['dia'], rating: 5.0, reviews: 12,
-        description: '', notes: ['Original Lacrado'], sizes: [{ label: '100ml', mult: 1 }]
+        stock: 10, description: '', notes: ['Original Lacrado'], sizes: [{ label: '100ml', mult: 1 }]
       } : structuredClone(STORE.products.find(x => x.id === editingProductId));
 
       const allCats = ['promocoes', 'kits', 'miniaturas', 'feminino', 'masculino', 'arabes', 'nicho', 'skincare', 'cabelos', 'novidades', 'perfumes'];
@@ -2151,6 +2208,7 @@ function renderAdmView() {
             <div><label class="field-label">Marca *</label><input class="field-input" id="fBrand" value="${p.brand.replace(/"/g,'&quot;')}" required placeholder="Ex: Dior, Lattafa..." /></div>
             <div><label class="field-label">Preço PIX (R$) *</label><input class="field-input" type="number" step="0.01" id="fPix" value="${p.pixPrice}" required /></div>
             <div><label class="field-label">Preço Anterior / De (R$, 0 = sem desconto)</label><input class="field-input" type="number" step="0.01" id="fOld" value="${p.oldPrice || 0}" /></div>
+            <div><label class="field-label">Quantidade em Estoque * <span style="font-weight:600;color:#6B7280;text-transform:none;">(0 = Esgotado)</span></label><input class="field-input" type="number" min="0" step="1" id="fStock" value="${getProductStock(p)}" required style="border-color:var(--gold);" /></div>
             <div>
               <label class="field-label">Selo (Badge)</label>
               <select class="field-select" id="fBadge">
@@ -2226,6 +2284,7 @@ function renderAdmView() {
           brand: document.getElementById('fBrand').value.trim(),
           pixPrice: parseFloat(document.getElementById('fPix').value) || 0,
           oldPrice: parseFloat(document.getElementById('fOld').value) || 0,
+          stock: Math.max(0, parseInt(document.getElementById('fStock').value, 10) || 0),
           badgeType: document.getElementById('fBadge').value,
           family: document.getElementById('fFamily').value,
           categories: cats.length ? cats : ['perfumes'],
@@ -2253,13 +2312,24 @@ function renderAdmView() {
       </div>
       <div class="adm-panel adm-table-wrap">
         <table class="adm-table">
-          <thead><tr><th>Foto</th><th>Produto</th><th>Marca</th><th>PIX (R$)</th><th>Ações</th></tr></thead>
+          <thead><tr><th>Foto</th><th>Produto</th><th>Estoque</th><th>PIX (R$)</th><th>Ações</th></tr></thead>
           <tbody>
             ${STORE.products.map(p => `
               <tr>
                 <td><img src="${p.img}" class="adm-thumb" alt="${p.name}" /></td>
-                <td><strong>${p.name}</strong><div style="font-size:11px;color:var(--text-muted);">${p.categories.join(', ')}</div></td>
-                <td>${p.brand}</td>
+                <td><strong>${p.name}</strong><div style="font-size:11px;color:var(--text-muted);">${p.brand} • ${p.categories.slice(0,3).join(', ')}</div></td>
+                <td>
+                  ${(() => {
+                    const st = getProductStock(p);
+                    const cls = st <= 0 ? 'zero' : (st <= 3 ? 'low' : 'ok');
+                    const lbl = st <= 0 ? 'Esgotado' : (st <= 3 ? 'Baixo' : 'OK');
+                    return `<div class="adm-stock-ctrl">
+                      <button type="button" class="adm-stock-btn" data-stock-dec="${p.id}">−</button>
+                      <input type="number" min="0" step="1" class="adm-stock-num" data-stock-val="${p.id}" value="${st}" aria-label="Estoque ${p.name}" />
+                      <button type="button" class="adm-stock-btn" data-stock-inc="${p.id}">+</button>
+                    </div><div><span class="adm-stock-badge adm-stock-badge--${cls}">${lbl}</span></div>`;
+                  })()}
+                </td>
                 <td><strong>${fmtBRL(p.pixPrice)}</strong><div style="font-size:11px;color:var(--text-muted);">${fmtUSD(p.pixPrice)}</div></td>
                 <td style="white-space:nowrap;">
                   <button type="button" class="adm-action-btn" data-adm-edit="${p.id}">Editar</button>
@@ -2271,6 +2341,24 @@ function renderAdmView() {
         </table>
       </div>
     `;
+    const setStock = (pid, val) => {
+      const prod = STORE.products.find(x => x.id === pid);
+      if (!prod) return;
+      prod.stock = Math.max(0, Math.floor(Number(val) || 0));
+      saveStore(); refreshAllViews(); renderAdmView();
+      showToast(`${prod.name}: estoque = ${prod.stock} un.`);
+    };
+    container.querySelectorAll('[data-stock-dec]').forEach(b => b.addEventListener('click', () => {
+      const pid = b.dataset.stockDec;
+      setStock(pid, getProductStockById(pid) - 1);
+    }));
+    container.querySelectorAll('[data-stock-inc]').forEach(b => b.addEventListener('click', () => {
+      const pid = b.dataset.stockInc;
+      setStock(pid, getProductStockById(pid) + 1);
+    }));
+    container.querySelectorAll('[data-stock-val]').forEach(inp => inp.addEventListener('change', () => {
+      setStock(inp.dataset.stockVal, inp.value);
+    }));
     document.getElementById('admNewProdBtn').addEventListener('click', () => { editingProductId = 'NEW'; renderAdmView(); });
     container.querySelectorAll('[data-adm-edit]').forEach(b => b.addEventListener('click', () => { editingProductId = b.dataset.admEdit; renderAdmView(); }));
     container.querySelectorAll('[data-adm-del]').forEach(b => b.addEventListener('click', () => {
@@ -2545,13 +2633,15 @@ document.addEventListener('DOMContentLoaded', () => {
     const br = e.target.closest('[data-brand-filter]');
     if (br) { navigateTo('produtos', { reset: true, brand: br.dataset.brandFilter }); return; }
     const l5 = e.target.closest('[data-levar5]');
-    if (l5) { const it = cart.find(i => i.key === l5.dataset.levar5); if (it) { it.qty = 5; updateCartUI(true); if (currentRoute === 'carrinho') renderFullCartPage(); showToast('Quantidade atualizada para 5 un. (Atacado -5%)!'); } return; }
+    if (l5) { const it = cart.find(i => i.key === l5.dataset.levar5); if (it) { const av = getProductStockById(it.id); if (av < 5) { showToast(`Estoque disponível: apenas ${av} un.`); return; } it.qty = 5; updateCartUI(true); if (currentRoute === 'carrinho') renderFullCartPage(); showToast('Quantidade atualizada para 5 un. (Atacado -5%)!'); } return; }
     const sf = e.target.closest('[data-filter], [data-scroll-filter]');
     if (sf) { const fk = sf.dataset.filter || sf.dataset.scrollFilter; if (currentRoute !== 'home') navigateTo('home'); applyFilterAndScroll(fk); return; }
     if (e.target.closest('[data-open-guide]')) { openModal('guideModal'); return; }
     const addBtn = e.target.closest('[data-add-cart]');
     if (addBtn) {
-      addToCart(addBtn.dataset.addCart);
+      if (addBtn.disabled) return;
+      const ok = addToCart(addBtn.dataset.addCart);
+      if (ok === false) return;
       addBtn.classList.add('added'); const prev = addBtn.innerHTML; addBtn.textContent = '✓ Adicionado';
       setTimeout(() => { addBtn.classList.remove('added'); addBtn.innerHTML = prev; }, 1100);
       return;
@@ -2561,7 +2651,7 @@ document.addEventListener('DOMContentLoaded', () => {
     const dec = e.target.closest('[data-cart-dec]');
     if (dec) { const it = cart.find(i => i.key === dec.dataset.cartDec); if (it) { it.qty > 1 ? it.qty-- : (cart = cart.filter(x => x.key !== it.key)); updateCartUI(); if (currentRoute === 'carrinho') renderFullCartPage(); } return; }
     const inc = e.target.closest('[data-cart-inc]');
-    if (inc) { const it = cart.find(i => i.key === inc.dataset.cartInc); if (it) { it.qty++; updateCartUI(); if (currentRoute === 'carrinho') renderFullCartPage(); } return; }
+    if (inc) { const it = cart.find(i => i.key === inc.dataset.cartInc); if (it) { const av = getProductStockById(it.id); if (it.qty >= av) { showToast(`Estoque máximo disponível: ${av} un.`); return; } it.qty++; updateCartUI(); if (currentRoute === 'carrinho') renderFullCartPage(); } return; }
     const rem = e.target.closest('[data-cart-rem]');
     if (rem) { cart = cart.filter(x => x.key !== rem.dataset.cartRem); updateCartUI(); return; }
     const closeM = e.target.closest('[data-close-modal]');
@@ -3000,7 +3090,12 @@ function renderProductDetailPage(id) {
           <div>
             <div class="pdp-meta-row">
               <span class="pdm-brand" style="margin:0;">${p.brand}</span>
-              <span class="pdp-stock-pill">● Em estoque</span>
+              ${(() => {
+  const st = getProductStock(p);
+  if (st <= 0) return '<span class="pdp-stock-pill pdp-stock-pill--zero">● Esgotado</span>';
+  if (st <= 4) return `<span class="pdp-stock-pill pdp-stock-pill--low">● Restam ${st} un.</span>`;
+  return `<span class="pdp-stock-pill">● Em estoque (${st} un.)</span>`;
+})()}
               <span style="font-size:12px;color:#6B7280;font-weight:700;">★ ${(p.rating || 4.9).toFixed(1)}</span>
             </div>
             <h1 class="pdm-title" style="font-size:26px;">${p.name}</h1>
@@ -3028,8 +3123,8 @@ function renderProductDetailPage(id) {
             </div>
             <div class="pdm-qty-row" style="margin-bottom:10px;flex-wrap:wrap;">
               <div class="qty-control"><button type="button" class="qty-btn" id="pdpDec">−</button><span class="qty-val">${qty}</span><button type="button" class="qty-btn" id="pdpInc">+</button></div>
-              <button type="button" class="btn-black-solid" style="flex:1;height:44px;" id="pdpAddOnly">Adicionar ao Carrinho</button>
-              <button type="button" class="btn-gold-solid" style="flex:1;height:44px;" id="pdpBuyNow">Comprar Agora</button>
+              <button type="button" class="btn-black-solid" style="flex:1;height:44px;" id="pdpAddOnly" ${getProductStock(p) <= 0 ? 'disabled' : ''}>${getProductStock(p) <= 0 ? 'Esgotado' : 'Adicionar ao Carrinho'}</button>
+              <button type="button" class="btn-gold-solid" style="flex:1;height:44px;" id="pdpBuyNow" ${getProductStock(p) <= 0 ? 'disabled' : ''}>Comprar Agora</button>
             </div>
             <a href="${waUrl(`Olha esse produto na ${STORE.settings.storeName}: *${p.name}* (${fmtBRL(base)} / ${fmtUSD(base)}) — https://importuai.github.io/`)}" target="_blank" rel="noopener" style="font-size:12.5px;font-weight:700;color:var(--gold-deep);display:inline-flex;align-items:center;gap:6px;">Compartilhar no WhatsApp →</a>
             <div class="pdp-info-grid">
@@ -3048,13 +3143,17 @@ function renderProductDetailPage(id) {
           <strong>${fmtBRL(totalVal)}</strong>
           <span>${fmtUSD(totalVal)}</span>
         </div>
-        <button type="button" class="btn-black-solid" id="pdpStickyAdd">+ Carrinho</button>
-        <button type="button" class="btn-gold-solid" id="pdpStickyBuy">Comprar Agora</button>
+        <button type="button" class="btn-black-solid" id="pdpStickyAdd" ${getProductStock(p) <= 0 ? 'disabled' : ''}>${getProductStock(p) <= 0 ? 'Esgotado' : '+ Carrinho'}</button>
+        <button type="button" class="btn-gold-solid" id="pdpStickyBuy" ${getProductStock(p) <= 0 ? 'disabled' : ''}>Comprar Agora</button>
       </div>
     `;
     spa.querySelectorAll('[data-pdp-sz]').forEach(b => b.addEventListener('click', () => { szIdx = Number(b.dataset.pdpSz); draw(); }));
     document.getElementById('pdpDec').addEventListener('click', () => { if (qty > 1) { qty--; draw(); } });
-    document.getElementById('pdpInc').addEventListener('click', () => { qty++; draw(); });
+    document.getElementById('pdpInc').addEventListener('click', () => {
+      const av = getProductStock(p);
+      if (qty >= av) { showToast(`Estoque máximo disponível: ${av} un.`); return; }
+      qty++; draw();
+    });
     document.getElementById('pdpAddOnly').addEventListener('click', () => addToCart(p.id, sz.label, qty));
     document.getElementById('pdpBuyNow').addEventListener('click', () => { addToCart(p.id, sz.label, qty, false); openCheckoutModal(); });
     document.getElementById('pdpStickyAdd')?.addEventListener('click', () => addToCart(p.id, sz.label, qty));
