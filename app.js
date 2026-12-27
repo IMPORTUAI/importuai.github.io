@@ -17,6 +17,8 @@ const DEFAULT_SETTINGS = {
   announcement: 'Somente retirada em <strong>Ciudad del Este, PY</strong> • Não realizamos envio ao Brasil • Cupom: <strong>UAI10</strong>',
   tagline: 'Perfumes importados, perfumaria árabe e cosméticos originais em Ciudad del Este, Paraguai. Somente retirada na loja.',
   usdRate: 5.65,
+  pixKey: '00020126360014br.gov.bcb.pix0114+55819979068325204000053039865802BR5910IMPORT UAI6014CIUDAD DEL ESTE62070503***6304ABCD',
+  usdtWallet: 'TYImportUaiTRC20WalletExampleX9kL2pQ8rV',
   adminPass: 'uai2026',
   coupons: [
     { code: 'UAI10', pct: 10 },
@@ -184,7 +186,7 @@ const DEFAULT_PRODUCTS = [
     oldPrice: 980.0,
     pixPrice: 689.0,
     badgeType: 'kit',
-    categories: ['promocoes', 'kits', 'perfumes', 'arabes', 'destaques'],
+    categories: ['promocoes', 'kits', 'marca-propria', 'perfumes', 'arabes', 'destaques'],
     family: 'floral',
     occasion: ['encontro', 'noite'],
     rating: 5.0,
@@ -354,7 +356,7 @@ const DEFAULT_PRODUCTS = [
     oldPrice: 1120.0,
     pixPrice: 849.0,
     badgeType: 'kit',
-    categories: ['kits', 'perfumes', 'nicho', 'masculinos'],
+    categories: ['kits', 'marca-propria', 'perfumes', 'nicho', 'masculinos'],
     family: 'amadeirado',
     occasion: ['dia', 'noite', 'encontro'],
     rating: 5.0,
@@ -591,112 +593,185 @@ function openCheckoutModal() {
   if (!cart.length) return;
   closeCart();
   const u = getCurrentUser();
-  const subtotal = cart.reduce((acc, i) => acc + i.price * i.qty, 0);
-  const disc = subtotal * getCouponRate(appliedCoupon);
-  const total = Math.max(0, subtotal - disc);
+  const { subtotal, tierDiscount, couponDiscount, total } = getCartTotals();
+  const parts = (u && u.name ? u.name.trim().split(' ') : ['']);
+  const firstName = parts[0] || '';
+  const lastName = parts.slice(1).join(' ') || '';
+
   let payMethod = 'PIX';
+  let buyerData = {
+    firstName, lastName,
+    email: u ? u.email : '',
+    phone: u ? (u.phone || '') : '',
+    doc: '',
+    notes: ''
+  };
+  let receiptDataUrl = null;
+  let receiptFileName = '';
   const box = document.getElementById('checkoutModalBody');
 
-  box.innerHTML = `
-    <span class="eyebrow eyebrow--pill">Finalização no Site</span>
-    <h2 class="simple-modal-title">Concluir Pedido</h2>
-    <p class="simple-modal-sub">Ao confirmar, você recebe na hora seu <strong>número único de compra</strong> para separarmos seus produtos em Ciudad del Este, PY.</p>
-    <form id="siteCheckoutForm">
-      <label class="field-label" for="ckName">Nome completo *</label>
-      <input class="field-input" id="ckName" value="${u ? u.name.replace(/"/g,'&quot;') : ''}" placeholder="Seu nome" required />
-      <div class="adm-form-grid">
-        <div><label class="field-label" for="ckPhone">WhatsApp *</label><input class="field-input" id="ckPhone" value="${u ? (u.phone || '') : ''}" placeholder="+55 81 99999-9999" required /></div>
-        <div><label class="field-label" for="ckEmail">E-mail</label><input class="field-input" type="email" id="ckEmail" value="${u ? u.email : ''}" placeholder="opcional@email.com" /></div>
-      </div>
-      <label class="field-label">Forma de pagamento</label>
-      <div class="pay-methods">
-        <button type="button" class="pay-opt active" data-pay="PIX">PIX</button>
-        <button type="button" class="pay-opt" data-pay="USDT (Tether)">USDT</button>
-        <button type="button" class="pay-opt" data-pay="Dólar na retirada">Dólar (CDE)</button>
-      </div>
-      <label class="field-label" for="ckNotes">Observação / Previsão de retirada (opcional)</label>
-      <input class="field-input" id="ckNotes" placeholder="Ex: Retiro amanhã às 09:00" />
-      <div class="receipt-summary">
-        <div style="font-size:11px;font-weight:800;text-transform:uppercase;color:var(--text-muted);margin-bottom:6px;">Resumo (${cart.reduce((a,i)=>a+i.qty,0)} itens)</div>
-        ${cart.map(i => `<div style="display:flex;justify-content:space-between;font-size:12.5px;margin-bottom:3px;"><span>${i.qty}x ${i.name} (${i.size})</span><strong>${fmtBRL(i.price * i.qty)}</strong></div>`).join('')}
-        ${disc > 0 ? `<div style="display:flex;justify-content:space-between;font-size:12.5px;color:var(--gold-deep);font-weight:700;margin-top:4px;"><span>Cupom ${appliedCoupon}</span><span>-${fmtBRL(disc)}</span></div>` : ''}
-        <div style="display:flex;justify-content:space-between;border-top:1px solid var(--border);margin-top:8px;padding-top:8px;font-size:15px;font-weight:800;">
-          <span>Total (Retirada CDE)</span><span>${fmtBRL(total)} <span style="font-size:12px;color:var(--text-muted);font-weight:600;">(${fmtUSD(total)})</span></span>
-        </div>
-      </div>
-      <button type="submit" class="btn-gold-solid" style="width:100%;">Confirmar Pedido e Gerar Número →</button>
-    </form>
-  `;
-
-  box.querySelectorAll('[data-pay]').forEach(b => b.addEventListener('click', () => {
-    box.querySelectorAll('[data-pay]').forEach(x => x.classList.remove('active'));
-    b.classList.add('active'); payMethod = b.dataset.pay;
-  }));
-
-  document.getElementById('siteCheckoutForm').addEventListener('submit', (e) => {
-    e.preventDefault();
-    const code = generateOrderCode();
-    const order = {
-      code,
-      date: new Date().toLocaleString('pt-BR', { day:'2-digit', month:'2-digit', year:'numeric', hour:'2-digit', minute:'2-digit' }),
-      customer: document.getElementById('ckName').value.trim(),
-      phone: document.getElementById('ckPhone').value.trim(),
-      email: document.getElementById('ckEmail').value.trim().toLowerCase(),
-      userId: u ? u.email : null,
-      payment: payMethod,
-      notes: document.getElementById('ckNotes').value.trim(),
-      coupon: disc > 0 ? appliedCoupon : null,
-      discount: disc,
-      subtotal,
-      total,
-      status: 'Aguardando',
-      items: structuredClone(cart)
-    };
-    ORDERS.unshift(order);
-    saveJSON(ORDERS_KEY, ORDERS);
-    cart = []; appliedCoupon = null;
-    updateCartUI();
-
-    const waText = [
-      `Olá, *${STORE.settings.storeName}*! Fiz o pedido *${order.code}* pelo site:`,
-      `• Cliente: ${order.customer} (${order.phone})`,
-      `• Pagamento: ${order.payment}`,
-      ...order.items.map(i => `• ${i.qty}x ${i.name} (${i.size}) — ${fmtBRL(i.price * i.qty)}`),
-      `*Total: ${fmtBRL(order.total)} (${fmtUSD(order.total)})*`,
-      ...(order.notes ? [`Obs: ${order.notes}`] : []),
-      'Modalidade: Retirada em Ciudad del Este, PY'
-    ].join('\n');
-
+  function renderStep1() {
     box.innerHTML = `
-      <div class="receipt-box">
-        <div class="receipt-icon">✓</div>
-        <span class="eyebrow eyebrow--pill">Pedido Registrado</span>
-        <h2 class="simple-modal-title" style="padding:0;">Seu número de compra é:</h2>
-        <div class="receipt-code-card">
-          <span class="receipt-code">${order.code}</span>
-          <button type="button" class="receipt-copy" id="copyOrderCodeBtn">Copiar</button>
+      <span class="eyebrow eyebrow--pill">Passo 1 de 2 • Dados</span>
+      <h2 class="simple-modal-title">Preencha seus dados</h2>
+      <p class="simple-modal-sub">Escolha <strong>PIX</strong> ou <strong>USDT (rede TRC-20)</strong> e toque em Finalizar pedido.</p>
+      <form id="ckStep1Form">
+        <div class="adm-form-grid">
+          <div><label class="field-label">Nome *</label><input class="field-input" id="ckFirst" value="${buyerData.firstName.replace(/"/g,'&quot;')}" placeholder="Maria" required /></div>
+          <div><label class="field-label">Sobrenome *</label><input class="field-input" id="ckLast" value="${buyerData.lastName.replace(/"/g,'&quot;')}" placeholder="Silva" required /></div>
+          <div><label class="field-label">E-mail *</label><input class="field-input" type="email" id="ckEmail" value="${buyerData.email}" placeholder="maria@email.com" required /></div>
+          <div><label class="field-label">Telefone / WhatsApp *</label><input class="field-input" id="ckPhone" value="${buyerData.phone}" placeholder="+595 0981 000000" required /></div>
         </div>
-        <p style="font-size:13px;color:var(--text-secondary);margin-bottom:14px;">Apresente esse número na loja ou envie no WhatsApp para separarmos seus produtos em <strong>Ciudad del Este, PY</strong>.</p>
+        <label class="field-label">Documento (RUC / CI / CPF) *</label>
+        <input class="field-input" id="ckDoc" value="${buyerData.doc}" placeholder="Ex: 1234567 ou 000.000.000-00" required />
+        <label class="field-label">Forma de pagamento</label>
+        <div class="pay-methods" style="grid-template-columns:1fr 1fr;">
+          <button type="button" class="pay-opt ${payMethod === 'PIX' ? 'active' : ''}" data-pay="PIX">PIX (em Reais)</button>
+          <button type="button" class="pay-opt ${payMethod === 'USDT (TRC-20)' ? 'active' : ''}" data-pay="USDT (TRC-20)">USDT (TRC-20)</button>
+        </div>
         <div class="receipt-summary">
-          <div><strong>Cliente:</strong> ${order.customer}</div>
-          <div><strong>Pagamento:</strong> ${order.payment}</div>
-          <div><strong>Total:</strong> ${fmtBRL(order.total)} (${fmtUSD(order.total)})</div>
-          <div><strong>Horário retirada:</strong> ${STORE.settings.hours}</div>
-          <div style="margin-top:6px;"><strong>Itens:</strong> ${order.items.map(i => `${i.qty}x ${i.name} (${i.size})`).join(', ')}</div>
+          <div style="display:flex;justify-content:space-between;font-size:12.5px;"><span>Subtotal (${cart.reduce((a,i)=>a+i.qty,0)} un.)</span><strong>${fmtBRL(subtotal)}</strong></div>
+          ${tierDiscount > 0 ? `<div style="display:flex;justify-content:space-between;font-size:12.5px;color:var(--gold-deep);font-weight:700;"><span>Desconto Atacado</span><span>-${fmtBRL(tierDiscount)}</span></div>` : ''}
+          ${couponDiscount > 0 ? `<div style="display:flex;justify-content:space-between;font-size:12.5px;color:var(--gold-deep);font-weight:700;"><span>Cupom ${appliedCoupon}</span><span>-${fmtBRL(couponDiscount)}</span></div>` : ''}
+          <div style="display:flex;justify-content:space-between;border-top:1px solid var(--border);margin-top:8px;padding-top:8px;font-size:15px;font-weight:800;">
+            <span>Total a pagar:</span><span>${fmtBRL(total)} <span style="font-size:12px;color:var(--text-muted);font-weight:600;">(${fmtUSD(total)})</span></span>
+          </div>
         </div>
-        <a href="${waUrl(waText)}" target="_blank" rel="noopener" class="btn-gold-solid" style="width:100%;margin-bottom:9px;">Enviar Pedido ${order.code} no WhatsApp →</a>
-        <button type="button" class="btn-black-solid" style="width:100%;" id="viewMyOrdersBtn">Ver em Meus Pedidos</button>
+        <button type="submit" class="btn-gold-solid" style="width:100%;">Finalizar pedido →</button>
+      </form>
+    `;
+    box.querySelectorAll('[data-pay]').forEach(b => b.addEventListener('click', () => {
+      box.querySelectorAll('[data-pay]').forEach(x => x.classList.remove('active'));
+      b.classList.add('active'); payMethod = b.dataset.pay;
+    }));
+    document.getElementById('ckStep1Form').addEventListener('submit', (e) => {
+      e.preventDefault();
+      buyerData = {
+        firstName: document.getElementById('ckFirst').value.trim(),
+        lastName: document.getElementById('ckLast').value.trim(),
+        email: document.getElementById('ckEmail').value.trim().toLowerCase(),
+        phone: document.getElementById('ckPhone').value.trim(),
+        doc: document.getElementById('ckDoc').value.trim()
+      };
+      renderStep2();
+    });
+  }
+
+  function renderStep2() {
+    const isPix = payMethod === 'PIX';
+    const copyCode = isPix ? (STORE.settings.pixKey || DEFAULT_SETTINGS.pixKey) : (STORE.settings.usdtWallet || DEFAULT_SETTINGS.usdtWallet);
+    box.innerHTML = `
+      <span class="eyebrow eyebrow--pill">Passo 2 de 2 • Pagamento</span>
+      <h2 class="simple-modal-title">Pague e envie o comprovante</h2>
+      <div class="pix-copy-box">
+        <div style="display:flex;justify-content:space-between;align-items:center;font-size:12px;font-weight:800;">
+          <span>1. Pagar com ${isPix ? 'PIX (Copia e Cola)' : 'USDT (Rede TRC-20)'}</span>
+          <span style="color:var(--gold-bright);">${isPix ? fmtBRL(total) : fmtUSD(total)}</span>
+        </div>
+        <div class="pix-copy-key">${copyCode}</div>
+        <button type="button" class="btn-gold-solid" style="width:100%;height:38px;font-size:12.5px;" id="copyPayKeyBtn">Copiar ${isPix ? 'Código PIX (Copia e Cola)' : 'Endereço USDT TRC-20'}</button>
+      </div>
+      <div class="field-label">2. Anexar Comprovante <span class="required-pill">OBRIGATÓRIO</span></div>
+      <label class="upload-dropzone" for="ckReceiptInput">
+        <div style="font-size:13px;font-weight:700;color:#0B0B0D;" id="ckReceiptText">${receiptFileName ? `✓ ${receiptFileName}` : '📎 Toque para anexar foto ou PDF do comprovante'}</div>
+        <div style="font-size:11px;color:var(--text-muted);margin-top:3px;">JPEG, PNG ou PDF aparecendo todas as informações</div>
+        <input type="file" id="ckReceiptInput" accept="image/*,.pdf" hidden />
+      </label>
+      <div class="how-callout" style="margin:0 0 14px;">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+        <div><strong>Sem comprovante enviado, o pedido não é criado.</strong> Conferimos em até 1 hora (Seg – Sáb, 05:00 às 15:00).</div>
+      </div>
+      <div style="display:flex;gap:8px;">
+        <button type="button" class="btn-black-solid" id="ckBack1">← Voltar</button>
+        <button type="button" class="btn-gold-solid" id="ckConfirmFinal">Confirmar e Enviar Comprovante</button>
       </div>
     `;
-    document.getElementById('copyOrderCodeBtn').addEventListener('click', async () => {
-      try { await navigator.clipboard.writeText(order.code); } catch {}
-      showToast(`Número ${order.code} copiado!`);
+    document.getElementById('copyPayKeyBtn').addEventListener('click', async () => {
+      try { await navigator.clipboard.writeText(copyCode); } catch {}
+      showToast(`${isPix ? 'Código PIX' : 'Endereço USDT'} copiado!`);
     });
-    document.getElementById('viewMyOrdersBtn').addEventListener('click', () => {
-      closeModal('checkoutModal'); renderAccountModal(); openModal('accountModal');
+    document.getElementById('ckBack1').addEventListener('click', renderStep1);
+    document.getElementById('ckReceiptInput').addEventListener('change', (e) => {
+      const file = e.target.files[0];
+      if (!file) return;
+      receiptFileName = file.name;
+      document.getElementById('ckReceiptText').textContent = `✓ ${receiptFileName}`;
+      readFileAsDataUrl(file, (url) => { receiptDataUrl = url; });
     });
-    showToast(`Pedido ${order.code} gerado com sucesso!`);
-  });
+    document.getElementById('ckConfirmFinal').addEventListener('click', () => {
+      if (!receiptFileName) { showToast('Anexe o comprovante para criar seu pedido!'); return; }
+      const code = generateOrderCode();
+      const fullName = `${buyerData.firstName} ${buyerData.lastName}`.trim();
+      const order = {
+        code,
+        date: new Date().toLocaleString('pt-BR', { day:'2-digit', month:'2-digit', year:'numeric', hour:'2-digit', minute:'2-digit' }),
+        customer: fullName,
+        phone: buyerData.phone,
+        email: buyerData.email,
+        doc: buyerData.doc,
+        userId: u ? u.email : null,
+        payment: payMethod,
+        receiptName: receiptFileName,
+        receiptData: receiptDataUrl && receiptDataUrl.length < 400000 ? receiptDataUrl : null,
+        coupon: couponDiscount > 0 ? appliedCoupon : null,
+        discount: tierDiscount + couponDiscount,
+        subtotal,
+        total,
+        status: 'Aguardando',
+        items: structuredClone(cart)
+      };
+      ORDERS.unshift(order);
+      saveJSON(ORDERS_KEY, ORDERS);
+      cart = []; appliedCoupon = null;
+      updateCartUI();
+
+      const waText = [
+        `Olá, *${STORE.settings.storeName}*! Fiz o pedido *${order.code}* pelo site:`,
+        `• Cliente: ${order.customer} | Doc: ${order.doc}`,
+        `• WhatsApp: ${order.phone} | Pagamento: ${order.payment}`,
+        ...order.items.map(i => `• ${i.qty}x ${i.name} (${i.size}) — ${fmtBRL(i.price * i.qty)}`),
+        `*Total: ${fmtBRL(order.total)} (${fmtUSD(order.total)})*`,
+        `Comprovante anexado: ${order.receiptName}`,
+        'Retirada: Ciudad del Este, PY (Seg – Sáb: 05:00 às 15:00)'
+      ].join('\n');
+
+      box.innerHTML = `
+        <div class="receipt-box">
+          <div class="receipt-official-head"><span>IMPORT UAI</span><span>COMPROVANTE DE COMPRA</span></div>
+          <div style="border:1px solid var(--border);border-top:none;border-radius:0 0 14px 14px;padding:18px;margin-bottom:14px;">
+            <div class="receipt-code-card" style="margin:0 0 12px;">
+              <span class="receipt-code">${order.code}</span>
+              <button type="button" class="receipt-copy" id="copyOrderCodeBtn">Copiar</button>
+            </div>
+            <p style="font-size:12.5px;color:var(--text-secondary);margin-bottom:12px;"><strong>Tire um print desta tela</strong> para retirar seu pedido quando o pagamento for confirmado.</p>
+            <div class="receipt-summary" style="margin-bottom:10px;">
+              <div><strong>Cliente:</strong> ${order.customer} (${order.doc})</div>
+              <div><strong>Itens:</strong> ${order.items.map(i => `${i.qty}× ${i.name} (${i.size})`).join(', ')}</div>
+              <div><strong>Total (USD):</strong> ${fmtUSD(order.total)} | <strong>Valor pago (BRL):</strong> ${fmtBRL(order.total)}</div>
+              <div><strong>Retirada:</strong> Ciudad del Este, PY • ${STORE.settings.hours}</div>
+              <div><strong>Comprovante:</strong> ${order.receiptName} <span class="order-status-badge order-status-badge--pronto">Enviado</span></div>
+            </div>
+            <div class="how-callout" style="text-align:left;margin-top:8px;">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>
+              <div><strong>Não precisa pedir nota no WhatsApp.</strong> O print com o número do pedido já basta para retirar.</div>
+            </div>
+          </div>
+          <a href="${waUrl(waText)}" target="_blank" rel="noopener" class="btn-gold-solid" style="width:100%;margin-bottom:8px;">Enviar aviso no WhatsApp (opcional) →</a>
+          <button type="button" class="btn-black-solid" style="width:100%;" id="viewMyOrdersBtn">Ver em Meus Pedidos</button>
+        </div>
+      `;
+      document.getElementById('copyOrderCodeBtn').addEventListener('click', async () => {
+        try { await navigator.clipboard.writeText(order.code); } catch {}
+        showToast(`Número ${order.code} copiado!`);
+      });
+      document.getElementById('viewMyOrdersBtn').addEventListener('click', () => {
+        closeModal('checkoutModal'); renderAccountModal(); openModal('accountModal');
+      });
+      showToast(`Pedido ${order.code} enviado com comprovante!`);
+    });
+  }
+
+  renderStep1();
   openModal('checkoutModal');
 }
 
@@ -891,7 +966,7 @@ function renderCatalog() {
   if (items.length === 0) items = STORE.products.slice(0, 8);
 
   const labelMap = {
-    all: 'Todos os produtos', promocoes: 'Promoções', kits: 'Kits & Combos',
+    all: 'Todos os produtos', promocoes: 'Promoções', kits: 'Kits & Combos', 'marca-propria': 'Marca Própria Import Uai',
     novidades: 'Novidades', perfumes: 'Perfumes Importados', masculinos: 'Masculinos',
     arabes: 'Perfumaria Árabe', nicho: 'Nicho & Unissex', skincare: 'Skincare & Séruns',
     maquiagem: 'Maquiagem', cabelos: 'Cabelos & Tratamentos'
@@ -951,7 +1026,7 @@ function applyFilterAndScroll(key) {
     btn.classList.toggle('active', match);
     btn.setAttribute('aria-selected', match ? 'true' : 'false');
   });
-  if (['promocoes', 'kits', 'novidades', 'perfumes', 'skincare', 'arabes'].includes(key)) {
+  if (['promocoes', 'kits', 'novidades', 'marca-propria', 'perfumes', 'skincare', 'arabes'].includes(key)) {
     activeTab = key;
     activeFilter = null;
   }
@@ -979,6 +1054,25 @@ function addToCart(productId, sizeLabel = null, qty = 1) {
   showToast(`${p.brand} — adicionado ao carrinho!`);
 }
 
+function getTierInfo(qty) {
+  if (qty >= 20) return { label: 'Atacado+', pct: 0.10 };
+  if (qty >= 5) return { label: 'Atacado', pct: 0.05 };
+  return { label: 'Varejo', pct: 0 };
+}
+function getCartTotals() {
+  let subtotal = 0;
+  let tierDiscount = 0;
+  cart.forEach(i => {
+    const raw = i.price * i.qty;
+    const t = getTierInfo(i.qty);
+    subtotal += raw;
+    tierDiscount += raw * t.pct;
+  });
+  const afterTier = Math.max(0, subtotal - tierDiscount);
+  const couponDiscount = afterTier * getCouponRate(appliedCoupon);
+  const total = Math.max(0, afterTier - couponDiscount);
+  return { subtotal, tierDiscount, couponDiscount, total };
+}
 function getCouponRate(code) {
   if (!code) return 0;
   const found = (STORE.settings.coupons || []).find(c => c.code.toUpperCase() === code.toUpperCase());
@@ -1010,7 +1104,7 @@ function updateCartUI(bump = false) {
       <img src="${item.img}" alt="${item.name}" />
       <div>
         <div class="cart-item-title">${item.name}</div>
-        <div class="cart-item-meta">${item.brand} • ${item.size}</div>
+        <div class="cart-item-meta">${item.brand} • ${item.size} <span class="tier-pill-bar">${getTierInfo(item.qty).label}</span></div>
         <div class="cart-item-price">${fmtBRL(item.price * item.qty)}</div>
         <div class="cart-item-qty">
           <button type="button" data-cart-dec="${item.key}">−</button>
@@ -1022,13 +1116,12 @@ function updateCartUI(bump = false) {
     </div>
   `).join('');
 
-  const subtotal = cart.reduce((acc, i) => acc + i.price * i.qty, 0);
-  const discountVal = subtotal * getCouponRate(appliedCoupon);
-  const total = Math.max(0, subtotal - discountVal);
+  const { subtotal, tierDiscount, couponDiscount, total } = getCartTotals();
+  const totalDisc = tierDiscount + couponDiscount;
 
   document.getElementById('cartSubtotal').textContent = fmtBRL(subtotal);
-  document.getElementById('couponDiscountRow').style.display = discountVal > 0 ? 'flex' : 'none';
-  document.getElementById('cartDiscount').textContent = `- ${fmtBRL(discountVal)} (${appliedCoupon})`;
+  document.getElementById('couponDiscountRow').style.display = totalDisc > 0 ? 'flex' : 'none';
+  document.getElementById('cartDiscount').textContent = `- ${fmtBRL(totalDisc)}${tierDiscount > 0 ? ' (Atacado)' : ''}${couponDiscount > 0 ? ` (${appliedCoupon})` : ''}`;
   document.getElementById('cartTotal').textContent = fmtBRL(total);
   document.getElementById('cartTotalUsd').textContent = fmtUSD(total);
 }
@@ -1139,7 +1232,7 @@ function renderAdmView() {
               ${ORDERS.map((o, idx) => `
                 <tr>
                   <td><span class="order-code-pill">${o.code}</span><div style="font-size:10.5px;color:var(--text-muted);margin-top:3px;">${o.date}</div></td>
-                  <td><strong>${o.customer}</strong><div style="font-size:11px;color:var(--text-muted);">${o.phone} • ${o.payment}</div></td>
+                  <td><strong>${o.customer}</strong><div style="font-size:11px;color:var(--text-muted);">${o.phone} • ${o.payment}${o.receiptName ? ` • 📎 ${o.receiptName}` : ""}</div></td>
                   <td style="font-size:11.5px;max-width:220px;">${o.items.map(i => `${i.qty}x ${i.name} (${i.size})`).join('<br>')}</td>
                   <td><strong>${fmtBRL(o.total)}</strong><div style="font-size:11px;color:var(--text-muted);">${fmtUSD(o.total)}</div></td>
                   <td>
@@ -1197,7 +1290,7 @@ function renderAdmView() {
         description: '', notes: ['Original Lacrado'], sizes: [{ label: '100ml', mult: 1 }]
       } : structuredClone(STORE.products.find(x => x.id === editingProductId));
 
-      const allCats = ['promocoes', 'kits', 'novidades', 'perfumes', 'masculinos', 'arabes', 'nicho', 'skincare', 'maquiagem', 'cabelos'];
+      const allCats = ['promocoes', 'kits', 'novidades', 'marca-propria', 'perfumes', 'masculinos', 'arabes', 'nicho', 'skincare', 'maquiagem', 'cabelos'];
       container.innerHTML = `
         <div class="adm-header">
           <div><h2 class="adm-title">${isNew ? 'Novo Produto' : 'Editar Produto'}</h2><p class="adm-sub">Preencha os dados e salve para atualizar a vitrine.</p></div>
@@ -1394,6 +1487,8 @@ function renderAdmView() {
           <div><label class="field-label">Cotação do Dólar (R$ 1 USD =)</label><input class="field-input" type="number" step="0.01" id="sUsd" value="${s.usdRate}" /></div>
           <div><label class="field-label">Endereço de Retirada</label><input class="field-input" id="sAddr" value="${s.address}" /></div>
           <div><label class="field-label">Horário de Atendimento</label><input class="field-input" id="sHours" value="${s.hours}" /></div>
+          <div><label class="field-label">Código PIX (Copia e Cola)</label><input class="field-input" id="sPix" value="${(s.pixKey || '').replace(/"/g,'&quot;')}" /></div>
+          <div><label class="field-label">Carteira USDT (TRC-20)</label><input class="field-input" id="sUsdt" value="${(s.usdtWallet || '').replace(/"/g,'&quot;')}" /></div>
         </div>
         <label class="field-label">Barra de Aviso Superior (aceita &lt;strong&gt;)</label>
         <input class="field-input" id="sAnn" value="${s.announcement.replace(/"/g,'&quot;')}" />
@@ -1428,6 +1523,8 @@ function renderAdmView() {
       STORE.settings.usdRate = parseFloat(document.getElementById('sUsd').value) || 5.65;
       STORE.settings.address = document.getElementById('sAddr').value.trim();
       STORE.settings.hours = document.getElementById('sHours').value.trim();
+      STORE.settings.pixKey = document.getElementById('sPix').value.trim();
+      STORE.settings.usdtWallet = document.getElementById('sUsdt').value.trim();
       STORE.settings.announcement = document.getElementById('sAnn').value;
       STORE.settings.adminPass = document.getElementById('sPass').value.trim() || 'uai2026';
       saveStore(); refreshAllViews(); showToast('Configurações atualizadas na loja!');
@@ -1605,7 +1702,9 @@ document.addEventListener('DOMContentLoaded', () => {
   document.getElementById('checkoutBtn').addEventListener('click', openCheckoutModal);
 
   // Utility modals
-  document.getElementById('btnHowToBuy').addEventListener('click', () => openModal('howModal'));
+  document.getElementById('btnHowToBuy').addEventListener('click', () => { const hh = document.getElementById('howHoursText'); if (hh) hh.textContent = STORE.settings.hours; openModal('howModal'); });
+  document.getElementById('howGoCatalogBtn').addEventListener('click', () => { closeModal('howModal'); applyFilterAndScroll('all'); });
+  document.getElementById('howSideCatalogBtn').addEventListener('click', () => { closeModal('howModal'); applyFilterAndScroll('all'); });
   document.getElementById('footHowBtn').addEventListener('click', () => openModal('howModal'));
   document.getElementById('btnOlfactoryGuide').addEventListener('click', () => openModal('guideModal'));
   document.getElementById('footGuideBtn').addEventListener('click', () => openModal('guideModal'));

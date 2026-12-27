@@ -9,7 +9,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="styles.css?v=5" />
+  <link rel="stylesheet" href="styles.css?v=6" />
 </head>
 <body>
 
@@ -112,6 +112,7 @@
               Kits &amp; Combos
             </button>
             <div class="dropdown-group-title">Perfumaria</div>
+            <button type="button" class="dropdown-sub-item" data-filter="marca-propria">Linha Import Uai (Marca Própria)</button>
             <button type="button" class="dropdown-sub-item" data-filter="perfumes">Perfumes Femininos</button>
             <button type="button" class="dropdown-sub-item" data-filter="masculinos">Perfumes Masculinos</button>
             <button type="button" class="dropdown-sub-item" data-filter="arabes">Perfumaria Árabe</button>
@@ -134,6 +135,7 @@
             Kits
           </button>
           <span class="cat-divider" aria-hidden="true"></span>
+          <button type="button" class="cat-pill" data-filter="marca-propria">Marca Própria</button>
           <button type="button" class="cat-pill" data-filter="perfumes">Perfumes</button>
           <button type="button" class="cat-pill" data-filter="arabes">Árabes</button>
           <button type="button" class="cat-pill" data-filter="skincare">Skincare</button>
@@ -205,6 +207,10 @@
           <button type="button" class="catalog-tab" data-tab="skincare" role="tab">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M12 2.69l5.66 5.66a8 8 0 1 1-11.31 0z"/></svg>
             Skincare
+          </button>
+          <button type="button" class="catalog-tab" data-tab="marca-propria" role="tab">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M12 2l2.4 7.4H22l-6.2 4.5 2.4 7.4L12 16.8l-6.2 4.5 2.4-7.4L2 9.4h7.6z"/></svg>
+            Marca Própria
           </button>
           <button type="button" class="catalog-tab" data-tab="arabes" role="tab">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
@@ -364,8 +370,8 @@
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M21 10c0 7-9 13-9 13S3 17 3 10a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>
             </span>
             <div>
-              <div class="trust-title">Retirada em CDE</div>
-              <div class="trust-sub">Sem envio para o Brasil</div>
+              <div class="trust-title">Distribuição Própria</div>
+              <div class="trust-sub">Marca própria &amp; importados</div>
             </div>
           </div>
           <div class="trust-item">
@@ -373,8 +379,8 @@
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
             </span>
             <div>
-              <div class="trust-title">PIX, USDT &amp; Dólar</div>
-              <div class="trust-sub">Pagamento fácil e imediato</div>
+              <div class="trust-title">PIX &amp; USDT</div>
+              <div class="trust-sub">Pagamento instantâneo</div>
             </div>
           </div>
           <div class="trust-item">
@@ -435,7 +441,7 @@
         <div class="section-header section-header--center">
           <span class="eyebrow eyebrow--pill">Como funciona</span>
           <h2 class="section-title">Compre de qualquer lugar do mundo</h2>
-          <p class="section-desc">Reserve online de onde você estiver, receba seu número único de pedido e retire pessoalmente em Ciudad del Este, PY. Não enviamos ao Brasil.</p>
+          <p class="section-desc">Processo simples e 100% seguro, do pedido até a retirada em Ciudad del Este, PY.</p>
         </div>
 
         <div class="steps-grid">
@@ -452,8 +458,8 @@
               <span class="step-number">2</span>
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="1" y="4" width="22" height="16" rx="2" ry="2"/><line x1="1" y1="10" x2="23" y2="10"/></svg>
             </div>
-            <h3 class="step-title">Pague ou Reserve</h3>
-            <p class="step-desc">Finalize direto no site e receba seu número único de pedido (#IU-...).</p>
+            <h3 class="step-title">Pague Online</h3>
+            <p class="step-desc">PIX, USDT (TRC-20) ou transferência, de forma rápida.</p>
           </div>
           <div class="step-card">
             <div class="step-icon-box">
@@ -461,15 +467,15 @@
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/></svg>
             </div>
             <h3 class="step-title">Preparamos</h3>
-            <p class="step-desc">Separamos seus produtos lacrados usando seu número de pedido.</p>
+            <p class="step-desc">Pedido conferido e embalado com cuidado.</p>
           </div>
           <div class="step-card">
             <div class="step-icon-box">
               <span class="step-number">4</span>
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 10c0 7-9 13-9 13S3 17 3 10a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>
             </div>
-            <h3 class="step-title">Retire em CDE</h3>
-            <p class="step-desc">Somente retirada pessoal em Ciudad del Este, PY. Não enviamos ao Brasil.</p>
+            <h3 class="step-title">Retire</h3>
+            <p class="step-desc">Retire o produto original em Ciudad del Este.</p>
           </div>
         </div>
       </div>
@@ -480,8 +486,8 @@
          =========================== -->
     <section class="final-cta">
       <div class="container">
-        <h2 class="final-cta-title">Pronto para reservar seu pedido?</h2>
-        <p class="final-cta-sub">Escolha seus perfumes e cosméticos favoritos, confirme pelo WhatsApp e retire em Ciudad del Este, PY.</p>
+        <h2 class="final-cta-title">Pronto para fazer seu pedido?</h2>
+        <p class="final-cta-sub">Navegue pelo catálogo, escolha seus produtos e finalize com PIX. Simples e rápido.</p>
         <button type="button" class="btn-dark-cta" data-scroll-filter="all">Explorar Catálogo →</button>
       </div>
     </section>
@@ -667,19 +673,136 @@
   </div>
 
   <!-- ===========================
-       COMO COMPRAR MODAL
+       COMO COMPRAR MODAL (EXATO BYPHARMACON)
        =========================== -->
   <div class="overlay" id="howModal" aria-hidden="true">
-    <div class="modal-card modal-card--sm" role="dialog" aria-modal="true">
+    <div class="modal-card how-modal-card" role="dialog" aria-modal="true" aria-label="Como comprar">
       <button type="button" class="modal-close" data-close-modal="howModal" aria-label="Fechar">&times;</button>
-      <div class="simple-modal-body">
-        <span class="eyebrow eyebrow--pill">Retirada no Paraguai</span>
-        <h2 class="simple-modal-title">Como comprar na Import Uai</h2>
-        <p class="simple-modal-sub">Atendemos exclusivamente em Ciudad del Este, PY. Não fazemos envio para o Brasil.</p>
-        <div class="guide-step"><span class="guide-num">1</span><div><strong>Monte seu pedido</strong><div style="font-size:12.5px;color:var(--text-secondary);">Escolha seus perfumes/cosméticos e use o cupom <strong>UAI10</strong>.</div></div></div>
-        <div class="guide-step"><span class="guide-num">2</span><div><strong>Reserve no WhatsApp</strong><div style="font-size:12.5px;color:var(--text-secondary);">Seu pedido vai pronto para nosso atendimento confirmar estoque e reserva.</div></div></div>
-        <div class="guide-step"><span class="guide-num">3</span><div><strong>Pague com PIX, USDT ou US$</strong><div style="font-size:12.5px;color:var(--text-secondary);">Sem taxas ocultas. Valores mostrados em R$ e equivalente em dólar.</div></div></div>
-        <div class="guide-step"><span class="guide-num">4</span><div><strong>Retire em Ciudad del Este, PY</strong><div style="font-size:12.5px;color:var(--text-secondary);">Apresente a confirmação do WhatsApp e retire seus produtos lacrados na loja.</div></div></div>
+      <div class="how-top-intro">
+        <div class="how-breadcrumb">Início &rsaquo; <strong>Como comprar</strong></div>
+        <span class="eyebrow eyebrow--pill" style="background:var(--gold-tint);color:var(--gold-deep);border:1px solid var(--gold-border);margin-bottom:8px;">✦ Guia Oficial • Import Uai</span>
+        <h2 style="font-size:30px;font-weight:800;letter-spacing:-0.03em;color:#0B0B0D;">Como comprar</h2>
+      </div>
+
+      <div class="how-layout">
+        <!-- Left Main Card -->
+        <div class="how-main-card">
+          <!-- Step 1 -->
+          <div class="how-step-block">
+            <div class="how-step-head">
+              <span class="how-step-num">1</span>
+              <h3>Adicione ao carrinho</h3>
+            </div>
+            <p class="how-step-text">Quanto mais unidades do mesmo produto, menor o preço. O desconto entra sozinho:</p>
+            <div class="how-tiers">
+              <div class="how-tier-card"><strong>Varejo</strong><span>1 a 4 un.</span><em>Preço normal</em></div>
+              <div class="how-tier-card"><strong>Atacado</strong><span>5 a 19 un.</span><em>-5% automático</em></div>
+              <div class="how-tier-card"><strong>Atacado+</strong><span>20+ un.</span><em>-10% automático</em></div>
+            </div>
+          </div>
+
+          <!-- Step 2 -->
+          <div class="how-step-block">
+            <div class="how-step-head">
+              <span class="how-step-num">2</span>
+              <h3>Preencha seus dados</h3>
+            </div>
+            <div class="how-two-col">
+              <div class="how-mini-card">
+                <strong>Seus dados:</strong>
+                nome, sobrenome, e-mail, WhatsApp e documento (<strong>RUC / CI / CPF</strong>).
+              </div>
+              <div class="how-mini-card">
+                <strong>Pagamento:</strong>
+                escolha <strong>PIX</strong> (em Reais) ou <strong>USDT</strong> (rede TRC-20) e toque em <strong>Finalizar pedido</strong>.
+              </div>
+            </div>
+          </div>
+
+          <!-- Step 3 -->
+          <div class="how-step-block">
+            <div class="how-step-head">
+              <span class="how-step-num">3</span>
+              <h3>Pague e envie o comprovante</h3>
+            </div>
+            <div class="how-two-col">
+              <div class="how-mini-card">
+                <strong>Pague:</strong>
+                copie o código PIX Copia e Cola (ou endereço USDT TRC-20) e cole no app do seu banco ou corretora.
+              </div>
+              <div class="how-mini-card">
+                <strong>Volte ao site:</strong>
+                anexe o comprovante completo (JPEG, PNG ou PDF) e toque em <strong>Confirmar e Enviar Comprovante</strong>.
+              </div>
+            </div>
+            <div class="how-callout">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+              <div><strong>Sem comprovante enviado, o pedido não é criado.</strong> Conferimos de segunda a sábado, das <strong>05:00 às 15:00</strong>.</div>
+            </div>
+          </div>
+
+          <!-- Step 4 -->
+          <div class="how-step-block">
+            <div class="how-step-head">
+              <span class="how-step-num">✓</span>
+              <h3>Pronto! Agora é só retirar</h3>
+            </div>
+            <p class="how-step-text"><strong>Tire um print da tela com o número do pedido.</strong> Com o pagamento aprovado, é só mostrar esse print na retirada, em Ciudad del Este.</p>
+            <div class="how-mock-receipt">
+              <div class="how-mock-receipt-head">
+                <span>IMPORT UAI</span>
+                <span>COMPROVANTE DE COMPRA</span>
+              </div>
+              <div class="how-mock-receipt-body">
+                <div style="background:var(--gold-tint);border:1px solid var(--gold-border);border-radius:10px;padding:8px 12px;text-align:center;font-family:monospace;font-size:15px;font-weight:800;color:#0B0B0D;margin-bottom:8px;">PEDIDO #IU-2026-1234</div>
+                <div><strong>CLIENTE:</strong> Maria Exemplo</div>
+                <div>2× Perfume Import Uai 100ml</div>
+                <div style="display:flex;justify-content:space-between;border-top:1px solid #EFEFF1;margin-top:8px;padding-top:8px;">
+                  <span>Total: <strong>US$ 90,00</strong> (R$ 508,50)</span>
+                  <span style="background:#DCFCE7;color:#166534;padding:2px 8px;border-radius:99px;font-size:10px;font-weight:800;">Enviado</span>
+                </div>
+                <div style="font-size:11px;color:#6B7280;margin-top:6px;">Retirada: Ciudad del Este, PY • Seg – Sáb: 05:00 às 15:00</div>
+              </div>
+            </div>
+            <div class="how-callout">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>
+              <div><strong>Não precisa pedir nota no WhatsApp.</strong> O print com o número do pedido já basta para retirar.</div>
+            </div>
+            <p class="how-step-text" style="margin-top:12px;"><strong>Confira os produtos na hora da retirada.</strong> Não fazemos trocas ou devoluções depois.</p>
+            <button type="button" class="btn-gold-solid" id="howGoCatalogBtn" style="flex:0 0 auto;padding:0 24px;">Ver catálogo de produtos →</button>
+          </div>
+        </div>
+
+        <!-- Right Sticky Sidebar Card -->
+        <aside class="how-sidebar">
+          <div class="how-sidebar-dark">
+            <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:14px;position:relative;z-index:2;">
+              <img src="assets/logo_importuai_white.png" alt="Import Uai" style="height:26px;width:auto;" />
+              <span class="how-orig-badge">100% ORIGINAL</span>
+            </div>
+            <h3 style="font-size:19px;font-weight:800;margin-bottom:6px;position:relative;z-index:2;">Retirada Presencial</h3>
+            <p style="font-size:12.5px;color:rgba(255,255,255,0.72);line-height:1.45;position:relative;z-index:2;">Procedência garantida, produtos lacrados, marca própria e entrega direta no balcão.</p>
+          </div>
+          <div class="how-sidebar-list">
+            <div class="how-rule-item">
+              <span class="how-rule-icon how-rule-icon--warn"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><rect x="1" y="3" width="15" height="13"/><polygon points="16 8 20 8 23 11 23 16 16 16 16 8"/><circle cx="5.5" cy="18.5" r="2.5"/><circle cx="18.5" cy="18.5" r="2.5"/></svg></span>
+              <div><strong>Não fazemos envios para o Brasil</strong>Operamos exclusivamente no Paraguay.</div>
+            </div>
+            <div class="how-rule-item">
+              <span class="how-rule-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg></span>
+              <div><strong>Horário de Atendimento</strong><span id="howHoursText">Segunda a Sábado: 05:00 às 15:00</span></div>
+            </div>
+            <div class="how-rule-item">
+              <span class="how-rule-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><polyline points="9 12 11 14 15 10"/></svg></span>
+              <div><strong>Conferência na Entrega</strong>Inspeção obrigatória na hora da retirada.</div>
+            </div>
+            <div class="how-rule-item">
+              <span class="how-rule-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M12 2l2.4 7.4H22l-6.2 4.5 2.4 7.4L12 16.8l-6.2 4.5 2.4-7.4L2 9.4h7.6z"/></svg></span>
+              <div><strong>Perfumes, Cosméticos &amp; Marca Própria</strong>Linha exclusiva Import Uai e grandes grifes.</div>
+            </div>
+            <button type="button" class="btn-black-solid" id="howSideCatalogBtn" style="width:100%;margin-top:6px;">Ir para o Catálogo →</button>
+          </div>
+        </aside>
       </div>
     </div>
   </div>
@@ -818,6 +941,6 @@
   <!-- Toast Stack -->
   <div class="toast-container" id="toastContainer" aria-live="polite"></div>
 
-  <script src="app.js?v=5"></script>
+  <script src="app.js?v=6"></script>
 </body>
 </html>
