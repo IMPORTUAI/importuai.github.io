@@ -9,22 +9,16 @@ const DEFAULT_SETTINGS = {
   storeName: 'Import Uai',
   whatsapp: '5581997906832',
   whatsappDisplay: '+55 81 99790-6832',
-  instagram: 'https://www.instagram.com/import.uai.paraguay/',
-  instagramHandle: '@import.uai.paraguay',
+  communityUrl: 'https://whatsapp.com/channel/0029VbEY4NE6BIEZEcBORF1j',
   locationShort: 'Ciudad del Este, PY',
   address: 'Ciudad del Este, Paraguai (Somente retirada)',
   hours: 'Seg – Sáb: 05:00 às 15:00 (PY)',
   announcement: 'Retirada em <strong>Ciudad del Este, PY</strong> • Seg – Sáb: <strong>05:00 às 15:00</strong>',
-  tagline: 'Perfumes importados, perfumaria árabe e cosméticos originais em Ciudad del Este, Paraguai. Somente retirada na loja.',
+  tagline: 'Uma nova referência em perfumaria, skincare e cuidados capilares no Paraguay.',
   usdRate: 5.65,
   pixKey: '00020126360014br.gov.bcb.pix0114+55819979068325204000053039865802BR5910IMPORT UAI6014CIUDAD DEL ESTE62070503***6304ABCD',
   usdtWallet: 'TYImportUaiTRC20WalletExampleX9kL2pQ8rV',
-  adminPass: 'uai2026',
-  coupons: [
-    { code: 'UAI10', pct: 10 },
-    { code: 'VIP15', pct: 15 },
-    { code: 'BEMVINDO', pct: 8 }
-  ]
+  adminPass: 'uai2026'
 };
 
 const DEFAULT_BANNERS = [
@@ -875,13 +869,13 @@ function openCheckoutModal() {
           <p class="ck-sub">Simples e rápido. Preencha seus dados e escolha como prefere pagar.</p>
           <form id="ckStep1Form">
             <div class="ck-form-grid">
-              <div><label class="field-label">Nome *</label><input class="field-input" id="ckFirst" value="${escAttr(buyerData.firstName)}" placeholder="Maria" required /></div>
-              <div><label class="field-label">Sobrenome *</label><input class="field-input" id="ckLast" value="${escAttr(buyerData.lastName)}" placeholder="Silva" required /></div>
-              <div><label class="field-label">E-mail *</label><input class="field-input" type="email" id="ckEmail" value="${escAttr(buyerData.email)}" placeholder="maria@email.com" required /></div>
-              <div><label class="field-label">WhatsApp *</label><input class="field-input" id="ckPhone" value="${escAttr(buyerData.phone)}" placeholder="+595 0981 000000" required /></div>
+              <div><label class="field-label">Nome *</label><input class="field-input" id="ckFirst" autocomplete="given-name" autocapitalize="words" value="${escAttr(buyerData.firstName)}" placeholder="Maria" required /></div>
+              <div><label class="field-label">Sobrenome *</label><input class="field-input" id="ckLast" autocomplete="family-name" autocapitalize="words" value="${escAttr(buyerData.lastName)}" placeholder="Silva" required /></div>
+              <div><label class="field-label">E-mail *</label><input class="field-input" type="email" inputmode="email" autocomplete="email" id="ckEmail" value="${escAttr(buyerData.email)}" placeholder="maria@email.com" required /></div>
+              <div><label class="field-label">WhatsApp *</label><input class="field-input" type="tel" inputmode="tel" autocomplete="tel" id="ckPhone" value="${escAttr(buyerData.phone)}" placeholder="+595 0981 000000" required /></div>
             </div>
             <label class="field-label">Documento (RUC / CI / CPF) *</label>
-            <input class="field-input" id="ckDoc" value="${escAttr(buyerData.doc)}" placeholder="Ex: 1234567 ou 000.000.000-00" required />
+            <input class="field-input" id="ckDoc" inputmode="text" autocomplete="off" value="${escAttr(buyerData.doc)}" placeholder="Ex: 1234567 ou 000.000.000-00" required />
             <label class="field-label">Forma de pagamento</label>
             <div class="ck-pay-row">
               <button type="button" class="ck-pay-btn ${payMethod === 'PIX' ? 'active' : ''}" data-pay="PIX">PIX (Reais)</button>
@@ -959,6 +953,18 @@ function openCheckoutModal() {
         payMethod = b.dataset.pay;
         box.querySelectorAll('[data-pay]').forEach(x => x.classList.toggle('active', x.dataset.pay === payMethod));
       }));
+      const phEl = document.getElementById('ckPhone');
+      if (phEl) phEl.addEventListener('input', () => {
+        const clean = phEl.value.replace(/[^\d+\s()-]/g, '');
+        if (clean !== phEl.value) phEl.value = clean;
+      });
+      const docEl = document.getElementById('ckDoc');
+      if (docEl) docEl.addEventListener('blur', () => {
+        const digits = docEl.value.replace(/\D/g, '');
+        if (digits.length === 11 && !/[a-zA-Z]/.test(docEl.value)) {
+          docEl.value = digits.replace(/(\d{3})(\d{3})(\d{3})(\d{2})/, '$1.$2.$3-$4');
+        }
+      });
       document.getElementById('ckStep1Form').addEventListener('submit', (e) => {
         e.preventDefault();
         syncBuyerInputs();
@@ -1366,7 +1372,7 @@ function renderCard(p) {
     <article class="product-card" data-product-id="${p.id}">
       ${badgeHtml}
       <button type="button" class="product-img-btn" data-open-product="${p.id}" aria-label="Ver ${p.name}">
-        <img src="${p.img}" alt="${p.name}" />
+        <img src="${p.img}" alt="${p.name}" decoding="async" />
       </button>
       <span class="product-brand-pill">${p.brand}</span>
       <h3 class="product-title">${p.name}</h3>
@@ -1509,11 +1515,7 @@ function getCartTotals() {
   return { subtotal, tierDiscount, couponDiscount, total };
 }
 function getCouponRate(code) { return 0; }
-function _unusedGetCouponRate(code) {
-  if (!code) return 0;
-  const found = (STORE.settings.coupons || []).find(c => c.code.toUpperCase() === code.toUpperCase());
-  return found ? (found.pct / 100) : 0;
-}
+
 
 function updateCartUI(bump = false) {
   const totalQty = cart.reduce((acc, i) => acc + i.qty, 0);
@@ -1914,14 +1916,13 @@ function renderAdmView() {
   if (admTab === 'settings') {
     const s = STORE.settings;
     container.innerHTML = `
-      <div class="adm-header"><div><h2 class="adm-title">Loja, Contatos &amp; Cupons</h2><p class="adm-sub">Configure WhatsApp, Instagram, cotação do dólar, aviso superior e senha.</p></div></div>
+      <div class="adm-header"><div><h2 class="adm-title">Loja &amp; Pagamentos</h2><p class="adm-sub">Configure WhatsApp, Comunidade VIP, cotação do dólar, PIX, USDT, aviso superior e senha.</p></div></div>
       <form class="adm-panel" id="admSettingsForm">
         <div class="adm-form-grid">
           <div><label class="field-label">Nome da Loja</label><input class="field-input" id="sName" value="${s.storeName}" /></div>
           <div><label class="field-label">WhatsApp (somente números c/ DDI)</label><input class="field-input" id="sWa" value="${s.whatsapp}" /></div>
           <div><label class="field-label">WhatsApp (exibição)</label><input class="field-input" id="sWaDisp" value="${s.whatsappDisplay}" /></div>
-          <div><label class="field-label">Instagram (@)</label><input class="field-input" id="sIgHandle" value="${s.instagramHandle}" /></div>
-          <div><label class="field-label">Link do Instagram</label><input class="field-input" id="sIgUrl" value="${s.instagram}" /></div>
+          <div><label class="field-label">Link da Comunidade VIP (WhatsApp)</label><input class="field-input" id="sComm" value="${(s.communityUrl || DEFAULT_SETTINGS.communityUrl).replace(/"/g,'&quot;')}" /></div>
           <div><label class="field-label">Cotação do Dólar (R$ 1 USD =)</label><input class="field-input" type="number" step="0.01" id="sUsd" value="${s.usdRate}" /></div>
           <div><label class="field-label">Endereço de Retirada</label><input class="field-input" id="sAddr" value="${s.address}" /></div>
           <div><label class="field-label">Horário de Atendimento</label><input class="field-input" id="sHours" value="${s.hours}" /></div>
@@ -1934,30 +1935,13 @@ function renderAdmView() {
         <input class="field-input" type="text" id="sPass" value="${s.adminPass}" />
         <button type="submit" class="btn-gold-solid">Salvar Configurações da Loja</button>
       </form>
-      <div class="adm-panel">
-        <h3 style="font-size:15px;font-weight:800;margin-bottom:10px;">Cupons de Desconto</h3>
-        <div id="admCouponList">
-          ${(s.coupons || []).map((c, i) => `
-            <div class="adm-coupon-row">
-              <span><strong>${c.code}</strong> — ${c.pct}% OFF</span>
-              <button type="button" class="adm-action-btn adm-action-btn--danger" data-del-coupon="${i}">Remover</button>
-            </div>
-          `).join('')}
-        </div>
-        <div style="display:flex;gap:8px;margin-top:10px;flex-wrap:wrap;">
-          <input class="field-input" id="newCupCode" placeholder="Código (ex: PROMO20)" style="width:180px;margin:0;text-transform:uppercase;" />
-          <input class="field-input" type="number" id="newCupPct" placeholder="% OFF" style="width:100px;margin:0;" />
-          <button type="button" class="btn-black-solid" id="addCupBtn">+ Adicionar Cupom</button>
-        </div>
-      </div>
     `;
     document.getElementById('admSettingsForm').addEventListener('submit', (e) => {
       e.preventDefault();
       STORE.settings.storeName = document.getElementById('sName').value.trim();
       STORE.settings.whatsapp = document.getElementById('sWa').value.replace(/\D/g, '');
       STORE.settings.whatsappDisplay = document.getElementById('sWaDisp').value.trim();
-      STORE.settings.instagramHandle = document.getElementById('sIgHandle').value.trim();
-      STORE.settings.instagram = document.getElementById('sIgUrl').value.trim();
+      STORE.settings.communityUrl = document.getElementById('sComm').value.trim() || DEFAULT_SETTINGS.communityUrl;
       STORE.settings.usdRate = parseFloat(document.getElementById('sUsd').value) || 5.65;
       STORE.settings.address = document.getElementById('sAddr').value.trim();
       STORE.settings.hours = document.getElementById('sHours').value.trim();
@@ -1966,17 +1950,6 @@ function renderAdmView() {
       STORE.settings.announcement = document.getElementById('sAnn').value;
       STORE.settings.adminPass = document.getElementById('sPass').value.trim() || 'uai2026';
       saveStore(); refreshAllViews(); showToast('Configurações atualizadas na loja!');
-    });
-    container.querySelectorAll('[data-del-coupon]').forEach(b => b.addEventListener('click', () => {
-      STORE.settings.coupons.splice(Number(b.dataset.delCoupon), 1);
-      saveStore(); renderAdmView(); showToast('Cupom removido.');
-    }));
-    document.getElementById('addCupBtn').addEventListener('click', () => {
-      const code = document.getElementById('newCupCode').value.trim().toUpperCase();
-      const pct = parseFloat(document.getElementById('newCupPct').value);
-      if (!code || !pct) return showToast('Informe código e porcentagem.');
-      STORE.settings.coupons.push({ code, pct });
-      saveStore(); renderAdmView(); showToast(`Cupom ${code} adicionado!`);
     });
     return;
   }
@@ -2136,12 +2109,7 @@ document.addEventListener('DOMContentLoaded', () => {
   document.getElementById('btnCloseCart').addEventListener('click', closeCart);
   document.getElementById('cartOverlay').addEventListener('click', (e) => { if (e.target.id === 'cartOverlay') closeCart(); });
 
-  const cpb = document.getElementById('applyCouponBtn'); if (cpb) cpb.addEventListener('click', () => {
-    const code = document.getElementById('couponInput').value.trim().toUpperCase();
-    const rate = getCouponRate(code);
-    if (rate > 0) { appliedCoupon = code; updateCartUI(); showToast(`Cupom ${code} aplicado (${Math.round(rate * 100)}% OFF)!`); }
-    else showToast('Cupom inválido. Tente UAI10 ou VIP15.');
-  });
+
 
   document.getElementById('checkoutBtn').addEventListener('click', openCheckoutModal);
 
@@ -2311,6 +2279,7 @@ function setActiveNav(route) {
   document.getElementById('mobNavHome')?.classList.toggle('active', route === 'home');
   document.getElementById('mobNavProds')?.classList.toggle('active', route === 'produtos' || route === 'produto');
   document.getElementById('mobNavCart')?.classList.toggle('active', route === 'carrinho');
+  document.body.classList.toggle('on-pdp', route === 'produto');
 }
 
 function navigateTo(route, opts = {}) {
@@ -2547,12 +2516,22 @@ function renderProductDetailPage(id) {
         <div class="section-header"><div><span class="eyebrow">Sugestões</span><h2 class="section-title">Você também pode gostar</h2></div></div>
         <div class="product-grid">${related.map(renderCard).join('')}</div>
       </div>
+      <div class="pdp-sticky-bar" aria-label="Compra rápida">
+        <div class="pdp-sticky-price">
+          <strong>${fmtBRL(totalVal)}</strong>
+          <span>${fmtUSD(totalVal)}</span>
+        </div>
+        <button type="button" class="btn-black-solid" id="pdpStickyAdd">+ Carrinho</button>
+        <button type="button" class="btn-gold-solid" id="pdpStickyBuy">Comprar Agora</button>
+      </div>
     `;
     spa.querySelectorAll('[data-pdp-sz]').forEach(b => b.addEventListener('click', () => { szIdx = Number(b.dataset.pdpSz); draw(); }));
     document.getElementById('pdpDec').addEventListener('click', () => { if (qty > 1) { qty--; draw(); } });
     document.getElementById('pdpInc').addEventListener('click', () => { qty++; draw(); });
     document.getElementById('pdpAddOnly').addEventListener('click', () => addToCart(p.id, sz.label, qty));
     document.getElementById('pdpBuyNow').addEventListener('click', () => { addToCart(p.id, sz.label, qty, false); openCheckoutModal(); });
+    document.getElementById('pdpStickyAdd')?.addEventListener('click', () => addToCart(p.id, sz.label, qty));
+    document.getElementById('pdpStickyBuy')?.addEventListener('click', () => { addToCart(p.id, sz.label, qty, false); openCheckoutModal(); });
   };
   draw();
 }
