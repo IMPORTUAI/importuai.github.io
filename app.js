@@ -23,62 +23,77 @@ const DEFAULT_SETTINGS = {
 
 const DEFAULT_BANNERS = [
   {
-    id: 'slide-1',
-    theme: 'light',
-    img: 'assets/hero_perfumes.jpg',
-    eyebrow: 'Ciudad del Este • Originais Lacrados',
-    titleBefore: 'Perfumes de ',
-    titleAccent: 'alta perfumaria',
-    titleAfter: ' no Paraguai.',
-    subtitle: 'Fragrâncias importadas originais com preço em dólar e PIX. Reserve online e retire pessoalmente em Ciudad del Este, PY.',
-    ctaLabel: 'Explorar Perfumes',
-    ctaFilter: 'perfumes',
-    secLabel: 'Descobrir meu perfume',
-    secAction: 'guide',
-    perks: ['100% Originais<br>e Lacrados', 'Retirada em<br>Ciudad del Este', 'PIX ou<br>Dólar USDT', 'Sem envio<br>ao Brasil']
+    id: 'slide-arabes-lux',
+    theme: 'dark',
+    img: 'assets/hero_arabes_lux.jpg',
+    eyebrow: 'Perfumaria Árabe • Mais Desejados',
+    titleBefore: 'Os ',
+    titleHighlight: 'Árabes que o povo mais ama',
+    titleAfter: '.',
+    desc: 'Lattafa Khamrah, Asad, Yara e os grandes sucessos de Dubai originais e lacrados em Ciudad del Este.',
+    ctaPrimary: 'Ver Perfumes Árabes →',
+    ctaPrimaryFilter: 'arabes',
+    ctaSecondary: 'Guia Olfativo',
+    ctaSecondaryAction: 'guide',
+    perks: [
+      { title: 'Originais Lacrados', sub: 'Direto de CDE, PY' },
+      { title: 'PIX ou USDT', sub: 'Pagamento rápido' },
+      { title: 'Retirada Expressa', sub: 'Seg – Sáb: 05h às 15h' }
+    ]
   },
   {
     id: 'slide-como',
     type: 'infographic',
     theme: 'light',
     img: 'assets/hero_perfumes.jpg',
-    eyebrow: 'Como comprar',
+    eyebrow: 'Import Uai • Passo a Passo',
     titleBefore: 'COMO ',
-    titleAccent: 'COMPRAR',
+    titleHighlight: 'COMPRAR',
     titleAfter: '',
-    subtitle: 'Simples, rápido e seguro.',
-    ctaLabel: 'Ver guia completo',
-    ctaFilter: 'all'
+    desc: 'Simples, rápido e seguro.',
+    ctaPrimary: 'Ver passo a passo →',
+    ctaPrimaryFilter: 'como-comprar',
+    ctaSecondary: '',
+    ctaSecondaryAction: '',
+    perks: []
   },
   {
-    id: 'slide-2',
+    id: 'slide-fino',
     theme: 'light',
-    img: 'assets/hero_skincare.jpg',
-    eyebrow: 'Dermocosméticos & Skincare',
-    titleBefore: 'Pele iluminada com ',
-    titleAccent: 'ativos de clínica',
+    img: 'assets/hero_fino.jpg',
+    eyebrow: 'Cabelos • Shiseido Japão',
+    titleBefore: 'Linha ',
+    titleHighlight: 'Fino Premium Touch',
     titleAfter: '.',
-    subtitle: 'Séruns de Vitamina C, ácido hialurônico e hidratantes importados prontos para retirada na nossa loja em CDE.',
-    ctaLabel: 'Ver Skincare',
-    ctaFilter: 'skincare',
-    secLabel: 'Ver Kits',
-    secFilter: 'kits',
-    perks: ['Hidratação<br>Profunda', 'Testado<br>Dermatologicamente', 'Retirada Rápida<br>em CDE']
+    desc: 'Shampoo, Máscara de Hidratação e Óleo Capilar tampa vermelha e branca — reconstrução imediata de salão.',
+    ctaPrimary: 'Ver Linha Fino →',
+    ctaPrimaryFilter: 'cabelos',
+    ctaSecondary: 'Ver Catálogo',
+    ctaSecondaryAction: 'catalog',
+    perks: [
+      { title: 'Shampoo + Máscara', sub: 'Brilho espelhado' },
+      { title: 'Óleo Capilar Fino', sub: 'Toque de seda' },
+      { title: 'Original Japonês', sub: 'Retirada em CDE' }
+    ]
   },
   {
-    id: 'slide-3',
-    theme: 'dark',
-    img: 'assets/hero_arabes.jpg',
-    eyebrow: 'Destaque da Semana • Dubai',
-    titleBefore: 'O universo da ',
-    titleAccent: 'perfumaria árabe',
-    titleAfter: '.',
-    subtitle: 'Fixação de longa duração, projeção marcante e frascos colecionáveis com notas de oud, âmbar e especiarias nobres.',
-    ctaLabel: 'Ver Perfumes Árabes',
-    ctaFilter: 'arabes',
-    secLabel: 'Ofertas até 30% OFF',
-    secFilter: 'promocoes',
-    perks: ['Fixação de<br>12h a 24h', 'Importação<br>Direta PY', 'Até 30% OFF<br>no PIX']
+    id: 'slide-medicube',
+    theme: 'light',
+    img: 'assets/hero_medicube.jpg',
+    eyebrow: 'Skincare Coreano • K-Beauty',
+    titleBefore: 'Linha ',
+    titleHighlight: 'Medicube',
+    titleAfter: ' mais desejada.',
+    desc: 'Zero Pore Pad, PDRN Pink Peptide Serum e Deep Vita C — pele glass skin com tecnologia dermatológica coreana.',
+    ctaPrimary: 'Ver Skincare Medicube →',
+    ctaPrimaryFilter: 'skincare',
+    ctaSecondary: 'Ver Catálogo',
+    ctaSecondaryAction: 'catalog',
+    perks: [
+      { title: 'Zero Pore Pad', sub: 'Poros invisíveis' },
+      { title: 'PDRN Peptide', sub: 'Glow e firmeza' },
+      { title: 'Deep Vita C', sub: 'Vitamina C pura' }
+    ]
   }
 ];
 
@@ -6288,4 +6303,11 @@ function bindProdPriceSync(container) {
   cBrl?.addEventListener('input', () => { if (cUsd) cUsd.value = ((parseFloat(cBrl.value) || 0) / rate).toFixed(2); updateMargin(); });
   lUsd?.addEventListener('input', updateMargin);
   updateMargin();
+}
+
+/* v52: atualiza banners padrão 1x para exibir novas capas Fino, Medicube e Árabes */
+if (!localStorage.getItem('iu_v52_banners')) {
+  STORE.banners = structuredClone(DEFAULT_BANNERS);
+  saveStore();
+  localStorage.setItem('iu_v52_banners', '1');
 }
