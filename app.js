@@ -3477,7 +3477,7 @@ function renderProductDetailPage(id) {
   const st = getProductStock(p);
   if (st <= 0) return '<span class="pdp-stock-pill pdp-stock-pill--zero">● Esgotado</span>';
   if (st <= (p.minStock != null ? Number(p.minStock) : 4)) return `<span class="pdp-stock-pill pdp-stock-pill--low">● Restam ${st} un.</span>`;
-  return `<span class="pdp-stock-pill">● Em estoque (${st} un.)</span>`;
+  return `<span class="pdp-stock-pill">● Em estoque</span>`;
 })()}
               <span style="font-size:12px;color:#6B7280;font-weight:700;">★ ${(p.rating || 4.9).toFixed(1)}</span>
             </div>
