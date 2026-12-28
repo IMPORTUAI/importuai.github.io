@@ -478,7 +478,7 @@ let authMode = 'login';
 let camClockTimer = null;
 
 function getCurrentUser() {
-  return CURRENT_USER_EMAIL ? USERS.find(u => u.email.toLowerCase() === CURRENT_USER_EMAIL.toLowerCase()) || null : null;
+  return typeof getCurrentUserV55 === 'function' ? getCurrentUserV55() : null;
 }
 function generateOrderCode() {
   const yr = new Date().getFullYear();
@@ -519,7 +519,9 @@ function renderAccountModal() {
   const box = document.getElementById('accountModalBody');
   const u = getCurrentUser();
   if (u) {
-    const myOrders = ORDERS.filter(o => (o.email && o.email.toLowerCase() === u.email.toLowerCase()) || (o.userId && o.userId === u.email));
+    const uDoc = normDoc(u.doc);
+    const uEm = (u.email || '').toLowerCase();
+    const myOrders = ORDERS.filter(o => (uDoc && o.doc && normDoc(o.doc) === uDoc) || (uEm && o.email && o.email.toLowerCase() === uEm) || (u.doc && o.userId && normDoc(o.userId) === uDoc) || (uEm && o.userId && String(o.userId).toLowerCase() === uEm));
     const totalSpent = myOrders.reduce((acc, o) => acc + Number(o.total || 0), 0);
     const cashback = totalSpent * 0.03;
     box.innerHTML = `
@@ -527,8 +529,9 @@ function renderAccountModal() {
       <h2 class="simple-modal-title">${u.name}</h2>
       <div class="account-profile-box">
         <div style="font-size:12.5px;color:var(--text-secondary);">
-          <div><strong>E-mail:</strong> ${u.email}</div>
-          <div><strong>WhatsApp:</strong> ${u.phone || 'Não informado'}</div>
+          <div><strong>Documento:</strong> ${accEsc(u.doc || 'Não informado')}</div>
+          <div><strong>WhatsApp:</strong> ${accEsc(u.phone || 'Não informado')}</div>
+          ${u.email ? `<div><strong>E-mail:</strong> ${accEsc(u.email)}</div>` : ''}
         </div>
         <button type="button" class="adm-action-btn adm-action-btn--danger" id="btnLogoutCustomer">Sair</button>
       </div>
@@ -575,55 +578,89 @@ function renderAccountModal() {
   }
 
   box.innerHTML = `
-    <span class="eyebrow eyebrow--pill">Área do Cliente</span>
-    <h2 class="simple-modal-title">${authMode === 'login' ? 'Acesse sua conta' : 'Criar conta grátis'}</h2>
-    <p class="simple-modal-sub">${authMode === 'login' ? 'Veja tudo que você comprou antes e peça novamente em 1 clique.' : 'Crie sua conta para salvar seus pedidos e repetir compras facilmente.'}</p>
+    <span class="eyebrow eyebrow--pill">${pendingCheckoutAfterAuth ? '🔒 Cadastro Rápido p/ Comprar' : 'Área do Cliente'}</span>
+    <h2 class="simple-modal-title">${authMode === 'login' ? 'Entre na sua conta' : 'Criar conta rápida'}</h2>
+    <p class="simple-modal-sub">${pendingCheckoutAfterAuth ? 'Para finalizar sua compra e deixar seu pedido salvo, entre com seu Documento e Senha (ou crie sua conta em 15 segundos).' : (authMode === 'login' ? 'Entre com seu Documento (CPF / CI / RUC) e senha para ver seus pedidos e comprar.' : 'Cadastre Nome, Documento e Senha — na hora da compra seus dados já vêm preenchidos!')}</p>
     <div class="auth-tabs">
-      <button type="button" class="auth-tab ${authMode === 'login' ? 'active' : ''}" data-auth-tab="login">Entrar</button>
+      <button type="button" class="auth-tab ${authMode === 'login' ? 'active' : ''}" data-auth-tab="login">Já tenho conta</button>
       <button type="button" class="auth-tab ${authMode === 'signup' ? 'active' : ''}" data-auth-tab="signup">Criar Conta</button>
     </div>
     ${authMode === 'login' ? `
       <form id="customerLoginForm">
-        <label class="field-label" for="lEmail">E-mail</label>
-        <input type="email" id="lEmail" class="field-input" placeholder="voce@email.com" required />
-        <label class="field-label" for="lPass">Senha</label>
+        <label class="field-label" for="lDoc">Documento (CPF / CI / RUC) ou E-mail *</label>
+        <input type="text" id="lDoc" class="field-input" placeholder="Digite seu CPF, CI, RUC ou e-mail" required />
+        <label class="field-label" for="lPass">Senha *</label>
         <input type="password" id="lPass" class="field-input" placeholder="Sua senha" required />
-        <button type="submit" class="btn-gold-solid" style="width:100%;">Entrar na Conta</button>
+        <button type="submit" class="btn-gold-solid" style="width:100%;">${pendingCheckoutAfterAuth ? 'Entrar e Finalizar Pedido →' : 'Entrar na Conta'}</button>
+        <div style="text-align:center;margin-top:12px;">
+          <a href="${waUrl('Olá! Esqueci minha senha de cliente no site da Import Uai. Meu nome e documento são: ')}" target="_blank" rel="noopener" style="font-size:12px;font-weight:700;color:var(--gold-deep);">Esqueceu a senha? Consulte com nosso atendimento no WhatsApp →</a>
+        </div>
       </form>
     ` : `
       <form id="customerSignupForm">
         <label class="field-label" for="sName">Nome completo *</label>
         <input type="text" id="sName" class="field-input" placeholder="Ex: Maria Silva" required />
+        <label class="field-label" for="sDoc">Documento (CPF / CI / RUC) *</label>
+        <input type="text" id="sDoc" class="field-input" placeholder="Ex: 000.000.000-00 ou CI/RUC" required />
         <label class="field-label" for="sPhone">WhatsApp *</label>
         <input type="tel" id="sPhone" class="field-input" placeholder="+55 81 99999-9999" required />
-        <label class="field-label" for="sEmail">E-mail *</label>
-        <input type="email" id="sEmail" class="field-input" placeholder="voce@email.com" required />
+        <label class="field-label" for="sEmail">E-mail (opcional)</label>
+        <input type="email" id="sEmail" class="field-input" placeholder="voce@email.com" />
         <label class="field-label" for="sPass">Criar senha *</label>
-        <input type="password" id="sPass" class="field-input" placeholder="Mínimo 4 caracteres" minlength="4" required />
-        <button type="submit" class="btn-gold-solid" style="width:100%;">Criar Minha Conta →</button>
+        <input type="text" id="sPass" class="field-input" placeholder="Crie uma senha fácil (mín. 4 caracteres)" minlength="4" required />
+        <button type="submit" class="btn-gold-solid" style="width:100%;">${pendingCheckoutAfterAuth ? 'Salvar Conta e Ir pro Pagamento →' : 'Criar Minha Conta →'}</button>
       </form>
     `}
   `;
   box.querySelectorAll('[data-auth-tab]').forEach(t => t.addEventListener('click', () => { authMode = t.dataset.authTab; renderAccountModal(); }));
+  const finishAuthSuccess = (userObj, msg) => {
+    CURRENT_USER_EMAIL = userObj.doc || userObj.email;
+    saveJSON(SESSION_KEY, CURRENT_USER_EMAIL);
+    updateAccountBtn();
+    showToast(msg);
+    if (pendingCheckoutAfterAuth && cart.length) {
+      pendingCheckoutAfterAuth = false;
+      closeModal('accountModal');
+      openCheckoutModal();
+    } else {
+      pendingCheckoutAfterAuth = false;
+      renderAccountModal();
+    }
+  };
   const lf = document.getElementById('customerLoginForm');
   if (lf) lf.addEventListener('submit', (e) => {
     e.preventDefault();
-    const em = document.getElementById('lEmail').value.trim().toLowerCase();
-    const pw = document.getElementById('lPass').value;
-    const found = USERS.find(x => x.email.toLowerCase() === em && x.pass === pw);
-    if (!found) { showToast('E-mail ou senha incorretos. Clique em Criar Conta!'); return; }
-    CURRENT_USER_EMAIL = found.email; saveJSON(SESSION_KEY, CURRENT_USER_EMAIL);
-    updateAccountBtn(); renderAccountModal(); showToast(`Bem-vindo(a), ${found.name.split(' ')[0]}!`);
+    const raw = document.getElementById('lDoc').value.trim();
+    const nd = normDoc(raw);
+    const em = raw.toLowerCase();
+    const pw = document.getElementById('lPass').value.trim();
+    const found = USERS.find(x =>
+      ((nd.length >= 4 && x.doc && normDoc(x.doc) === nd) || (x.email && x.email.toLowerCase() === em)) &&
+      String(x.pass).trim() === pw
+    );
+    if (!found) { showToast('Documento ou senha incorretos. Se não tem conta, clique em Criar Conta!'); return; }
+    finishAuthSuccess(found, `Bem-vindo(a), ${found.name.split(' ')[0]}!`);
   });
   const sf = document.getElementById('customerSignupForm');
   if (sf) sf.addEventListener('submit', (e) => {
     e.preventDefault();
-    const em = document.getElementById('sEmail').value.trim().toLowerCase();
-    if (USERS.some(x => x.email.toLowerCase() === em)) { showToast('Este e-mail já está cadastrado. Clique em Entrar.'); authMode = 'login'; renderAccountModal(); return; }
-    const newUser = { name: document.getElementById('sName').value.trim(), phone: document.getElementById('sPhone').value.trim(), email: em, pass: document.getElementById('sPass').value };
-    USERS.push(newUser); saveJSON(USERS_KEY, USERS);
-    CURRENT_USER_EMAIL = newUser.email; saveJSON(SESSION_KEY, CURRENT_USER_EMAIL);
-    updateAccountBtn(); renderAccountModal(); showToast('Conta criada com sucesso!');
+    const name = document.getElementById('sName').value.trim();
+    const doc = document.getElementById('sDoc').value.trim();
+    const nd = normDoc(doc);
+    const phone = document.getElementById('sPhone').value.trim();
+    const em = (document.getElementById('sEmail').value || '').trim().toLowerCase();
+    const pass = document.getElementById('sPass').value.trim();
+    if (nd.length < 4) { showToast('Informe um documento válido (CPF, CI ou RUC).'); return; }
+    if (USERS.some(x => (x.doc && normDoc(x.doc) === nd) || (em && x.email && x.email.toLowerCase() === em))) {
+      showToast('Este documento já tem cadastro! Entre com sua senha.');
+      authMode = 'login';
+      renderAccountModal();
+      return;
+    }
+    const newUser = { name, doc, phone, email: em, pass, createdAt: nowStamp() };
+    USERS.unshift(newUser);
+    saveJSON(USERS_KEY, USERS);
+    finishAuthSuccess(newUser, 'Conta criada com sucesso!');
   });
 }
 
@@ -631,6 +668,14 @@ function openCheckoutModal() {
   if (!cart.length) return;
   closeCart();
   const u = getCurrentUser();
+  if (!u) {
+    pendingCheckoutAfterAuth = true;
+    authMode = USERS.length ? 'login' : 'signup';
+    renderAccountModal();
+    openModal('accountModal');
+    showToast('Entre ou crie sua conta rápida para finalizar o pedido.');
+    return;
+  }
   const parts = (u && u.name ? u.name.trim().split(' ') : ['']);
   const firstName = parts[0] || '';
   const lastName = parts.slice(1).join(' ') || '';
@@ -639,9 +684,9 @@ function openCheckoutModal() {
   let payMethod = 'PIX';
   let buyerData = {
     firstName, lastName,
-    email: u ? u.email : '',
+    email: u ? (u.email || '') : '',
     phone: u ? (u.phone || '') : '',
-    doc: ''
+    doc: u ? (u.doc || '') : ''
   };
   let receiptDataUrl = null;
   let receiptFileName = '';
@@ -761,7 +806,7 @@ function openCheckoutModal() {
       phone: buyerData.phone,
       email: buyerData.email.toLowerCase(),
       doc: buyerData.doc,
-      userId: u ? u.email : null,
+      userId: u ? (u.doc || u.email) : null,
       payment: payMethod,
       receiptName: receiptLabel,
       receiptData: receiptDataVal && receiptDataVal.length < 2200000 ? receiptDataVal : null,
@@ -786,6 +831,13 @@ function openCheckoutModal() {
     saveStore();
     if (receiptDataVal) {
       saveReceiptToIDB(order.code, receiptDataVal);
+    }
+    if (u) {
+      if (buyerData.doc) u.doc = buyerData.doc;
+      if (buyerData.phone) u.phone = buyerData.phone;
+      if (buyerData.email) u.email = buyerData.email.toLowerCase();
+      if (fullName) u.name = fullName;
+      saveJSON(USERS_KEY, USERS);
     }
     ORDERS.unshift(order);
     try {
@@ -4358,7 +4410,7 @@ function accPrintReport(A, months) {
    v31 — PERFIS DE ACESSO, REPOSIÇÃO, EDITOR DO SITE, PUBLICAR
    ============================================ */
 const PROFILES = {
-  admin: { lbl: 'ADM Criador (acesso total)', tabs: ['dashboard', 'analytics', 'orders', 'accounting', 'encomendas', 'stock', 'products', 'siteeditor', 'team', 'settings', 'backup'] },
+  admin: { lbl: 'ADM Criador (acesso total)', tabs: ['dashboard', 'analytics', 'orders', 'customers', 'accounting', 'encomendas', 'stock', 'products', 'siteeditor', 'team', 'settings', 'backup'] },
   adm_geral: { lbl: 'ADM Geral (opera tudo, sem layout/backup)', tabs: ['dashboard', 'analytics', 'orders', 'accounting', 'encomendas', 'stock', 'products', 'team'] },
   financeiro: { lbl: 'Financeiro (só visualiza)', tabs: ['orders', 'accounting'] },
   estoque: { lbl: 'Estoque (separar pedidos)', tabs: ['orders'] },
@@ -4444,6 +4496,7 @@ function renderAdmView() {
   if (!canTab(admTab)) admTab = (admCurrentUser && Array.isArray(admCurrentUser.customTabs) && admCurrentUser.customTabs[0]) || PROFILES[curProfile()].tabs[0];
   applyAdmNavPermissions();
   const container = document.getElementById('admMainContent');
+  if (admTab === 'customers') { document.querySelectorAll('.adm-nav-btn[data-adm-tab]').forEach(b => b.classList.toggle('active', b.dataset.admTab === admTab)); renderCustomersTab(container); return; }
   if (admTab === 'analytics') { document.querySelectorAll('.adm-nav-btn[data-adm-tab]').forEach(b => b.classList.toggle('active', b.dataset.admTab === admTab)); renderAnalyticsTab(container); return; }
   if (admTab === 'stock') { document.querySelectorAll('.adm-nav-btn[data-adm-tab]').forEach(b => b.classList.toggle('active', b.dataset.admTab === admTab)); renderStockTab(container); renderLowStockAlert(container); return; }
   if (admTab === 'siteeditor') { document.querySelectorAll('.adm-nav-btn[data-adm-tab]').forEach(b => b.classList.toggle('active', b.dataset.admTab === admTab)); renderSiteEditorTab(container); return; }
@@ -4891,6 +4944,7 @@ const ADM_TABS_META = [
   ['dashboard', '📊 Visão Geral'],
   ['analytics', '📈 Visitas & Insights'],
   ['orders', '📦 Pedidos & Fluxo'],
+  ['customers', '👤 Clientes & Senhas'],
   ['accounting', '📒 Contabilidade'],
   ['encomendas', '📝 Encomendas'],
   ['stock', '📥 Entrada / Baixa'],
@@ -4921,7 +4975,7 @@ function enhanceTeamGranular(container) {
       adminRow.appendChild(lock);
     }
   }
-  const CREATOR_ONLY_TABS = ['siteeditor', 'settings', 'backup'];
+  const CREATOR_ONLY_TABS = ['customers', 'siteeditor', 'settings', 'backup'];
   // 1. Per-member expandable tab checkboxes
   container.querySelectorAll('.adm-team-row').forEach((row, i) => {
     const m = team[i];
@@ -6295,4 +6349,195 @@ if (!localStorage.getItem('iu_v54_restore_orig')) {
   STORE.banners = structuredClone(DEFAULT_BANNERS);
   saveStore();
   localStorage.setItem('iu_v54_restore_orig', '1');
+}
+
+/* ============================================
+   v55 — CADASTRO OBRIGATÓRIO (NOME, DOC, SENHA) + CLIENTES & RECOMPRA (ADM CRIADOR)
+   ============================================ */
+let pendingCheckoutAfterAuth = false;
+let custSearchQuery = '';
+
+function normDoc(s) {
+  return String(s || '').replace(/[^a-zA-Z0-9]/g, '').toLowerCase();
+}
+
+function getCurrentUserV55() {
+  if (!CURRENT_USER_EMAIL) return null;
+  const key = String(CURRENT_USER_EMAIL).trim().toLowerCase();
+  const nk = normDoc(key);
+  return USERS.find(u =>
+    (u.doc && normDoc(u.doc) === nk && nk.length >= 4) ||
+    (u.email && u.email.toLowerCase() === key)
+  ) || null;
+}
+
+function renderCustomersTab(container) {
+  updateAdmOperatorBadge();
+  if (!isCreatorProfile()) {
+    container.innerHTML = `<div class="adm-panel" style="text-align:center;color:#991B1B;font-weight:700;">🔒 Acesso exclusivo do ADM Criador.</div>`;
+    return;
+  }
+
+  // Also backfill customers from past orders if any exist without USERS entry
+  let changed = false;
+  ORDERS.forEach(o => {
+    const nd = normDoc(o.doc);
+    const em = (o.email || '').toLowerCase();
+    const exists = USERS.find(u => (nd && u.doc && normDoc(u.doc) === nd) || (em && u.email && u.email.toLowerCase() === em));
+    if (!exists && (o.customer || o.doc)) {
+      USERS.push({
+        name: o.customer || 'Cliente',
+        doc: o.doc || '',
+        phone: o.phone || '',
+        email: o.email || '',
+        pass: '1234',
+        createdAt: o.date || nowStamp()
+      });
+      changed = true;
+    }
+  });
+  if (changed) saveJSON(USERS_KEY, USERS);
+
+  const q = custSearchQuery.trim().toLowerCase();
+  const nq = normDoc(q);
+
+  const enriched = USERS.map((u, idx) => {
+    const uDoc = normDoc(u.doc);
+    const uEm = (u.email || '').toLowerCase();
+    const uOrders = ORDERS.filter(o =>
+      (uDoc && o.doc && normDoc(o.doc) === uDoc) ||
+      (uEm && o.email && o.email.toLowerCase() === uEm) ||
+      (uEm && o.userId && String(o.userId).toLowerCase() === uEm) ||
+      (u.doc && o.userId && normDoc(o.userId) === uDoc)
+    );
+    const totalSpent = uOrders.reduce((s, o) => s + Number(o.total || 0), 0);
+    const lastOrder = uOrders[0] || null;
+    return { u, idx, uOrders, totalSpent, lastOrder };
+  }).filter(({ u }) => {
+    if (!q) return true;
+    return [u.name, u.doc, u.phone, u.email].some(v => String(v || '').toLowerCase().includes(q)) ||
+      (nq && normDoc(u.doc).includes(nq));
+  });
+
+  container.innerHTML = `
+    <div class="adm-header">
+      <div>
+        <h2 class="adm-title">👤 Clientes &amp; Senhas (${USERS.length})</h2>
+        <p class="adm-sub">Exclusivo <strong>ADM Criador</strong>: veja Nome, Documento, WhatsApp, <strong>Senha</strong> e todo o histórico do que cada cliente levou na sacola para oferecer o mesmo pedido no futuro.</p>
+      </div>
+      <button type="button" class="acc-exp-btn acc-exp-btn--gold" id="custExportCsv">📊 Baixar Clientes (Excel)</button>
+    </div>
+
+    <div class="ord-toolbar">
+      <input class="field-input ord-search" id="custSearchInp" value="${accEsc(custSearchQuery)}" placeholder="Buscar cliente por nome, CPF/CI/RUC, WhatsApp ou e-mail..." />
+    </div>
+
+    ${enriched.length ? enriched.map(({ u, idx, uOrders, totalSpent, lastOrder }) => {
+      const cleanPhone = String(u.phone || '').replace(/\D/g, '');
+      const lastItemsTxt = lastOrder ? (lastOrder.items || []).map(i => `${i.qty}x ${i.name} (${i.size})`).join(', ') : '';
+      const offerMsg = lastOrder
+        ? `Olá ${u.name.split(' ')[0]}! Tudo bem? Aqui é da *${STORE.settings.storeName}* (Ciudad del Este). Vi que na sua última compra (${lastOrder.code}) você levou: *${lastItemsTxt}*. Chegou reposição fresquinha! Quer que eu já deixe o mesmo pedido separado pra você retirar?`
+        : `Olá ${u.name.split(' ')[0]}! Tudo bem? Aqui é da *${STORE.settings.storeName}* (Ciudad del Este). Temos novidades e ofertas exclusivas hoje!`;
+      const passMsg = `Olá ${u.name.split(' ')[0]}! Aqui estão seus dados de acesso no site da *${STORE.settings.storeName}*:\n• Login (Documento): *${u.doc || u.email}*\n• Senha: *${u.pass}*\nAcesse em: https://importuai.github.io/`;
+
+      return `
+      <div class="adm-panel" style="margin-bottom:12px;">
+        <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:12px;flex-wrap:wrap;margin-bottom:10px;">
+          <div>
+            <strong style="font-size:16px;color:#0B0B0D;">${accEsc(u.name)}</strong>
+            <div style="font-size:12px;color:#4B5563;margin-top:3px;">
+              🪪 <strong>Documento:</strong> ${accEsc(u.doc || 'Não informado')} &nbsp;•&nbsp;
+              📱 <strong>WhatsApp:</strong> ${accEsc(u.phone || 'Não informado')}
+              ${u.email ? ` &nbsp;•&nbsp; ✉️ ${accEsc(u.email)}` : ''}
+            </div>
+            <div style="font-size:12.5px;margin-top:6px;">
+              🔑 <strong>Senha do cliente:</strong>
+              <code style="background:#FEF3C7;color:#78350F;font-weight:800;padding:3px 9px;border-radius:6px;border:1px solid #F59E0B;font-size:13px;">${accEsc(u.pass || '')}</code>
+            </div>
+          </div>
+          <div style="text-align:right;">
+            <div style="font-size:11px;font-weight:800;color:#6B7280;text-transform:uppercase;">Total comprado (${uOrders.length} ped.)</div>
+            <div style="font-size:17px;font-weight:900;color:#0B0B0D;">${fmtUSD(totalSpent)}</div>
+            <div style="font-size:11.5px;color:#6B7280;">${fmtBRL(totalSpent)}</div>
+          </div>
+        </div>
+
+        ${uOrders.length ? `
+          <div style="background:#F9FAFB;border:1px solid #E5E7EB;border-radius:12px;padding:10px 12px;margin-bottom:10px;">
+            <div style="font-size:11px;font-weight:800;color:#6B7280;text-transform:uppercase;margin-bottom:6px;">🛍️ Tudo que já levou na sacola (${uOrders.length} pedido${uOrders.length > 1 ? 's' : ''})</div>
+            ${uOrders.slice(0, 5).map(o => `
+              <div style="font-size:12px;padding:5px 0;border-bottom:1px dashed #E5E7EB;display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;">
+                <span><strong>${accEsc(o.code)}</strong> (${accEsc(o.date)}) — ${accEsc((o.items || []).map(i => `${i.qty}× ${i.name} (${i.size})`).join(', '))}</span>
+                <strong>${fmtUSD(o.total)} <small style="color:#6B7280;">(${fmtBRL(o.total)})</small></strong>
+              </div>`).join('')}
+          </div>` : '<div style="font-size:12px;color:#9CA3AF;margin-bottom:10px;">Ainda sem pedidos finalizados.</div>'}
+
+        <div style="display:flex;gap:8px;flex-wrap:wrap;">
+          ${cleanPhone && lastOrder ? `<a class="adm-action-btn enc-wa-btn" href="https://wa.me/${cleanPhone}?text=${encodeURIComponent(offerMsg)}" target="_blank" rel="noopener">🔄 Oferecer mesmo pedido no WhatsApp</a>` : ''}
+          ${cleanPhone ? `<a class="adm-action-btn" style="text-decoration:none;" href="https://wa.me/${cleanPhone}?text=${encodeURIComponent(passMsg)}" target="_blank" rel="noopener">🔑 Enviar login/senha no Zap</a>` : ''}
+          <button type="button" class="adm-action-btn" data-cust-pass="${idx}">✏️ Alterar senha</button>
+          <button type="button" class="adm-action-btn" data-cust-edit="${idx}">🪪 Editar dados</button>
+          <button type="button" class="adm-action-btn adm-action-btn--danger" data-cust-del="${idx}">🗑️ Excluir</button>
+        </div>
+      </div>`;
+    }).join('') : '<div class="adm-panel acc-empty">Nenhum cliente cadastrado ainda.</div>'}
+  `;
+
+  const si = document.getElementById('custSearchInp');
+  si?.addEventListener('input', () => {
+    custSearchQuery = si.value;
+    clearTimeout(si._t);
+    si._t = setTimeout(() => {
+      renderAdmView();
+      const n = document.getElementById('custSearchInp');
+      n?.focus(); n?.setSelectionRange(n.value.length, n.value.length);
+    }, 300);
+  });
+
+  container.querySelectorAll('[data-cust-pass]').forEach(b => b.addEventListener('click', () => {
+    const u = USERS[+b.dataset.custPass];
+    if (!u) return;
+    const np = prompt(`Nova senha para ${u.name} (Doc: ${u.doc || '-'}):`, u.pass || '');
+    if (np === null || !np.trim()) return;
+    u.pass = np.trim();
+    saveJSON(USERS_KEY, USERS);
+    showToast(`Senha de ${u.name} atualizada para "${u.pass}"!`);
+    renderAdmView();
+  }));
+
+  container.querySelectorAll('[data-cust-edit]').forEach(b => b.addEventListener('click', () => {
+    const u = USERS[+b.dataset.custEdit];
+    if (!u) return;
+    const nn = prompt('Nome completo:', u.name || '');
+    if (nn === null) return;
+    const nd = prompt('Documento (CPF / CI / RUC):', u.doc || '');
+    if (nd === null) return;
+    const np = prompt('WhatsApp:', u.phone || '');
+    if (np === null) return;
+    u.name = nn.trim() || u.name;
+    u.doc = nd.trim();
+    u.phone = np.trim();
+    saveJSON(USERS_KEY, USERS);
+    showToast('Dados do cliente atualizados!');
+    renderAdmView();
+  }));
+
+  container.querySelectorAll('[data-cust-del]').forEach(b => b.addEventListener('click', () => {
+    const u = USERS[+b.dataset.custDel];
+    if (!u || !confirm(`Excluir o cadastro de ${u.name}?`)) return;
+    USERS.splice(+b.dataset.custDel, 1);
+    saveJSON(USERS_KEY, USERS);
+    renderAdmView();
+    showToast('Cliente excluído.');
+  }));
+
+  document.getElementById('custExportCsv')?.addEventListener('click', () => {
+    accDownloadCSV(`importuai-clientes-${ymd(new Date())}.csv`,
+      ['Nome', 'Documento', 'WhatsApp', 'E-mail', 'Senha', 'Qtd Pedidos', 'Total Gasto (R$)', 'Último Pedido (Itens)'],
+      enriched.map(({ u, uOrders, totalSpent, lastOrder }) => [
+        u.name, u.doc || '', u.phone || '', u.email || '', u.pass || '',
+        uOrders.length, num2(totalSpent),
+        lastOrder ? (lastOrder.items || []).map(i => `${i.qty}x ${i.name} (${i.size})`).join(' | ') : ''
+      ]));
+  });
 }
