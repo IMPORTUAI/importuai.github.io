@@ -2525,7 +2525,7 @@ function renderAdmViewCore() {
 
   if (admTab === 'dashboard') {
     const promos = STORE.products.filter(p => p.categories.includes('promocoes')).length;
-    const lowStock = STORE.products.filter(p => getProductStock(p) <= 3).length;
+    const lowStock = STORE.products.filter(p => getProductStock(p) <= (p.minStock != null ? Number(p.minStock) : 5)).length;
     container.innerHTML = `
       <div class="adm-header">
         <div><h2 class="adm-title">Visão Geral</h2><p class="adm-sub">Alterações salvam neste aparelho. Clique em <strong>Publicar no site</strong> para os clientes verem.</p></div>
@@ -2575,6 +2575,7 @@ function renderAdmViewCore() {
             <div><label class="field-label">🕒 Valor Antigo das Últimas Peças (US$)</label><input class="field-input" type="number" step="0.01" min="0" id="fLastCostUsd" value="${Number(p.lastCostUsd || 0).toFixed(2)}" /></div>
             <div><label class="field-label">🏷️ Preço "De" riscado (R$, 0 = sem promo)</label><input class="field-input" type="number" step="0.01" min="0" id="fOld" value="${Number(p.oldPrice || 0).toFixed(2)}" /></div>
             <div><label class="field-label">Quantidade em Estoque * <span style="font-weight:600;color:#6B7280;text-transform:none;">(0 = Esgotado)</span></label><input class="field-input" type="number" min="0" step="1" id="fStock" value="${getProductStock(p)}" required style="border-color:var(--gold);" /></div>
+            <div><label class="field-label">🚨 Avisar Estoque Baixo com (un.)</label><input class="field-input" type="number" min="0" step="1" id="fMinStock" value="${p.minStock != null ? p.minStock : 5}" placeholder="Ex: 5" /></div>
             <div style="display:flex;align-items:center;"><div id="fMarginPreview" style="font-size:12px;font-weight:700;color:#166534;background:#F0FDF4;border:1px solid #BBF7D0;border-radius:10px;padding:8px 12px;width:100%;"></div></div>
             <div>
               <label class="field-label">Selo (Badge)</label>
@@ -2652,6 +2653,7 @@ function renderAdmViewCore() {
           pixPrice: parseFloat(document.getElementById('fPix').value) || 0,
           oldPrice: parseFloat(document.getElementById('fOld').value) || 0,
           stock: Math.max(0, parseInt(document.getElementById('fStock').value, 10) || 0),
+          minStock: Math.max(0, parseInt(document.getElementById('fMinStock')?.value, 10) || 0),
           cost: Math.max(0, parseFloat(document.getElementById('fCost').value) || 0),
           costUsd: Math.max(0, parseFloat(document.getElementById('fCostUsd')?.value) || 0),
           lastCostUsd: Math.max(0, parseFloat(document.getElementById('fLastCostUsd')?.value) || 0),
@@ -3474,7 +3476,7 @@ function renderProductDetailPage(id) {
               ${(() => {
   const st = getProductStock(p);
   if (st <= 0) return '<span class="pdp-stock-pill pdp-stock-pill--zero">● Esgotado</span>';
-  if (st <= 4) return `<span class="pdp-stock-pill pdp-stock-pill--low">● Restam ${st} un.</span>`;
+  if (st <= (p.minStock != null ? Number(p.minStock) : 4)) return `<span class="pdp-stock-pill pdp-stock-pill--low">● Restam ${st} un.</span>`;
   return `<span class="pdp-stock-pill">● Em estoque (${st} un.)</span>`;
 })()}
               <span style="font-size:12px;color:#6B7280;font-weight:700;">★ ${(p.rating || 4.9).toFixed(1)}</span>
@@ -5858,14 +5860,14 @@ function renderComparatorSection() {
 
 /* ---------- 4. ALERTA DE ESTOQUE MÍNIMO (ADM) ---------- */
 function renderLowStockAlert(container) {
-  const minQty = Number(STORE.settings.minStockAlert ?? 5);
-  const low = STORE.products.filter(p => getProductStock(p) <= minQty).sort((a, b) => getProductStock(a) - getProductStock(b));
+  const getMin = (p) => (p.minStock != null ? Number(p.minStock) : 5);
+  const low = STORE.products.filter(p => getProductStock(p) <= getMin(p)).sort((a, b) => getProductStock(a) - getProductStock(b));
   if (!low.length) return;
   const box = document.createElement('div');
   box.className = 'low-stock-alert';
   box.innerHTML = `
     <div class="low-stock-head">
-      <strong>🚨 Alerta de Estoque Mínimo (${low.length} produto(s) com ≤ ${minQty} un.)</strong>
+      <strong>🚨 Alerta de Estoque Mínimo (${low.length} produto(s) abaixo do mínimo)</strong>
       <span>Reponha antes de zerar na vitrine</span>
     </div>
     <div class="low-stock-list">

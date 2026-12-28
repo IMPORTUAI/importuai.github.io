@@ -4505,3 +4505,9 @@ body {
 .adm-slot-num { position: absolute; bottom: 4px; left: 4px; background: rgba(0,0,0,0.72); color: #fff; font-size: 10px; font-weight: 700; padding: 2px 6px; border-radius: 6px; }
 .adm-slot-del { position: absolute; top: 4px; right: 4px; width: 22px; height: 22px; border-radius: 50%; background: #DC2626; color: #fff; font-size: 14px; display: flex; align-items: center; justify-content: center; cursor: pointer; }
 @media (max-width: 560px) { .adm-5slots-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+
+/* ===== v50: Cabeçalho mobile em 1 linha limpa ===== */
+@media (max-width: 860px) {
+  .btn-fav-hdr, #btnAccount, #btnOpenCart { display: none !important; }
+  .main-bar-inner { flex-wrap: nowrap !important; }
+}
