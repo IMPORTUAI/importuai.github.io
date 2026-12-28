@@ -23,65 +23,62 @@ const DEFAULT_SETTINGS = {
 
 const DEFAULT_BANNERS = [
   {
-    id: 'slide-arabes-lux',
-    theme: 'dark',
-    img: 'assets/hero_arabes_lux.jpg',
-    eyebrow: 'Perfumaria Árabe • Mais Desejados',
-    titleBefore: 'Os ',
-    titleAccent: 'Árabes que o povo mais ama',
-    titleAfter: '.',
-    subtitle: 'Lattafa Khamrah, Asad, Yara e os grandes sucessos de Dubai originais e lacrados em Ciudad del Este.',
-    ctaPrimary: 'Ver Perfumes Árabes →',
-    ctaPrimaryFilter: 'arabes',
-    ctaSecondary: 'Guia Olfativo',
-    ctaSecondaryAction: 'guide',
-    perks: ['Originais<br>Lacrados', 'PIX ou<br>Dólar USDT', 'Retirada em<br>CDE, PY']
+    id: 'slide-1',
+    theme: 'light',
+    img: 'assets/hero_perfumes.jpg',
+    eyebrow: 'Ciudad del Este • Originais Lacrados',
+    titleBefore: 'Perfumes de ',
+    titleAccent: 'alta perfumaria',
+    titleAfter: ' no Paraguai.',
+    subtitle: 'Fragrâncias importadas originais com preço em dólar e PIX. Reserve online e retire pessoalmente em Ciudad del Este, PY.',
+    ctaLabel: 'Explorar Perfumes',
+    ctaFilter: 'perfumes',
+    secLabel: 'Descobrir meu perfume',
+    secAction: 'guide',
+    perks: ['100% Originais<br>e Lacrados', 'Retirada em<br>Ciudad del Este', 'PIX ou<br>Dólar USDT', 'Sem envio<br>ao Brasil']
   },
   {
     id: 'slide-como',
     type: 'infographic',
     theme: 'light',
     img: 'assets/hero_perfumes.jpg',
-    eyebrow: 'Import Uai • Passo a Passo',
+    eyebrow: 'Como comprar',
     titleBefore: 'COMO ',
     titleAccent: 'COMPRAR',
     titleAfter: '',
     subtitle: 'Simples, rápido e seguro.',
-    ctaPrimary: 'Ver passo a passo →',
-    ctaPrimaryFilter: 'como-comprar',
-    ctaSecondary: '',
-    ctaSecondaryAction: '',
-    perks: []
+    ctaLabel: 'Ver guia completo',
+    ctaFilter: 'all'
   },
   {
-    id: 'slide-fino',
+    id: 'slide-2',
     theme: 'light',
-    img: 'assets/hero_fino.jpg',
-    eyebrow: 'Cabelos • Shiseido Japão',
-    titleBefore: 'Linha ',
-    titleAccent: 'Fino Premium Touch',
+    img: 'assets/hero_skincare.jpg',
+    eyebrow: 'Dermocosméticos & Skincare',
+    titleBefore: 'Pele iluminada com ',
+    titleAccent: 'ativos de clínica',
     titleAfter: '.',
-    subtitle: 'Shampoo, Máscara de Hidratação e Óleo Capilar tampa vermelha e branca — reconstrução imediata de salão.',
-    ctaPrimary: 'Ver Linha Fino →',
-    ctaPrimaryFilter: 'cabelos',
-    ctaSecondary: 'Ver Catálogo',
-    ctaSecondaryAction: 'catalog',
-    perks: ['Shampoo +<br>Máscara', 'Óleo Capilar<br>Fino', 'Original<br>Japonês']
+    subtitle: 'Séruns de Vitamina C, ácido hialurônico e hidratantes importados prontos para retirada na nossa loja em CDE.',
+    ctaLabel: 'Ver Skincare',
+    ctaFilter: 'skincare',
+    secLabel: 'Ver Kits',
+    secFilter: 'kits',
+    perks: ['Hidratação<br>Profunda', 'Testado<br>Dermatologicamente', 'Retirada Rápida<br>em CDE']
   },
   {
-    id: 'slide-medicube',
-    theme: 'light',
-    img: 'assets/hero_medicube.jpg',
-    eyebrow: 'Skincare Coreano • K-Beauty',
-    titleBefore: 'Linha ',
-    titleAccent: 'Medicube',
-    titleAfter: ' mais desejada.',
-    subtitle: 'Zero Pore Pad, PDRN Pink Peptide Serum e Deep Vita C — pele glass skin com tecnologia dermatológica coreana.',
-    ctaPrimary: 'Ver Skincare Medicube →',
-    ctaPrimaryFilter: 'skincare',
-    ctaSecondary: 'Ver Catálogo',
-    ctaSecondaryAction: 'catalog',
-    perks: ['Zero Pore<br>Pad', 'PDRN Pink<br>Peptide', 'Deep<br>Vita C']
+    id: 'slide-3',
+    theme: 'dark',
+    img: 'assets/hero_arabes.jpg',
+    eyebrow: 'Destaque da Semana • Dubai',
+    titleBefore: 'O universo da ',
+    titleAccent: 'perfumaria árabe',
+    titleAfter: '.',
+    subtitle: 'Fixação de longa duração, projeção marcante e frascos colecionáveis com notas de oud, âmbar e especiarias nobres.',
+    ctaLabel: 'Ver Perfumes Árabes',
+    ctaFilter: 'arabes',
+    secLabel: 'Ofertas até 30% OFF',
+    secFilter: 'promocoes',
+    perks: ['Fixação de<br>12h a 24h', 'Importação<br>Direta PY', 'Até 30% OFF<br>no PIX']
   }
 ];
 
@@ -6293,9 +6290,9 @@ function bindProdPriceSync(container) {
   updateMargin();
 }
 
-/* v52: atualiza banners padrão 1x para exibir novas capas Fino, Medicube e Árabes */
-if (!localStorage.getItem('iu_v53_banners')) {
+/* v54: restaura banners originais 1x */
+if (!localStorage.getItem('iu_v54_restore_orig')) {
   STORE.banners = structuredClone(DEFAULT_BANNERS);
   saveStore();
-  localStorage.setItem('iu_v53_banners', '1');
+  localStorage.setItem('iu_v54_restore_orig', '1');
 }
