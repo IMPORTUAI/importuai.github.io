@@ -28,18 +28,14 @@ const DEFAULT_BANNERS = [
     img: 'assets/hero_arabes_lux.jpg',
     eyebrow: 'Perfumaria Árabe • Mais Desejados',
     titleBefore: 'Os ',
-    titleHighlight: 'Árabes que o povo mais ama',
+    titleAccent: 'Árabes que o povo mais ama',
     titleAfter: '.',
-    desc: 'Lattafa Khamrah, Asad, Yara e os grandes sucessos de Dubai originais e lacrados em Ciudad del Este.',
+    subtitle: 'Lattafa Khamrah, Asad, Yara e os grandes sucessos de Dubai originais e lacrados em Ciudad del Este.',
     ctaPrimary: 'Ver Perfumes Árabes →',
     ctaPrimaryFilter: 'arabes',
     ctaSecondary: 'Guia Olfativo',
     ctaSecondaryAction: 'guide',
-    perks: [
-      { title: 'Originais Lacrados', sub: 'Direto de CDE, PY' },
-      { title: 'PIX ou USDT', sub: 'Pagamento rápido' },
-      { title: 'Retirada Expressa', sub: 'Seg – Sáb: 05h às 15h' }
-    ]
+    perks: ['Originais<br>Lacrados', 'PIX ou<br>Dólar USDT', 'Retirada em<br>CDE, PY']
   },
   {
     id: 'slide-como',
@@ -48,9 +44,9 @@ const DEFAULT_BANNERS = [
     img: 'assets/hero_perfumes.jpg',
     eyebrow: 'Import Uai • Passo a Passo',
     titleBefore: 'COMO ',
-    titleHighlight: 'COMPRAR',
+    titleAccent: 'COMPRAR',
     titleAfter: '',
-    desc: 'Simples, rápido e seguro.',
+    subtitle: 'Simples, rápido e seguro.',
     ctaPrimary: 'Ver passo a passo →',
     ctaPrimaryFilter: 'como-comprar',
     ctaSecondary: '',
@@ -63,18 +59,14 @@ const DEFAULT_BANNERS = [
     img: 'assets/hero_fino.jpg',
     eyebrow: 'Cabelos • Shiseido Japão',
     titleBefore: 'Linha ',
-    titleHighlight: 'Fino Premium Touch',
+    titleAccent: 'Fino Premium Touch',
     titleAfter: '.',
-    desc: 'Shampoo, Máscara de Hidratação e Óleo Capilar tampa vermelha e branca — reconstrução imediata de salão.',
+    subtitle: 'Shampoo, Máscara de Hidratação e Óleo Capilar tampa vermelha e branca — reconstrução imediata de salão.',
     ctaPrimary: 'Ver Linha Fino →',
     ctaPrimaryFilter: 'cabelos',
     ctaSecondary: 'Ver Catálogo',
     ctaSecondaryAction: 'catalog',
-    perks: [
-      { title: 'Shampoo + Máscara', sub: 'Brilho espelhado' },
-      { title: 'Óleo Capilar Fino', sub: 'Toque de seda' },
-      { title: 'Original Japonês', sub: 'Retirada em CDE' }
-    ]
+    perks: ['Shampoo +<br>Máscara', 'Óleo Capilar<br>Fino', 'Original<br>Japonês']
   },
   {
     id: 'slide-medicube',
@@ -82,18 +74,14 @@ const DEFAULT_BANNERS = [
     img: 'assets/hero_medicube.jpg',
     eyebrow: 'Skincare Coreano • K-Beauty',
     titleBefore: 'Linha ',
-    titleHighlight: 'Medicube',
+    titleAccent: 'Medicube',
     titleAfter: ' mais desejada.',
-    desc: 'Zero Pore Pad, PDRN Pink Peptide Serum e Deep Vita C — pele glass skin com tecnologia dermatológica coreana.',
+    subtitle: 'Zero Pore Pad, PDRN Pink Peptide Serum e Deep Vita C — pele glass skin com tecnologia dermatológica coreana.',
     ctaPrimary: 'Ver Skincare Medicube →',
     ctaPrimaryFilter: 'skincare',
     ctaSecondary: 'Ver Catálogo',
     ctaSecondaryAction: 'catalog',
-    perks: [
-      { title: 'Zero Pore Pad', sub: 'Poros invisíveis' },
-      { title: 'PDRN Peptide', sub: 'Glow e firmeza' },
-      { title: 'Deep Vita C', sub: 'Vitamina C pura' }
-    ]
+    perks: ['Zero Pore<br>Pad', 'PDRN Pink<br>Peptide', 'Deep<br>Vita C']
   }
 ];
 
@@ -6306,8 +6294,8 @@ function bindProdPriceSync(container) {
 }
 
 /* v52: atualiza banners padrão 1x para exibir novas capas Fino, Medicube e Árabes */
-if (!localStorage.getItem('iu_v52_banners')) {
+if (!localStorage.getItem('iu_v53_banners')) {
   STORE.banners = structuredClone(DEFAULT_BANNERS);
   saveStore();
-  localStorage.setItem('iu_v52_banners', '1');
+  localStorage.setItem('iu_v53_banners', '1');
 }
